@@ -42,15 +42,15 @@ PlasmoidItem {
 
     fullRepresentation: Leaf {
         implicitWidth: 270; implicitHeight: 372
-        Layout.minimumWidth: 230; Layout.minimumHeight: 350; Layout.preferredWidth: 270; Layout.preferredHeight: 372
+        Layout.minimumWidth: 262; Layout.minimumHeight: 350; Layout.preferredWidth: 270; Layout.preferredHeight: 372
         ColumnLayout {
             anchors { fill: parent; leftMargin: 18; rightMargin: 18; topMargin: 12; bottomMargin: 10 }
             spacing: 0
             Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; text: root.now ? root.now.title : root.error; color: root.ink; font { family: "Scriptorium Garamond"; pixelSize: 16 } }
             RowLayout {
-                Layout.alignment: Qt.AlignHCenter; Layout.bottomMargin: 6; spacing: 6
+                Layout.alignment: Qt.AlignHCenter; Layout.maximumWidth: parent.width; Layout.bottomMargin: 6; spacing: 6
                 Rectangle { width: 7; height: 7; rotation: 45; color: root.now ? root.now.hex : root.dim; border { width: 1; color: root.ink } }
-                Text { text: root.now ? [root.now.rank, root.now.date[root.langs[0]] ?? ""].filter(x => x).join(" · ") : ""; color: root.dim; font { family: "Scriptorium Garamond"; pixelSize: 12 } }
+                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: root.now ? [root.now.rank, root.now.date[root.langs[0]] ?? ""].filter(x => x).join(" · ") : ""; color: root.dim; font { family: "Scriptorium Garamond"; pixelSize: 12 } }
             }
             Repeater {
                 model: root.now ? root.now.hours : []
