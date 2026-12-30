@@ -6,16 +6,17 @@
 #   ./install.sh --apply --plain  the same with thin double-rule borders
 #   ./install.sh --compact        engraved borders at two-thirds size (add --apply to switch on)
 #   ./install.sh --angelus        a notification at 6, 12 and 18 o'clock
+#   ./install.sh --wallpapers     copy the wallpapers too (100 MB)
 #   ./install.sh --accent         KDE: accent colour follows the liturgical day
 #   ./install.sh --uninstall      remove everything and restore the previous look
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 data="${XDG_DATA_HOME:-$HOME/.local/share}"; conf="${XDG_CONFIG_HOME:-$HOME/.config}"; bin="$HOME/.local/bin"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/scriptorium"
-apply=0 plain=0 compact=0 angelus=0 accent=0 remove=0
+apply=0 plain=0 compact=0 angelus=0 accent=0 walls=0 remove=0
 for a in "$@"; do case "$a" in
-  --apply) apply=1;; --plain) plain=1;; --compact) compact=1;; --angelus) angelus=1;; --accent) accent=1;; --uninstall) remove=1;;
-  -h|--help) sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0;; *) echo "Unknown option: $a (try --help)" >&2; exit 2;; esac; done
+  --apply) apply=1;; --plain) plain=1;; --compact) compact=1;; --angelus) angelus=1;; --accent) accent=1;; --wallpapers) walls=1;; --uninstall) remove=1;;
+  -h|--help) sed -n '2,11p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0;; *) echo "Unknown option: $a (try --help)" >&2; exit 2;; esac; done
 say() { printf '  %s\n' "$*"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 first() { local c; for c in "$@"; do have "$c" && { echo "$c"; return; }; done; return 1; }
@@ -49,7 +50,7 @@ if (( remove )); then
   timer_off scriptorium-angelus; timer_off scriptorium-accent
   rm -rf "$data"/aurorae/themes/Scriptorium{,-Engraved,-Engraved-Compact} "$HOME"/.themes/Scriptorium{,-Engraved,-Engraved-Compact} "$HOME/.icons/Scriptorium-Quill" \
          "$data"/plasma/plasmoids/org.scriptorium.{horae,clock,spotify} "$data"/cinnamon/desklets/{horae,clock,spotify}@scriptorium "$data/color-schemes/Scriptorium.colors" \
-         "$data"/konsole/Scriptorium-{Vellum,Tenebrae}.colorscheme "$data/icons/hicolor/scalable/apps/scriptorium-symbolic.svg" "$data/fonts/scriptorium" "$data/scriptorium" "$bin/horae" "$bin/horae-reader" "$state"
+         "$data"/konsole/Scriptorium-{Vellum,Tenebrae}.colorscheme "$data/icons/hicolor/scalable/apps/scriptorium-symbolic.svg" "$data/fonts/scriptorium" "$data/scriptorium" "$data/wallpapers/scriptorium" "$bin/horae" "$bin/horae-reader" "$state"
   have fc-cache && fc-cache "$data/fonts" >/dev/null 2>&1 || true
   echo "Scriptorium removed. Your settings in $conf/scriptorium were left alone."; exit 0
 fi
@@ -130,5 +131,10 @@ timer() {   # name, schedule, command, description
 }
 if (( angelus )); then timer scriptorium-angelus 'OnCalendar=*-*-* 06,12,18:00:00\nAccuracySec=10s' "%h/.local/bin/horae notify" "The Angelus at six, noon and six"; say "Angelus notifications on"; fi
 if (( accent )); then timer scriptorium-accent 'OnCalendar=daily\nOnStartupSec=20s\nPersistent=true' "%h/.local/bin/horae accent" "Accent colour of the liturgical day"; say "daily accent colour on"; fi
+if (( walls )); then
+  if compgen -G "$here/wallpapers/*.jpg" >/dev/null; then
+    mkdir -p "$data/wallpapers/scriptorium"; cp "$here"/wallpapers/*.jpg "$data/wallpapers/scriptorium/"; say "wallpapers copied to $data/wallpapers/scriptorium"
+  else say "no wallpapers in this copy of the repository"; fi
+fi
 (( kde || cinnamon )) || say "No KDE or Cinnamon session found: only the pointer, fonts and terminal parts were installed."
 (( apply )) || say "Nothing switched on yet. Run ./install.sh --apply when you are ready."

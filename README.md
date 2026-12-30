@@ -12,7 +12,9 @@ A Linux desktop after the first printed books: engraved foliage, black ink, one 
 - **A quill pointer.** The vane turns red over links.
 - **For the terminal:** light and dark palettes for Konsole and kitty, a ℣ prompt that answers ℟ when a command fails, a fastfetch layout, and `horae` with a rosary, the Angelus and a votive candle.
 - **Panel, menu and colours** to match, with a small cross for the menu button.
-- **[A list of real art for wallpapers](docs/WALLPAPERS.md)**, from the Nuremberg Chronicle to Fra Angelico.
+- **[Twelve wallpapers of real art](docs/WALLPAPERS.md)**, up to 8K, from a gospel book of 870 to Burne-Jones, plus one for ultrawide screens.
+
+![The wallpapers](docs/wallpapers.jpg)
 
 ## Install
 
@@ -24,12 +26,22 @@ cd medieval-desktop
 
 It writes only inside your home folder and remembers your current look, so `./install.sh --uninstall` puts it back.
 
+The wallpapers make up most of the download. To leave them out:
+
+```sh
+git clone --depth 1 --filter=blob:none --no-checkout https://github.com/williamdasilvazoia8-blip/medieval-desktop
+cd medieval-desktop
+git sparse-checkout set --no-cone '/*' '!/wallpapers/'
+git checkout
+```
+
 | Option | |
 |---|---|
 | none | install the files, switch nothing on |
 | `--apply` | switch on the engraved borders, pointer, colours and panel |
 | `--apply --plain` | the same with thin double-rule borders |
 | `--apply --compact` | engraved borders at two-thirds size |
+| `--wallpapers` | copy the wallpapers to `~/.local/share/wallpapers/scriptorium` |
 | `--angelus` | a notification at 6, 12 and 18 o'clock |
 | `--accent` | KDE accent colour follows the liturgical day |
 
@@ -59,7 +71,7 @@ In Konsole, choose Scriptorium Vellum or Scriptorium Tenebrae under Appearance. 
 
 ## Weight
 
-Borders are static images drawn by the window manager. The hours widget calls a script that takes about 40 ms and exits; nothing keeps running. The whole pack is about 9 MB, and more than half of that is two years of liturgical texts.
+Borders are static images drawn by the window manager. The hours widget calls a script that takes about 40 ms and exits; nothing keeps running. Without the wallpapers the pack is about 10 MB, and about half of that is two years of liturgical texts. The wallpapers add 100 MB.
 
 ## Limits
 
