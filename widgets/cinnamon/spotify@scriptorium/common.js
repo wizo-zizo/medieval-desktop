@@ -1,16 +1,25 @@
 // Shared by the three Scriptorium desklets.
 const { St, Gio, GLib, Clutter, Pango } = imports.gi;
 // one constant per line: Cinnamon exports only the first name of a list
-const INK = "#1d1714";
-const DIM = "#6d6152";
-const RUB = "#8e2a1e";
-const PAGE = "#efe7d4";
+const LIGHT = { INK: "#1d1714", DIM: "#6d6152", OFF: "#a3977f", RUB: "#8e2a1e", PAGE: "#efe7d4", TINT: "#e6dbc2", RULE: "#1d1714", THIN: "#6d6152" };
+const DARK = { INK: "#e6dac2", DIM: "#a3957c", OFF: "#8a7d68", RUB: "#d8755f", PAGE: "#1b1714", TINT: "#2b241e", RULE: "#7d6f55", THIN: "#51483b" };
 const TEXT = "font-family: 'Scriptorium Garamond', serif;";
 const HEAD = "font-family: 'Scriptorium Textura', serif; font-weight: normal;";
 
-function sheet(width, spacing) {
-    const outer = new St.Bin({ reactive: true, x_fill: true, y_fill: true, style: `background-color: ${PAGE}; border: 1px solid ${INK}; padding: 2px; width: ${width}px;` });
-    const inner = new St.BoxLayout({ vertical: true, style: `border: 1px solid ${DIM}; padding: 12px 16px; spacing: ${spacing || 0}px;` });
+// Gives the desklet its inks in P and calls build(); again whenever the desktop, or the desklet's own setting, turns light or dark.
+function inks(desklet, settings, build) {
+    const desk = new Gio.Settings({ schema_id: "org.cinnamon.desktop.interface" });
+    const set = () => {
+        const p = desklet.tone === "dark" || (desklet.tone !== "light" && /dark/i.test(desk.get_string("gtk-theme"))) ? DARK : LIGHT;
+        if (p === desklet.P) return;
+        const old = desklet.sheet; desklet.P = p; build(); if (old) old.destroy();
+    };
+    settings.bind("theme", "tone", set); const id = desk.connect("changed::gtk-theme", set); set();
+    return () => desk.disconnect(id);
+}
+function sheet(P, width, spacing) {
+    const outer = new St.Bin({ reactive: true, x_fill: true, y_fill: true, style: `background-color: ${P.PAGE}; border: 1px solid ${P.RULE}; padding: 2px; width: ${width}px;` });
+    const inner = new St.BoxLayout({ vertical: true, style: `border: 1px solid ${P.THIN}; padding: 12px 16px; spacing: ${spacing || 0}px;` });
     outer.set_child(inner);
     return [outer, inner];
 }

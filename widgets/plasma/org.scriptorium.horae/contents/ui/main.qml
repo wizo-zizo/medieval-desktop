@@ -5,9 +5,10 @@ import org.kde.plasma.core as PlasmaCore
 
 PlasmoidItem {
     id: root
-    readonly property color ink: "#1d1714"
-    readonly property color dim: "#6d6152"
-    readonly property color rub: "#8e2a1e"
+    readonly property var inks: Inks { mode: Plasmoid.configuration.theme }
+    readonly property color ink: inks.ink
+    readonly property color dim: inks.dim
+    readonly property color rub: inks.rub
     property var now: null
     property string error: ""
     property string stamp: ""
@@ -34,13 +35,14 @@ PlasmoidItem {
             if (s !== root.stamp || !root.now) { root.stamp = s; root.refresh(); }
         }
     }
-    Loader { id: reader; active: false; source: "Reader.qml"; onLoaded: item.closing.connect(() => Qt.callLater(() => active = false)) }
+    Loader { id: reader; active: false; source: "Reader.qml"; onLoaded: { item.inks = root.inks; item.closing.connect(() => Qt.callLater(() => active = false)); } }
     function read(key) {
         reader.active = true;
         horae.ask("text " + key + " qt -l " + langs.join(","), (r, e) => { if (reader.item) reader.item.show_(r, e); });
     }
 
     fullRepresentation: Leaf {
+        inks: root.inks
         implicitWidth: 270; implicitHeight: 372
         Layout.minimumWidth: 262; Layout.minimumHeight: 350; Layout.preferredWidth: 270; Layout.preferredHeight: 372
         ColumnLayout {

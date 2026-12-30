@@ -4,6 +4,7 @@
 #   ./install.sh                  install the files, change no settings
 #   ./install.sh --apply          install and switch the look on (engraved borders)
 #   ./install.sh --apply --plain  the same with thin double-rule borders
+#   ./install.sh --apply --dark   the same in bone on black; switch later with: scriptorium toggle
 #   ./install.sh --compact        engraved borders at two-thirds size (add --apply to switch on)
 #   ./install.sh --angelus        a notification at 6, 12 and 18 o'clock
 #   ./install.sh --wallpapers     copy the wallpapers too (100 MB)
@@ -13,10 +14,10 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 data="${XDG_DATA_HOME:-$HOME/.local/share}"; conf="${XDG_CONFIG_HOME:-$HOME/.config}"; bin="$HOME/.local/bin"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/scriptorium"
-apply=0 plain=0 compact=0 angelus=0 accent=0 walls=0 remove=0
+apply=0 plain=0 compact=0 angelus=0 accent=0 walls=0 dark=0 remove=0
 for a in "$@"; do case "$a" in
-  --apply) apply=1;; --plain) plain=1;; --compact) compact=1;; --angelus) angelus=1;; --accent) accent=1;; --wallpapers) walls=1;; --uninstall) remove=1;;
-  -h|--help) sed -n '2,11p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0;; *) echo "Unknown option: $a (try --help)" >&2; exit 2;; esac; done
+  --apply) apply=1;; --plain) plain=1;; --compact) compact=1;; --angelus) angelus=1;; --accent) accent=1;; --wallpapers) walls=1;; --dark) dark=1;; --uninstall) remove=1;;
+  -h|--help) sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0;; *) echo "Unknown option: $a (try --help)" >&2; exit 2;; esac; done
 say() { printf '  %s\n' "$*"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 first() { local c; for c in "$@"; do have "$c" && { echo "$c"; return; }; done; return 1; }
@@ -41,6 +42,7 @@ timer_off() { have systemctl && systemctl --user disable --now "$1.timer" >/dev/
 if (( remove )); then
   if [[ -f "$state/cinnamon" ]] && have gsettings; then
     while IFS=$'\t' read -r s k v; do gsettings set "$s" "$k" "$v" || true; done < "$state/cinnamon"; fi
+  if [[ -f "$state/portal" ]] && have gsettings; then gsettings set org.x.apps.portal color-scheme "$(cat "$state/portal")" 2>/dev/null || true; fi
   if [[ -f "$state/kde" ]]; then
     while IFS=$'\t' read -r k v; do kw "${deco[@]}" --key "$k" "$v" || true; done < "$state/kde"
     [[ -f "$state/kde-colors" ]] && have plasma-apply-colorscheme && plasma-apply-colorscheme "$(cat "$state/kde-colors")" >/dev/null 2>&1 || true
@@ -48,9 +50,9 @@ if (( remove )); then
     if [[ -f "$state/kde-font" ]]; then f="$(cat "$state/kde-font")"; if [[ -n "$f" ]]; then kw --file kdeglobals --group WM --key activeFont "$f"; else kw --file kdeglobals --group WM --key activeFont --delete ""; fi || true; fi
     kreload; fi
   timer_off scriptorium-angelus; timer_off scriptorium-accent
-  rm -rf "$data"/aurorae/themes/Scriptorium{,-Engraved,-Engraved-Compact} "$HOME"/.themes/Scriptorium{,-Engraved,-Engraved-Compact} "$HOME/.icons/Scriptorium-Quill" \
-         "$data"/plasma/plasmoids/org.scriptorium.{horae,clock,spotify} "$data"/cinnamon/desklets/{horae,clock,spotify}@scriptorium "$data/color-schemes/Scriptorium.colors" \
-         "$data"/konsole/Scriptorium-{Vellum,Tenebrae}.colorscheme "$data/icons/hicolor/scalable/apps/scriptorium-symbolic.svg" "$data/fonts/scriptorium" "$data/scriptorium" "$data/wallpapers/scriptorium" "$bin/horae" "$bin/horae-reader" "$state"
+  rm -rf "$data"/aurorae/themes/Scriptorium{,-Engraved,-Engraved-Compact}{,-Dark} "$HOME"/.themes/Scriptorium{,-Engraved,-Engraved-Compact}{,-Dark} "$HOME/.icons/Scriptorium-Quill" \
+         "$data"/plasma/plasmoids/org.scriptorium.{horae,clock,spotify} "$data"/cinnamon/desklets/{horae,clock,spotify}@scriptorium "$data"/color-schemes/Scriptorium{,-Dark}.colors "$data/applications/scriptorium-toggle.desktop" \
+         "$data"/konsole/Scriptorium-{Vellum,Tenebrae}.colorscheme "$data"/icons/hicolor/scalable/apps/scriptorium{,-symbolic}.svg "$data/fonts/scriptorium" "$data/scriptorium" "$data/wallpapers/scriptorium" "$bin/horae" "$bin/horae-reader" "$bin/scriptorium" "$state"
   have fc-cache && fc-cache "$data/fonts" >/dev/null 2>&1 || true
   echo "Scriptorium removed. Your settings in $conf/scriptorium were left alone."; exit 0
 fi
@@ -60,8 +62,10 @@ echo "Scriptorium"
 mkdir -p "$state" "$bin" "$data/scriptorium" "$data/fonts/scriptorium" "$HOME/.icons"
 cp "$here"/fonts/* "$data/fonts/scriptorium/"; have fc-cache && fc-cache "$data/fonts" >/dev/null 2>&1 || true
 cp "$here"/data/* "$here"/terminal/cross.txt "$here"/terminal/prompt.* "$here"/terminal/fastfetch.jsonc "$here"/terminal/kitty-*.conf "$data/scriptorium/"
-install -m755 "$here"/bin/horae "$here"/bin/horae-reader "$bin/"
-mkdir -p "$data/icons/hicolor/scalable/apps"; cp "$here/icons/scriptorium-symbolic.svg" "$data/icons/hicolor/scalable/apps/"
+install -m755 "$here"/bin/horae "$here"/bin/horae-reader "$here"/bin/scriptorium "$bin/"
+[[ -f "$data/scriptorium/kitty.conf" ]] || cp "$here/terminal/kitty-vellum.conf" "$data/scriptorium/kitty.conf"
+mkdir -p "$data/applications"; printf '[Desktop Entry]\nType=Application\nName=Scriptorium: light or dark\nName[pt]=Scriptorium: claro ou escuro\nName[pt_BR]=Scriptorium: claro ou escuro\nComment=Switch the desktop between paper and black\nExec="%s" toggle\nIcon=scriptorium\nCategories=Utility;\n' "$bin/scriptorium" > "$data/applications/scriptorium-toggle.desktop"
+mkdir -p "$data/icons/hicolor/scalable/apps"; cp "$here"/icons/*.svg "$data/icons/hicolor/scalable/apps/"
 put "$here/cursors/Scriptorium-Quill" "$HOME/.icons/Scriptorium-Quill"
 say "fonts, quill pointer and the horae command installed"
 case ":$PATH:" in *":$bin:"*) ;; *) say "note: add $bin to your PATH to type 'horae' in a terminal";; esac
@@ -73,7 +77,7 @@ name=Scriptorium-Engraved size=VeryHuge fs=13
 if (( kde )); then
   for t in "$here"/borders/kde/*/; do put "${t%/}" "$data/aurorae/themes/$(basename "$t")"; done
   for t in "$here"/widgets/plasma/*/; do put "${t%/}" "$data/plasma/plasmoids/$(basename "$t")"; done
-  mkdir -p "$data/color-schemes" "$data/konsole"; cp "$here"/color/Scriptorium.colors "$data/color-schemes/"; cp "$here"/terminal/*.colorscheme "$data/konsole/"
+  mkdir -p "$data/color-schemes" "$data/konsole"; cp "$here"/color/*.colors "$data/color-schemes/"; cp "$here"/terminal/*.colorscheme "$data/konsole/"
   say "KDE: borders, widgets, colours and Konsole schemes installed"
   if (( apply )); then
     # Plasma 6 has a rewritten border engine under its own name; use it when present
@@ -99,17 +103,23 @@ if (( cinnamon )); then
   # Cinnamon paints borders from the GTK theme, so each border theme wraps the one you already use
   cur="$(gget $CI gtk-theme || true)"
   if [[ "$cur" == Scriptorium* && -f "$state/base" ]]; then cur="$(cat "$state/base")"; fi
-  echo "${cur:-Adwaita}" > "$state/base"; base=""
-  for d in "$HOME/.themes" "$data/themes" /usr/share/themes; do [[ -n "$cur" && -f "$d/$cur/gtk-3.0/gtk.css" ]] && { base="$d/$cur"; break; }; done
+  echo "${cur:-Adwaita}" > "$state/base"
+  dir_of() { local d; for d in "$HOME/.themes" "$data/themes" /usr/share/themes; do [[ -n "$1" && -f "$d/$1/gtk-3.0/gtk.css" ]] && { echo "$d/$1"; return; }; done; return 1; }
+  # the light and dark sisters of the theme in use: Mint-Y-Aqua and Mint-Y-Dark-Aqua, Foo and Foo-Dark
+  bright="$(sed -E 's/[-_ ]?[Dd]ark(er)?//' <<< "$cur")"
+  lightbase="$(dir_of "$bright" || dir_of "$cur" || true)"
+  darkbase="$( { [[ "$cur" == *[Dd]ark* && "$cur" != *[Dd]arker* ]] && dir_of "$cur"; } || dir_of "$(sed -E 's/^(Mint-[A-Z])/\1-Dark/' <<< "$bright")" || dir_of "$bright-Dark" || dir_of "$bright-dark" || dir_of "$cur" || true)"
   for t in "$here"/borders/cinnamon/*/; do
-    n="$(basename "$t")"; o="$HOME/.themes/$n"; put "${t%/}" "$o"
+    n="$(basename "$t")"; o="$HOME/.themes/$n"; put "${t%/}" "$o"; base="$lightbase" ink=""
+    [[ "$n" == *-Dark ]] && { base="$darkbase"; ink=-dark; }
     for v in gtk gtk-dark; do
-      if [[ -n "$base" ]]; then f="$base/gtk-3.0/$v.css"; [[ -f "$f" ]] || f="$base/gtk-3.0/gtk.css"; src="file://${f// /%20}"
-      else src="resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained$([[ $v == gtk-dark ]] && echo -dark || true).css"; fi
+      want=$v; [[ -n "$ink" ]] && want=gtk-dark
+      if [[ -n "$base" ]]; then f="$base/gtk-3.0/$want.css"; [[ -f "$f" ]] || f="$base/gtk-3.0/gtk.css"; src="file://${f// /%20}"
+      else src="resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained${want#gtk}.css"; fi
       printf '@import url("%s");\n@import url("scriptorium.css");\n' "$src" > "$o/gtk-3.0/$v.css"
     done
     if [[ -n "$base" ]]; then for g in gtk-2.0 gtk-4.0; do if [[ -d "$base/$g" ]]; then ln -s "$base/$g" "$o/$g"; fi; done; fi
-    mkdir -p "$o/cinnamon"; { echo '@import url("/usr/share/cinnamon/theme/cinnamon.css");'; cat "$here/borders/cinnamon-shell/scriptorium.css"; } > "$o/cinnamon/cinnamon.css"
+    mkdir -p "$o/cinnamon"; { echo '@import url("/usr/share/cinnamon/theme/cinnamon.css");'; cat "$here/borders/cinnamon-shell/scriptorium$ink.css"; } > "$o/cinnamon/cinnamon.css"
     printf '[Desktop Entry]\nType=X-GNOME-Metatheme\nName=%s\nComment=After early printed books\n\n[X-GNOME-Metatheme]\nGtkTheme=%s\nCursorTheme=Scriptorium-Quill\n' "$n" "$n" > "$o/index.theme"
   done
   for t in "$here"/widgets/cinnamon/*/; do put "${t%/}" "$data/cinnamon/desklets/$(basename "$t")"; done
@@ -121,6 +131,11 @@ if (( cinnamon )); then
     say "Cinnamon: $name switched on"
   fi
   say "Cinnamon: right-click the desktop > Add Desklets, and look for Scriptorium"
+fi
+
+if (( apply || dark )); then
+  mode=light; (( dark )) && mode=dark
+  if out="$("$bin/scriptorium" $mode 2>&1)"; then say "inks: $out. To switch: scriptorium toggle"; elif (( kde || cinnamon )); then say "$out"; fi
 fi
 
 timer() {   # name, schedule, command, description

@@ -6,9 +6,10 @@ import org.kde.plasma.core as PlasmaCore
 
 PlasmoidItem {
     id: root
-    readonly property color ink: "#1d1714"
-    readonly property color dim: "#6d6152"
-    readonly property color rub: "#8e2a1e"
+    readonly property var inks: Inks { mode: Plasmoid.configuration.theme }
+    readonly property color ink: inks.ink
+    readonly property color dim: inks.dim
+    readonly property color rub: inks.rub
     property date time: new Date()
     property string today: ""
     property int offset: 0          // months from the present one
@@ -33,6 +34,7 @@ PlasmoidItem {
         }
     }
     fullRepresentation: Leaf {
+        inks: root.inks
         id: sheet
         implicitWidth: 290; implicitHeight: 540
         Layout.minimumWidth: 240; Layout.minimumHeight: 460; Layout.preferredWidth: 290; Layout.preferredHeight: 540
@@ -44,6 +46,7 @@ PlasmoidItem {
                 Canvas {          // the dial: painted once, again only if resized
                     id: dial
                     anchors.centerIn: parent; width: Math.min(parent.width, parent.height); height: width
+                    Connections { target: root; function onInkChanged() { dial.requestPaint(); hands.requestPaint(); } }
                     onPaint: {
                         const c = getContext("2d"), r = width / 2 - 1; c.reset(); c.translate(width / 2, width / 2);
                         c.strokeStyle = root.ink; c.fillStyle = root.ink; c.lineWidth = 1;

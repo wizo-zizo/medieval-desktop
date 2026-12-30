@@ -1,0 +1,12 @@
+{
+  "theme": {
+    "type": "combobox",
+    "default": "auto",
+    "description": "Colours",
+    "options": {
+      "Follow the desktop": "auto",
+      "Light": "light",
+      "Dark": "dark"
+    }
+  }
+}

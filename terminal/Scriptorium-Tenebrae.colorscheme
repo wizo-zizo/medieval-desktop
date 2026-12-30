@@ -4,28 +4,28 @@ Opacity=1
 Wallpaper=
 
 [Background]
-Color=23,23,26
+Color=27,23,20
 
 [BackgroundIntense]
-Color=23,23,26
+Color=27,23,20
 
 [Foreground]
-Color=216,211,198
+Color=230,218,194
 
 [ForegroundIntense]
 Color=242,236,220
 
 [Color0]
-Color=36,36,41
+Color=38,32,27
 
 [Color0Intense]
-Color=119,115,107
+Color=148,135,111
 
 [Color1]
-Color=196,89,76
+Color=210,104,90
 
 [Color1Intense]
-Color=220,122,108
+Color=224,133,116
 
 [Color2]
 Color=143,165,130
@@ -58,7 +58,7 @@ Color=134,168,166
 Color=169,198,196
 
 [Color7]
-Color=207,200,184
+Color=207,195,170
 
 [Color7Intense]
 Color=242,236,220

@@ -22,7 +22,7 @@ Every file is 16:9 except the one marked ultrawide.
 | [Adoration of the Mystic Lamb](../wallpapers/van-eyck-adoration-of-the-lamb-1432.jpg), Ghent Altarpiece, Van Eyck, 1432 | 2690 x 1513 | [Wikimedia Commons file](https://commons.wikimedia.org/wiki/File:Lamgods_open.jpg), by way of the Internet Archive. Detail of the lower panel |
 | [Saint Jerome in His Study](../wallpapers/durer-saint-jerome-1514.jpg), Albrecht Dürer, 1514 | 5660 x 3184 | [Cleveland Museum of Art](https://clevelandart.org/art/1972.29). CC0 |
 | [Rosa Celeste](../wallpapers/dore-rosa-celeste-1868.jpg), Gustave Doré, from Dante's Paradiso, 1868 | 3040 x 1710 | [Internet Archive](https://archive.org/details/GustaveDoreIllustrationsForTheDivineComedyByDanteAlighieriHQ) |
-| [Adoration of the Magi](../wallpapers/burne-jones-adoration-of-the-magi-1904.jpg), Burne-Jones and Morris & Co., tapestry woven in 1904 | 5540 x 3116 | [Internet Archive](https://archive.org/details/edward-burne-jones-the-adoration-of-the-magi), from Google Art Project |
+| [Adoration of the Magi](../wallpapers/burne-jones-adoration-of-the-magi-1904.jpg), Burne-Jones and Morris & Co., tapestry woven in 1904 | 5508 x 3098 | [Internet Archive](https://archive.org/details/edward-burne-jones-the-adoration-of-the-magi), from Google Art Project |
 
 The Chronicle, Spinola and Codex Aureus images join two facing pages that were photographed separately, so the fold of the book shows in the middle.
 

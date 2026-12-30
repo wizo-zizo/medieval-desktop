@@ -4,8 +4,12 @@ from PIL import Image
 from type1 import F1
 from render import render, f
 Goudy = F1("public/initials/GoudyIn.pfb"); Orn = F1("arkandis/adforn/OrnementsADF.pfb")
-ON = dict(ink="#1d1714", bar="#e6dbc2", page="#efe7d4", ground="#1d1714", leaf="#efe7d4", mark="#1d1714", rub="#8e2a1e")
-OFF = dict(ink="#9a8d76", bar="#e3dac6", page="#e9e1cf", ground="#a99c84", leaf="#ebe3d1", mark="#9a8d76", rub="#9a8d76")
+ON = dict(ink="#1d1714", bar="#e6dbc2", page="#efe7d4", ground="#1d1714", leaf="#efe7d4", mark="#1d1714", rub="#8e2a1e", title="#1d1714")
+OFF = dict(ink="#9a8d76", bar="#e3dac6", page="#e9e1cf", ground="#a99c84", leaf="#ebe3d1", mark="#9a8d76", rub="#9a8d76", title="#8a7e68")
+# the same plates printed in bone on black
+DARK_ON = dict(ink="#b5a582", bar="#26201b", page="#1b1714", ground="#15110e", leaf="#a8976f", mark="#e6dac2", rub="#c8604c", title="#e6dac2")
+DARK_OFF = dict(ink="#51483b", bar="#1f1a16", page="#1b1714", ground="#15110e", leaf="#4a4236", mark="#7d725f", rub="#7d725f", title="#8d816c")
+INK = {"": (ON, OFF), "-Dark": (DARK_ON, DARK_OFF)}
 L = 270
 def R(x, y, w, h, c): return f'<rect x="{f(x)}" y="{f(y)}" width="{f(w)}" height="{f(h)}" fill="{c}"/>'
 def cut(P, w, h, x0, x1, flip):
@@ -61,9 +65,9 @@ def button(P, kind, st):
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24">{g}</svg>'
 # ------------------------------------------------------------------ output
 TMP = tempfile.mkdtemp(); SS = 6
-def draw():
+def draw(mode):
     j = []
-    for n, P in (("on", ON), ("off", OFF)):
+    for n, P in zip(("on", "off"), INK[mode]):
         for K in (Dense, Column, Plain): s, w, h = sheet(K, P); j.append((s, w, h, SS, f"{TMP}/{K.__name__}_{n}.png"))
         j.append((maxbar(P), L, 34, SS, f"{TMP}/max_{n}.png"))
         for k in KINDS:
@@ -77,7 +81,8 @@ def cuts(K):
     return {n[r][c]: (xs[c], ys[r], xs[c + 1], ys[r + 1]) for r in range(3) for c in range(3) if n[r][c]}
 def crop(im, b, w, h): return im.crop([round(v * SS) for v in b]).resize((w, h), Image.LANCZOS)
 HEAD = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
-def kde(root, name, title, K, k):
+def kde(root, name, title, K, k, mode):
+    ON, OFF = INK[mode]; rgb = lambda h: ",".join(str(int(h[i:i + 2], 16)) for i in (1, 3, 5))
     d = f"{root}/{name}"; os.makedirs(d); e, y = [], 0
     def put(i, im, w, h):
         nonlocal y; e.append(f'<image id="{i}" x="0" y="{y}" width="{w}" height="{h}" xlink:href="{uri(im)}"/>'); y += h + 4
@@ -97,8 +102,8 @@ def kde(root, name, title, K, k):
         open(f"{d}/{kd}.svg", "w").write(f'{HEAD}width="168" height="24" viewBox="0 0 168 24">{g}</svg>')
     S, T, B, bar, mx = (round(v * k) for v in (K.S, K.T, K.B, K.BAR, 34)); et = T - bar + (bar - b) // 2; eb = T - b - et
     open(f"{d}/{name}rc", "w").write(f"""[General]
-ActiveTextColor=29,23,20,255
-InactiveTextColor=138,126,104,255
+ActiveTextColor={rgb(ON["title"])},255
+InactiveTextColor={rgb(OFF["title"])},255
 UseTextShadow=false
 TitleAlignment=Center
 TitleVerticalAlignment=Center
@@ -130,7 +135,8 @@ PaddingTop=0
 PaddingBottom=0
 """)
     open(f"{d}/metadata.desktop", "w").write(f"[Desktop Entry]\nName={title}\nComment=Window borders after early printed books\nType=Service\nX-KDE-PluginInfo-Name={name}\nX-KDE-PluginInfo-Version=1.0\nX-KDE-PluginInfo-License=MIT\n")
-def cin(root, name, K, k):
+def cin(root, name, K, k, mode):
+    ON, OFF = INK[mode]
     d = f"{root}/{name}/gtk-3.0"; a = f"{d}/assets"; os.makedirs(a); b = round(24 * k); S, T, B, bar, mx = (round(v * k) for v in (K.S, K.T, K.B, K.BAR, 34)); sv = lambda p, im: open(p, "wb").write(quant(im))
     for n in ("on", "off"):
         sh = Image.open(f"{TMP}/{K.__name__}_{n}.png").convert("RGB")
@@ -153,7 +159,7 @@ def cin(root, name, K, k):
   background-image: {', '.join(u(n+'-'+p) for p in ('topleft','topright','top'))}; background-repeat: no-repeat, no-repeat, repeat-x; background-position: left top, right top, {S}px 0; background-size: auto; background-origin: border-box; background-clip: border-box; }}
 {W}.maximized decoration{bd} {{ padding: 0; background-image: none; }}
 {W}.maximized decoration headerbar.titlebar.default-decoration{bd} {{ padding: {(mx-b)//2}px 6px {mx-b-(mx-b)//2}px; background-image: none; box-shadow: inset 0 -1px {P['ink']}; }}
-{TB} label.title{bd} {{ margin: -9px 0; padding: 0; color: {P['ink'] if n == 'on' else '#8a7e68'}; opacity: 1; text-shadow: none; }}
+{TB} label.title{bd} {{ margin: -9px 0; padding: 0; color: {P['title']}; opacity: 1; text-shadow: none; }}
 {TB} button.titlebutton{bd} {{ margin: 0; padding: 0; border: none; border-radius: 0; box-shadow: none; outline: none; opacity: 1; min-width: {b}px; min-height: {b}px; color: transparent; -gtk-icon-shadow: none; }}
 {TB} button.titlebutton image{bd} {{ margin: 0; padding: 0; border: none; min-width: 0; min-height: 0; color: transparent; -gtk-icon-shadow: none; box-shadow: none; background: none; }}
 """
@@ -164,7 +170,9 @@ def cin(root, name, K, k):
             for st in ("", ":hover", ":active"): css += f"{W}.maximized decoration headerbar.titlebar.default-decoration button.titlebutton{'.'+c if c else ''}{st}{bd} {{ background-position: 50% 50%;{' background-image: '+u(n+'-restore'+('-hover' if st else ''))+';' if c == 'maximize' else ''} }}\n"
     open(f"{d}/scriptorium.css", "w").write(css)
 if __name__ == "__main__":
-    draw(); out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "borders")
+    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "borders")
     for d in ("kde", "cinnamon"): shutil.rmtree(f"{out}/{d}", ignore_errors=True)
-    for n, t, K, k in (("Scriptorium", "Scriptorium", Plain, 1), ("Scriptorium-Engraved", "Scriptorium Engraved", Dense, 1), ("Scriptorium-Engraved-Compact", "Scriptorium Engraved Compact", Dense, 2 / 3)):
-        kde(out + "/kde", n, t, K, k); cin(out + "/cinnamon", n, Column if K is Dense else K, k)
+    for mode in INK:
+        draw(mode)
+        for n, t, K, k in (("Scriptorium", "Scriptorium", Plain, 1), ("Scriptorium-Engraved", "Scriptorium Engraved", Dense, 1), ("Scriptorium-Engraved-Compact", "Scriptorium Engraved Compact", Dense, 2 / 3)):
+            kde(out + "/kde", n + mode, t + mode.replace("-", " "), K, k, mode); cin(out + "/cinnamon", n + mode, Column if K is Dense else K, k, mode)

@@ -6,9 +6,10 @@ import org.kde.plasma.private.mpris as Mpris
 
 PlasmoidItem {
     id: root
-    readonly property color ink: "#1d1714"
-    readonly property color dim: "#6d6152"
-    readonly property color rub: "#8e2a1e"
+    readonly property var inks: Inks { mode: Plasmoid.configuration.theme }
+    readonly property color ink: inks.ink
+    readonly property color dim: inks.dim
+    readonly property color rub: inks.rub
     // Spotify when it is open, otherwise whatever is playing
     property var spotify: null
     readonly property var player: spotify ?? mpris.currentPlayer
@@ -29,6 +30,7 @@ PlasmoidItem {
         }
     }
     fullRepresentation: Leaf {
+        inks: root.inks
         id: sheet
         implicitWidth: 400; implicitHeight: 142
         Layout.minimumWidth: 300; Layout.minimumHeight: 124; Layout.preferredWidth: 400; Layout.preferredHeight: 142
@@ -38,7 +40,7 @@ PlasmoidItem {
             anchors { fill: parent; margins: 9 }
             spacing: 14
             Rectangle {
-                Layout.fillHeight: true; Layout.preferredWidth: height; color: "#e6dbc2"; border { width: 1; color: root.ink }
+                Layout.fillHeight: true; Layout.preferredWidth: height; color: root.inks.tint; border { width: 1; color: root.inks.rule }
                 Text { anchors.centerIn: parent; visible: art.status !== Image.Ready; text: "♪"; color: root.dim; font { family: "Scriptorium Garamond"; pixelSize: 44 } }
                 Image { id: art; anchors { fill: parent; margins: 4 } source: root.player?.artUrl ?? ""; sourceSize { width: 256; height: 256 } fillMode: Image.PreserveAspectCrop; asynchronous: true }
             }
@@ -58,6 +60,7 @@ PlasmoidItem {
                         signal pressed()
                         width: 18; height: 16; implicitWidth: 18; implicitHeight: 16; opacity: able ? 1 : .35
                         activeFocusOnTab: able; Keys.onSpacePressed: pressed(); Accessible.role: Accessible.Button; Accessible.name: label
+                        Connections { target: root; function onInkChanged() { mark.requestPaint(); } }
                         onPathsChanged: requestPaint(); onActiveFocusChanged: requestPaint()
                         onPaint: { const c = getContext("2d"); c.reset(); c.fillStyle = area.containsMouse || activeFocus ? root.rub : root.ink; for (const p of paths) { c.beginPath(); p.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fill(); } }
                         MouseArea { id: area; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; enabled: mark.able; cursorShape: Qt.PointingHandCursor; onContainsMouseChanged: mark.requestPaint(); onClicked: mark.pressed() }

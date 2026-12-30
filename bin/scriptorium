@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# scriptorium: turn the whole desktop light or dark. It only touches the parts where Scriptorium is switched on.
+#
+#   scriptorium dark      bone ink on black
+#   scriptorium light     black ink on paper
+#   scriptorium toggle    the other one
+#   scriptorium status    print light or dark
+set -euo pipefail
+data="${XDG_DATA_HOME:-$HOME/.local/share}"; state="${XDG_STATE_HOME:-$HOME/.local/state}/scriptorium"
+have() { command -v "$1" >/dev/null 2>&1; }
+first() { local c; for c in "$@"; do have "$c" && { echo "$c"; return; }; done; return 1; }
+kw() { local c; c="$(first kwriteconfig6 kwriteconfig5)" && "$c" "$@"; }
+kr() { local c; c="$(first kreadconfig6 kreadconfig5)" && "$c" "$@"; }
+gget() { gsettings get "$1" "$2" 2>/dev/null | sed "s/^'//; s/'$//"; }
+named() { local n="${1%-Dark}"; [[ "$2" == dark ]] && n="$n-Dark"; echo "$n"; }      # a theme name in the wanted ink
+deco=(--file kwinrc --group org.kde.kdecoration2); CI=org.cinnamon.desktop.interface; CT=org.cinnamon.theme; XP=org.x.apps.portal
+
+border="" colors="" gtk="" shell=""
+if first kreadconfig6 kreadconfig5 >/dev/null; then border="$(kr "${deco[@]}" --key theme || true)"; colors="$(kr --file kdeglobals --group General --key ColorScheme || true)"; fi
+if have gsettings; then gtk="$(gget $CI gtk-theme || true)"; shell="$(gget $CT name || true)"; fi
+[[ "$border" == __aurorae__svg__Scriptorium* ]] || border=""; [[ "$colors" == Scriptorium* ]] || colors=""
+[[ "$gtk" == Scriptorium* ]] || gtk=""; [[ "$shell" == Scriptorium* ]] || shell=""
+now=light; [[ "$border$colors$gtk$shell" == *-Dark* ]] && now=dark
+
+case "${1:-status}" in
+  light|dark) to="$1";; toggle) to=dark; [[ $now == dark ]] && to=light;; status) echo "$now"; exit 0;;
+  -h|--help) sed -n '2,7p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0;; *) echo "scriptorium: use light, dark, toggle or status" >&2; exit 2;; esac
+if [[ -z "$border$colors$gtk$shell" ]]; then echo "scriptorium: the look isn't switched on yet. Run ./install.sh --apply first." >&2; exit 1; fi
+
+if [[ -n "$colors" ]] && have plasma-apply-colorscheme; then plasma-apply-colorscheme "$(named "$colors" $to)" >/dev/null 2>&1 || true; fi
+if [[ -n "$border" ]]; then
+  kw "${deco[@]}" --key theme "$(named "$border" $to)"
+  q="$(first qdbus6 qdbus-qt6 qdbus)" && "$q" org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
+fi
+if [[ -n "$gtk" ]]; then
+  # apps that ask the desktop portal, such as Firefox and libadwaita apps, are told too
+  if gsettings list-schemas 2>/dev/null | grep -qx "$XP"; then
+    [[ -f "$state/portal" ]] || { mkdir -p "$state"; gget $XP color-scheme > "$state/portal"; }
+    if [[ $to == dark ]]; then gsettings set $XP color-scheme prefer-dark; else gsettings set $XP color-scheme "$(sed s/prefer-dark/default/ "$state/portal")"; fi || true
+  fi
+  gsettings set $CI gtk-theme "$(named "$gtk" $to)"
+fi
+[[ -n "$shell" ]] && gsettings set $CT name "$(named "$shell" $to)"
+# kitty, for those who include kitty.conf from here; the signal makes open windows read it again
+pal=vellum; [[ $to == dark ]] && pal=tenebrae
+if [[ -f "$data/scriptorium/kitty-$pal.conf" ]]; then cp "$data/scriptorium/kitty-$pal.conf" "$data/scriptorium/kitty.conf"; pkill -USR1 -x -u "$(id -u)" kitty 2>/dev/null || true; fi
+echo "$to"

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""A quiet reading window for the canonical hours (GTK 3). Usage: horae-reader HOUR [la,pt]"""
+"""A quiet reading window for the canonical hours (GTK 3). Usage: horae-reader HOUR [la,pt] [light|dark]
+Follows the desktop's light or dark theme unless told otherwise."""
 import json, os, subprocess, sys
 import gi
 gi.require_version("Gtk", "3.0"); gi.require_version("Gdk", "3.0")
@@ -8,20 +9,28 @@ hour, langs = (sys.argv[1:] + ["laudes"])[0], (sys.argv + ["", "", ""])[2] or "l
 r = subprocess.run([os.path.join(os.path.dirname(os.path.realpath(__file__)), "horae"), "json", "text", hour, "pango", "-l", langs], capture_output=True, text=True)
 d = json.loads(r.stdout) if r.returncode == 0 else {"title": "Horae", "feast": r.stderr.strip(), "rows": []}
 n = len(d["rows"][0]) if d["rows"] else 1; size = [14]
-GLib.set_prgname("horae-reader"); css = Gtk.CssProvider()
+GLib.set_prgname("horae-reader"); css = Gtk.CssProvider(); look = Gtk.Settings.get_default(); tone = (sys.argv + [""] * 4)[3]; marked = []
+LIGHT = ("#efe7d4", "#1d1714", "#8e2a1e", "#6d6152"); DARK = ("#1b1714", "#e6dac2", "#d8755f", "#a3957c")
+def inks(): return DARK if tone == "dark" or tone != "light" and ("dark" in (look.props.gtk_theme_name or "").lower() or look.props.gtk_application_prefer_dark_theme) else LIGHT
+def tint(t):                                  # the texts arrive with the light inks written into them
+    for a, b in zip(LIGHT[2:], inks()[2:]): t = t.replace(a, b)
+    return t
 def style():
-    css.load_from_data(("#page, #page viewport { background: #efe7d4; } #page label { color: #1d1714; font-family: 'Scriptorium Garamond', serif; font-size: %dpt; }"
-                        "#page label.head { font-family: 'Scriptorium Textura', serif; color: #8e2a1e; font-size: 25pt; } #page label.feast { color: #6d6152; font-style: italic; font-size: 13pt; }" % size[0]).encode())
+    page, ink, rub, dim = inks()
+    css.load_from_data(("#page, #page viewport { background: %s; } #page label { color: %s; font-family: 'Scriptorium Garamond', serif; font-size: %dpt; }"
+                        "#page label.head { font-family: 'Scriptorium Textura', serif; color: %s; font-size: 25pt; } #page label.feast { color: %s; font-style: italic; font-size: 13pt; }" % (page, ink, size[0], rub, dim)).encode())
+    for l, t in marked: l.set_markup(tint(t))
 style(); Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css, 800)
 def text(t, cls=None, markup=False):
     l = Gtk.Label(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0 if markup else .5, yalign=0, selectable=markup, can_focus=False, hexpand=True, max_width_chars=10)
-    l.set_markup(t) if markup else l.set_text(t)
+    l.set_markup(tint(t)) if markup else l.set_text(t)
+    if markup: marked.append((l, t))
     if cls: l.get_style_context().add_class(cls)
     return l
 g = Gtk.Grid(column_spacing=30, row_spacing=20, column_homogeneous=True, margin_start=32, margin_end=32, margin_top=24, margin_bottom=40)
 g.attach(text(d["title"], "head"), 0, 0, n, 1); g.attach(text(d["feast"], "feast"), 0, 1, n, 1)
 s = Gtk.ScrolledWindow(name="page", hscrollbar_policy=Gtk.PolicyType.NEVER); s.add(g)
-w = Gtk.Window(title=d["title"], default_width=380 * n + 60 if n > 1 else 620, default_height=760, icon_name="scriptorium-symbolic"); w.add(s); w.connect("destroy", Gtk.main_quit)
+w = Gtk.Window(title=d["title"], default_width=380 * n + 60 if n > 1 else 620, default_height=760, icon_name="scriptorium"); w.add(s); w.connect("destroy", Gtk.main_quit)
 def key(_, e):
     k = Gdk.keyval_name(e.keyval); a = s.get_vadjustment(); ctrl = e.state & Gdk.ModifierType.CONTROL_MASK
     if k == "Escape": w.destroy()
@@ -30,6 +39,7 @@ def key(_, e):
     else: return False
     return True
 w.connect("key-press-event", key)
+for p in ("gtk-theme-name", "gtk-application-prefer-dark-theme"): look.connect("notify::" + p, lambda *_: style())
 rows = iter(enumerate(d["rows"]))
 def fill():                                   # a few rows per idle turn, so long hours open at once
     for _ in range(6):
