@@ -46,6 +46,7 @@ git checkout
 | `--apply --dark` | the same in bone on black |
 | `--apply --compact` | engraved borders at two-thirds size |
 | `--wallpapers` | copy the wallpapers to `~/.local/share/wallpapers/scriptorium` |
+| `--bells FILE` | play your own sound file when you log in |
 | `--angelus` | a notification at 6, 12 and 18 o'clock |
 | `--accent` | KDE accent colour follows the liturgical day |
 
@@ -73,6 +74,14 @@ Press **Super+H** anywhere to bring the hours up over your windows, on the prese
 | Escape | close |
 
 In the reading window, Space and the arrows scroll, Ctrl with + or - changes the size, and Escape closes. On KDE you can also click the widget and use the same keys there. To change the shortcut, right-click the widget and choose Configure; on KDE it is under Keyboard Shortcuts.
+
+### Bells at login
+
+```sh
+./install.sh --bells ~/Downloads/altar-bells.oga
+```
+
+Give it any recording you like; none is included, since most have an owner. Ogg Vorbis and WAV files are copied as they are. Other formats need `ffmpeg` and are cut to 8 seconds with a fade. `--uninstall` puts your old login sound back.
 
 ### Choosing the border by hand on KDE
 

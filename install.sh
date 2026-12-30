@@ -7,6 +7,7 @@
 #   ./install.sh --apply --dark   the same in bone on black; switch later with: scriptorium toggle
 #   ./install.sh --compact        engraved borders at two-thirds size (add --apply to switch on)
 #   ./install.sh --angelus        a notification at 6, 12 and 18 o'clock
+#   ./install.sh --bells FILE     play your own sound file when you log in
 #   ./install.sh --wallpapers     copy the wallpapers too (100 MB)
 #   ./install.sh --accent         KDE: accent colour follows the liturgical day
 #   ./install.sh --uninstall      remove everything and restore the previous look
@@ -14,10 +15,14 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 data="${XDG_DATA_HOME:-$HOME/.local/share}"; conf="${XDG_CONFIG_HOME:-$HOME/.config}"; bin="$HOME/.local/bin"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/scriptorium"
-apply=0 plain=0 compact=0 angelus=0 accent=0 walls=0 dark=0 remove=0
-for a in "$@"; do case "$a" in
+apply=0 plain=0 compact=0 angelus=0 accent=0 walls=0 dark=0 bells="" want=0 remove=0
+for a in "$@"; do
+  if (( want )); then bells="$a"; want=0; continue; fi
+  case "$a" in
+  --bells) want=1;; --bells=*) bells="${a#*=}";;
   --apply) apply=1;; --plain) plain=1;; --compact) compact=1;; --angelus) angelus=1;; --accent) accent=1;; --wallpapers) walls=1;; --dark) dark=1;; --uninstall) remove=1;;
-  -h|--help) sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0;; *) echo "Unknown option: $a (try --help)" >&2; exit 2;; esac; done
+  -h|--help) sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0;; *) echo "Unknown option: $a (try --help)" >&2; exit 2;; esac; done
+if (( want )) || [[ -n "$bells" && ! -f "$bells" ]]; then echo "--bells needs a sound file: ./install.sh --bells ~/Downloads/bells.oga" >&2; exit 2; fi
 say() { printf '  %s\n' "$*"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 first() { local c; for c in "$@"; do have "$c" && { echo "$c"; return; }; done; return 1; }
@@ -37,6 +42,7 @@ kreload() { local q; q="$(first qdbus6 qdbus-qt6 qdbus)" && "$q" org.kde.KWin /K
   have dbus-send && dbus-send --session --type=signal /KDEPlatformTheme org.kde.KDEPlatformTheme.refreshFonts >/dev/null 2>&1 || true; }
 CI=org.cinnamon.desktop.interface; CW=org.cinnamon.desktop.wm.preferences; CT=org.cinnamon.theme
 gget() { gsettings get "$1" "$2" 2>/dev/null | sed "s/^'//; s/'$//"; }
+NK=(--file plasma_workspace.notifyrc --group Event/startkde); CS=org.cinnamon.sounds
 timer_off() { have systemctl && systemctl --user disable --now "$1.timer" >/dev/null 2>&1 || true; rm -f "$conf/systemd/user/$1".{timer,service}; }
 
 if (( remove )); then
@@ -49,10 +55,12 @@ if (( remove )); then
     [[ -f "$state/kde-cursor" ]] && have plasma-apply-cursortheme && plasma-apply-cursortheme "$(cat "$state/kde-cursor")" >/dev/null 2>&1 || true
     if [[ -f "$state/kde-font" ]]; then f="$(cat "$state/kde-font")"; if [[ -n "$f" ]]; then kw --file kdeglobals --group WM --key activeFont "$f"; else kw --file kdeglobals --group WM --key activeFont --delete ""; fi || true; fi
     kreload; fi
+  if [[ -f "$state/bells-cinnamon" ]] && have gsettings; then while IFS=$'\t' read -r k v; do gsettings set $CS "$k" "$v" || true; done < "$state/bells-cinnamon"; fi
+  if [[ -f "$state/bells-kde" ]]; then while IFS=$'\t' read -r k v; do if [[ -n "$v" ]]; then kw "${NK[@]}" --key "$k" "$v"; else kw "${NK[@]}" --key "$k" --delete ""; fi || true; done < "$state/bells-kde"; fi
   timer_off scriptorium-angelus; timer_off scriptorium-accent
   rm -rf "$data"/aurorae/themes/Scriptorium{,-Engraved,-Engraved-Compact}{,-Dark} "$HOME"/.themes/Scriptorium{,-Engraved,-Engraved-Compact}{,-Dark} "$HOME/.icons/Scriptorium-Quill" \
          "$data"/plasma/plasmoids/org.scriptorium.{horae,clock,spotify} "$data"/cinnamon/desklets/{horae,clock,spotify}@scriptorium "$data"/color-schemes/Scriptorium{,-Dark}.colors "$data/applications/scriptorium-toggle.desktop" \
-         "$data"/konsole/Scriptorium-{Vellum,Tenebrae}.colorscheme "$data"/icons/hicolor/scalable/apps/scriptorium{,-symbolic}.svg "$data/fonts/scriptorium" "$data/scriptorium" "$data/wallpapers/scriptorium" "$bin/horae" "$bin/horae-reader" "$bin/scriptorium" "$state"
+         "$data"/konsole/Scriptorium-{Vellum,Tenebrae}.colorscheme "$data"/icons/hicolor/scalable/apps/scriptorium{,-symbolic}.svg "$data/fonts/scriptorium" "$data/scriptorium" "$data/wallpapers/scriptorium" "$data/sounds/scriptorium-login.oga" "$data/sounds/scriptorium-login.wav" "$bin/horae" "$bin/horae-reader" "$bin/scriptorium" "$state"
   have fc-cache && fc-cache "$data/fonts" >/dev/null 2>&1 || true
   echo "Scriptorium removed. Your settings in $conf/scriptorium were left alone."; exit 0
 fi
@@ -146,6 +154,22 @@ timer() {   # name, schedule, command, description
 }
 if (( angelus )); then timer scriptorium-angelus 'OnCalendar=*-*-* 06,12,18:00:00\nAccuracySec=10s' "%h/.local/bin/horae notify" "The Angelus at six, noon and six"; say "Angelus notifications on"; fi
 if (( accent )); then timer scriptorium-accent 'OnCalendar=daily\nOnStartupSec=20s\nPersistent=true' "%h/.local/bin/horae accent" "Accent colour of the liturgical day"; say "daily accent colour on"; fi
+if [[ -n "$bells" ]]; then      # the desktops play Ogg Vorbis and WAV; anything else is converted
+  mkdir -p "$data/sounds"; rm -f "$data"/sounds/scriptorium-login.{oga,wav}; out="$data/sounds/scriptorium-login.oga"
+  case "${bells,,}" in
+    *.oga|*.ogg) cp "$bells" "$out";; *.wav) out="${out%.oga}.wav"; cp "$bells" "$out";;
+    *) have ffmpeg || { echo "ffmpeg is needed to convert ${bells##*/}. Install it, or give an .oga or .wav file." >&2; exit 1; }
+       ffmpeg -v error -y -i "$bells" -vn -t 8 -af "afade=t=out:st=7:d=1" -c:a libvorbis -q:a 5 "$out" < /dev/null; say "converted to Ogg, first 8 seconds at most";;
+  esac
+  if (( cinnamon )) && have gsettings; then
+    [[ -f "$state/bells-cinnamon" ]] || printf '%s\t%s\n' login-enabled "$(gget $CS login-enabled)" login-file "$(gget $CS login-file)" > "$state/bells-cinnamon"
+    gsettings set $CS login-file "$out"; gsettings set $CS login-enabled true; fi
+  if (( kde )); then
+    [[ -f "$state/bells-kde" ]] || for k in Action Sound; do printf '%s\t%s\n' "$k" "$(kr "${NK[@]}" --key "$k" || true)" >> "$state/bells-kde"; done
+    kw "${NK[@]}" --key Action Sound; kw "${NK[@]}" --key Sound "$out"
+    [[ "$(kr --file kdeglobals --group Sounds --key Enable --default true || true)" == false ]] && say "note: system sounds are off in System Settings, so turn them on to hear it" || true; fi
+  say "login sound set to ${bells##*/}"
+fi
 if (( walls )); then
   if compgen -G "$here/wallpapers/*.jpg" >/dev/null; then
     mkdir -p "$data/wallpapers/scriptorium"; cp "$here"/wallpapers/*.jpg "$data/wallpapers/scriptorium/"; say "wallpapers copied to $data/wallpapers/scriptorium"
