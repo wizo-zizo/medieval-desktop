@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+# Scriptorium installer. Writes only inside your home folder; no root needed.
+#
+#   ./install.sh                  install the files, change no settings
+#   ./install.sh --apply          install and switch the look on (engraved borders)
+#   ./install.sh --apply --plain  the same with thin double-rule borders
+#   ./install.sh --compact        engraved borders at two-thirds size (add --apply to switch on)
+#   ./install.sh --angelus        a notification at 6, 12 and 18 o'clock
+#   ./install.sh --accent         KDE: accent colour follows the liturgical day
+#   ./install.sh --uninstall      remove everything and restore the previous look
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+data="${XDG_DATA_HOME:-$HOME/.local/share}"; conf="${XDG_CONFIG_HOME:-$HOME/.config}"; bin="$HOME/.local/bin"
+state="${XDG_STATE_HOME:-$HOME/.local/state}/scriptorium"
+apply=0 plain=0 compact=0 angelus=0 accent=0 remove=0
+for a in "$@"; do case "$a" in
+  --apply) apply=1;; --plain) plain=1;; --compact) compact=1;; --angelus) angelus=1;; --accent) accent=1;; --uninstall) remove=1;;
+  -h|--help) sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0;; *) echo "Unknown option: $a (try --help)" >&2; exit 2;; esac; done
+say() { printf '  %s\n' "$*"; }
+have() { command -v "$1" >/dev/null 2>&1; }
+first() { local c; for c in "$@"; do have "$c" && { echo "$c"; return; }; done; return 1; }
+have python3 || { echo "python3 is needed." >&2; exit 1; }
+
+kde=0 cinnamon=0
+case "${XDG_CURRENT_DESKTOP:-}" in *KDE*) kde=1;; *Cinnamon*) cinnamon=1;; esac
+if (( ! kde && ! cinnamon )); then
+  first kwin_wayland kwin_x11 plasmashell >/dev/null && kde=1
+  first cinnamon muffin >/dev/null && cinnamon=1
+fi
+
+deco=(--file kwinrc --group org.kde.kdecoration2)
+kw() { local c; c="$(first kwriteconfig6 kwriteconfig5)" && "$c" "$@"; }
+kr() { local c; c="$(first kreadconfig6 kreadconfig5)" && "$c" "$@"; }
+kreload() { local q; q="$(first qdbus6 qdbus-qt6 qdbus)" && "$q" org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
+  have dbus-send && dbus-send --session --type=signal /KDEPlatformTheme org.kde.KDEPlatformTheme.refreshFonts >/dev/null 2>&1 || true; }
+CI=org.cinnamon.desktop.interface; CW=org.cinnamon.desktop.wm.preferences; CT=org.cinnamon.theme
+gget() { gsettings get "$1" "$2" 2>/dev/null | sed "s/^'//; s/'$//"; }
+timer_off() { have systemctl && systemctl --user disable --now "$1.timer" >/dev/null 2>&1 || true; rm -f "$conf/systemd/user/$1".{timer,service}; }
+
+if (( remove )); then
+  if [[ -f "$state/cinnamon" ]] && have gsettings; then
+    while IFS=$'\t' read -r s k v; do gsettings set "$s" "$k" "$v" || true; done < "$state/cinnamon"; fi
+  if [[ -f "$state/kde" ]]; then
+    while IFS=$'\t' read -r k v; do kw "${deco[@]}" --key "$k" "$v" || true; done < "$state/kde"
+    [[ -f "$state/kde-colors" ]] && have plasma-apply-colorscheme && plasma-apply-colorscheme "$(cat "$state/kde-colors")" >/dev/null 2>&1 || true
+    [[ -f "$state/kde-cursor" ]] && have plasma-apply-cursortheme && plasma-apply-cursortheme "$(cat "$state/kde-cursor")" >/dev/null 2>&1 || true
+    if [[ -f "$state/kde-font" ]]; then f="$(cat "$state/kde-font")"; if [[ -n "$f" ]]; then kw --file kdeglobals --group WM --key activeFont "$f"; else kw --file kdeglobals --group WM --key activeFont --delete ""; fi || true; fi
+    kreload; fi
+  timer_off scriptorium-angelus; timer_off scriptorium-accent
+  rm -rf "$data"/aurorae/themes/Scriptorium{,-Engraved,-Engraved-Compact} "$HOME"/.themes/Scriptorium{,-Engraved,-Engraved-Compact} "$HOME/.icons/Scriptorium-Quill" \
+         "$data"/plasma/plasmoids/org.scriptorium.{horae,clock,spotify} "$data"/cinnamon/desklets/{horae,clock,spotify}@scriptorium "$data/color-schemes/Scriptorium.colors" \
+         "$data"/konsole/Scriptorium-{Vellum,Tenebrae}.colorscheme "$data/icons/hicolor/scalable/apps/scriptorium-symbolic.svg" "$data/fonts/scriptorium" "$data/scriptorium" "$bin/horae" "$bin/horae-reader" "$state"
+  have fc-cache && fc-cache "$data/fonts" >/dev/null 2>&1 || true
+  echo "Scriptorium removed. Your settings in $conf/scriptorium were left alone."; exit 0
+fi
+
+put() { rm -rf "$2"; mkdir -p "$(dirname "$2")"; cp -r "$1" "$2"; }          # replace a folder whole
+echo "Scriptorium"
+mkdir -p "$state" "$bin" "$data/scriptorium" "$data/fonts/scriptorium" "$HOME/.icons"
+cp "$here"/fonts/* "$data/fonts/scriptorium/"; have fc-cache && fc-cache "$data/fonts" >/dev/null 2>&1 || true
+cp "$here"/data/* "$here"/terminal/cross.txt "$here"/terminal/prompt.* "$here"/terminal/fastfetch.jsonc "$here"/terminal/kitty-*.conf "$data/scriptorium/"
+install -m755 "$here"/bin/horae "$here"/bin/horae-reader "$bin/"
+mkdir -p "$data/icons/hicolor/scalable/apps"; cp "$here/icons/scriptorium-symbolic.svg" "$data/icons/hicolor/scalable/apps/"
+put "$here/cursors/Scriptorium-Quill" "$HOME/.icons/Scriptorium-Quill"
+say "fonts, quill pointer and the horae command installed"
+case ":$PATH:" in *":$bin:"*) ;; *) say "note: add $bin to your PATH to type 'horae' in a terminal";; esac
+
+name=Scriptorium-Engraved size=VeryHuge fs=13
+(( compact )) && { name=Scriptorium-Engraved-Compact; size=Huge; fs=10; }
+(( plain )) && { name=Scriptorium; size=Large; fs=13; }
+
+if (( kde )); then
+  for t in "$here"/borders/kde/*/; do put "${t%/}" "$data/aurorae/themes/$(basename "$t")"; done
+  for t in "$here"/widgets/plasma/*/; do put "${t%/}" "$data/plasma/plasmoids/$(basename "$t")"; done
+  mkdir -p "$data/color-schemes" "$data/konsole"; cp "$here"/color/Scriptorium.colors "$data/color-schemes/"; cp "$here"/terminal/*.colorscheme "$data/konsole/"
+  say "KDE: borders, widgets, colours and Konsole schemes installed"
+  if (( apply )); then
+    # Plasma 6 has a rewritten border engine under its own name; use it when present
+    lib=org.kde.kwin.aurorae
+    for d in /usr/lib64/qt6/plugins /usr/lib/qt6/plugins /usr/lib/*/qt6/plugins; do
+      if compgen -G "$d/org.kde.kdecoration*/org.kde.kwin.aurorae.v2.so" >/dev/null; then lib=org.kde.kwin.aurorae.v2; fi; done
+    if [[ ! -f "$state/kde" ]]; then
+      for kv in library=org.kde.breeze theme=Breeze BorderSize=Normal BorderSizeAuto=true; do printf '%s\t%s\n' "${kv%%=*}" "$(kr "${deco[@]}" --key "${kv%%=*}" --default "${kv#*=}")" >> "$state/kde"; done
+      kr --file kdeglobals --group General --key ColorScheme --default BreezeLight > "$state/kde-colors"
+      kr --file kcminputrc --group Mouse --key cursorTheme --default breeze_cursors > "$state/kde-cursor"
+      kr --file kdeglobals --group WM --key activeFont --default "" > "$state/kde-font"
+    fi
+    kw "${deco[@]}" --key library "$lib"; kw "${deco[@]}" --key theme "__aurorae__svg__$name"; kw "${deco[@]}" --key BorderSize "$size"; kw "${deco[@]}" --key BorderSizeAuto false
+    kw --file kdeglobals --group WM --key activeFont "Scriptorium Textura,$fs,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+    if have plasma-apply-colorscheme; then plasma-apply-colorscheme Scriptorium >/dev/null 2>&1 || true; fi
+    if have plasma-apply-cursortheme; then plasma-apply-cursortheme Scriptorium-Quill >/dev/null 2>&1 || true; fi
+    kreload; say "KDE: $name switched on"
+  fi
+  say "KDE: right-click the desktop > Add Widgets, and search for Scriptorium"
+fi
+
+if (( cinnamon )); then
+  # Cinnamon paints borders from the GTK theme, so each border theme wraps the one you already use
+  cur="$(gget $CI gtk-theme || true)"
+  if [[ "$cur" == Scriptorium* && -f "$state/base" ]]; then cur="$(cat "$state/base")"; fi
+  echo "${cur:-Adwaita}" > "$state/base"; base=""
+  for d in "$HOME/.themes" "$data/themes" /usr/share/themes; do [[ -n "$cur" && -f "$d/$cur/gtk-3.0/gtk.css" ]] && { base="$d/$cur"; break; }; done
+  for t in "$here"/borders/cinnamon/*/; do
+    n="$(basename "$t")"; o="$HOME/.themes/$n"; put "${t%/}" "$o"
+    for v in gtk gtk-dark; do
+      if [[ -n "$base" ]]; then f="$base/gtk-3.0/$v.css"; [[ -f "$f" ]] || f="$base/gtk-3.0/gtk.css"; src="file://${f// /%20}"
+      else src="resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained$([[ $v == gtk-dark ]] && echo -dark || true).css"; fi
+      printf '@import url("%s");\n@import url("scriptorium.css");\n' "$src" > "$o/gtk-3.0/$v.css"
+    done
+    if [[ -n "$base" ]]; then for g in gtk-2.0 gtk-4.0; do if [[ -d "$base/$g" ]]; then ln -s "$base/$g" "$o/$g"; fi; done; fi
+    mkdir -p "$o/cinnamon"; { echo '@import url("/usr/share/cinnamon/theme/cinnamon.css");'; cat "$here/borders/cinnamon-shell/scriptorium.css"; } > "$o/cinnamon/cinnamon.css"
+    printf '[Desktop Entry]\nType=X-GNOME-Metatheme\nName=%s\nComment=After early printed books\n\n[X-GNOME-Metatheme]\nGtkTheme=%s\nCursorTheme=Scriptorium-Quill\n' "$n" "$n" > "$o/index.theme"
+  done
+  for t in "$here"/widgets/cinnamon/*/; do put "${t%/}" "$data/cinnamon/desklets/$(basename "$t")"; done
+  say "Cinnamon: borders (over ${cur:-Adwaita}), panel theme and desklets installed"
+  if (( apply )) && have gsettings; then
+    if [[ ! -f "$state/cinnamon" ]]; then
+      printf '%s\t%s\t%s\n' $CI gtk-theme "${cur:-Adwaita}" $CI cursor-theme "$(gget $CI cursor-theme)" $CW titlebar-font "$(gget $CW titlebar-font)" $CT name "$(gget $CT name)" org.cinnamon app-menu-icon-name "$(gget org.cinnamon app-menu-icon-name)" > "$state/cinnamon"; fi
+    gsettings set $CI gtk-theme "$name"; gsettings set $CI cursor-theme Scriptorium-Quill; gsettings set $CW titlebar-font "Scriptorium Textura $fs"; gsettings set $CT name "$name"; gsettings set org.cinnamon app-menu-icon-name scriptorium-symbolic || true
+    say "Cinnamon: $name switched on"
+  fi
+  say "Cinnamon: right-click the desktop > Add Desklets, and look for Scriptorium"
+fi
+
+timer() {   # name, schedule, command, description
+  mkdir -p "$conf/systemd/user"
+  printf '[Unit]\nDescription=%s\n\n[Service]\nType=oneshot\nExecStart=%s\n' "$4" "$3" > "$conf/systemd/user/$1.service"
+  printf '[Unit]\nDescription=%s\n\n[Timer]\n%b\n\n[Install]\nWantedBy=timers.target\n' "$4" "$2" > "$conf/systemd/user/$1.timer"
+  if have systemctl && systemctl --user daemon-reload 2>/dev/null; then systemctl --user enable --now "$1.timer" >/dev/null 2>&1 || true; fi
+}
+if (( angelus )); then timer scriptorium-angelus 'OnCalendar=*-*-* 06,12,18:00:00\nAccuracySec=10s' "%h/.local/bin/horae notify" "The Angelus at six, noon and six"; say "Angelus notifications on"; fi
+if (( accent )); then timer scriptorium-accent 'OnCalendar=daily\nOnStartupSec=20s\nPersistent=true' "%h/.local/bin/horae accent" "Accent colour of the liturgical day"; say "daily accent colour on"; fi
+(( kde || cinnamon )) || say "No KDE or Cinnamon session found: only the pointer, fonts and terminal parts were installed."
+(( apply )) || say "Nothing switched on yet. Run ./install.sh --apply when you are ready."

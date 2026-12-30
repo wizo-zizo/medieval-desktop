@@ -1,0 +1,18 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Scriptorium"
+      }
+    ],
+    "Category": "Date and Time",
+    "Description": "The hours of the Church in Latin, English and Portuguese",
+    "Icon": "x-office-calendar",
+    "Id": "org.scriptorium.horae",
+    "License": "MIT",
+    "Name": "Canonical Hours (Scriptorium)",
+    "Version": "1.0"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -1,0 +1,360 @@
+#!/usr/bin/env python3
+"""horae: the canonical hours in Latin, English and Portuguese, for the terminal and the desktop.
+
+  horae                     what the Church is praying now
+  horae read [HOUR]         read an hour (default: the current one)
+  horae mass                the Mass readings and propers of the day
+  horae day | week          feast, rank and colour
+  horae verse               one psalm verse, good as a shell greeting
+  horae rosary              pray the rosary, one key per bead
+  horae angelus             the Angelus, or the Regina Caeli in Eastertide
+  horae candle [MINUTES]    a votive candle
+  horae line                the current hour and feast on one line, for bars and fastfetch
+  horae config              show the settings file
+
+Options: -l la,pt  languages (la, en, pt; up to three)     -d 2027-03-28  another date
+HOUR is matins, lauds, prime, terce, sext, none, vespers or compline, in any of the three languages.
+"""
+import json, os, sys, datetime as dt
+
+HOURS = [("matutinum", "Matutinum", "Matins", "Matinas"), ("laudes", "Laudes", "Lauds", "Laudes"), ("prima", "Prima", "Prime", "Prima"),
+         ("tertia", "Tertia", "Terce", "Tércia"), ("sexta", "Sexta", "Sext", "Sexta"), ("nona", "Nona", "None", "Noa"),
+         ("vesperae", "Vesperæ", "Vespers", "Vésperas"), ("completorium", "Completorium", "Compline", "Completas"), ("missa", "Missa", "Mass", "Missa")]
+LANGS = ["la", "en", "pt"]
+WEEKDAY = {"la": ["Feria secunda", "Feria tertia", "Feria quarta", "Feria quinta", "Feria sexta", "Sabbatum", "Dominica"],
+           "en": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+           "pt": ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"]}
+MONTH = {"la": ["Ianuarius", "Februarius", "Martius", "Aprilis", "Maius", "Iunius", "Iulius", "Augustus", "September", "October", "November", "December"],
+         "en": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+         "pt": ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]}
+MONTH_GEN = ["Ianuarii", "Februarii", "Martii", "Aprilis", "Maii", "Iunii", "Iulii", "Augusti", "Septembris", "Octobris", "Novembris", "Decembris"]
+COLOR = {"white": "#dba52a", "red": "#b8381f", "green": "#3a6b4c", "purple": "#6b3a8c", "black": "#4a4036", "rose": "#c9728c"}
+DEFAULTS = {"languages": ["la", "pt"], "starts": {"matutinum": "00:00", "laudes": "05:00", "prima": "06:30", "tertia": "09:00", "sexta": "12:00", "nona": "15:00", "vesperae": "18:00", "completorium": "21:00"}}
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+SHARE = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "scriptorium")
+CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "scriptorium", "horae.json")
+
+
+def data(name):
+    for d in (SHARE, os.path.join(HERE, "..", "data"), os.path.join(HERE, "..", "share", "scriptorium")):
+        if os.path.exists(os.path.join(d, name)): return os.path.join(d, name)
+    sys.exit(f"horae: {name} not found. Run the installer first.")
+
+
+def config():
+    c = json.loads(json.dumps(DEFAULTS))
+    try:
+        with open(CONF, encoding="utf-8") as f: u = json.load(f)
+        c["languages"] = [x for x in u.get("languages", []) if x in LANGS][:3] or c["languages"]
+        c["starts"].update({k: v for k, v in u.get("starts", {}).items() if k in c["starts"]})
+    except FileNotFoundError: pass
+    except (ValueError, AttributeError, TypeError) as e: print(f"horae: ignoring {CONF}: {e}", file=sys.stderr)
+    return c
+
+
+class Book:
+    """Read-only access to the packed texts. Blocks are decompressed only when a page needs them."""
+    def __init__(s):
+        import sqlite3
+        s.db = sqlite3.connect("file:" + data("horae.db").replace("?", "%3f") + "?mode=ro&immutable=1", uri=True); s.mem = {}
+        s.meta = dict(s.db.execute("SELECT k,v FROM M")); s.n = {"C": int(s.meta["cells"]), "L": int(s.meta["lines"])}
+    def _z(s, z):
+        import zlib
+        return json.loads(zlib.decompress(z))
+    def _l(s, z):
+        import lzma
+        return lzma.decompress(z, lzma.FORMAT_RAW, filters=[{"id": lzma.FILTER_LZMA2, "dict_size": 1 << 20}]).decode().split("\n")
+    def get(s, t, i):
+        k = (t, i // s.n[t])
+        if k not in s.mem: s.mem[k] = (s._l if t == "L" else s._z)(s.db.execute(f"SELECT z FROM {t} WHERE b=?", (k[1],)).fetchone()[0])
+        return s.mem[k][i % s.n[t]]
+    def day(s, d):
+        r = s.db.execute("SELECT z FROM D WHERE d=?", (int(d.strftime("%Y%m%d")),)).fetchone()
+        return s._z(r[0]) if r else None
+    def head(s, day, h):
+        t = json.loads(s.get("L", day[h][0])); rank = t[1].rstrip(".") if len(t) > 1 else ""
+        return {"title": t[0], "rank": rank, "note": " ".join(t[2:]), "color": day[h][1] if day[h][1] in COLOR else "white"}
+    def rows(s, day, h):
+        return [[[s.get("L", x) for x in s.get("C", c)] for c in r] for r in day[h][2]]
+
+
+def need(b, d):
+    x = b.day(d)
+    if x is None: sys.exit(f"horae: the bundled texts run from {b.meta['first']} to {b.meta['last']}.")
+    return x
+
+
+def hour_index(name):
+    import unicodedata
+    k = lambda x: "".join(c for c in unicodedata.normalize("NFD", x.lower().replace("æ", "ae")) if c.isalpha())
+    for i, h in enumerate(HOURS):
+        if k(name) in map(k, h): return i
+    sys.exit(f"horae: no hour called {name!r}. Try: " + ", ".join(h[2].lower() for h in HOURS))
+
+
+def current(c, now):
+    t = now.strftime("%H:%M"); s = sorted((v, k) for k, v in c["starts"].items())
+    k = [k for v, k in s if v <= t]; k = k[-1] if k else s[-1][1]
+    return next(i for i, h in enumerate(HOURS) if h[0] == k)
+
+
+def date_text(d, l):
+    if l == "la": return f"{WEEKDAY['la'][d.weekday()]}, {d.day} {MONTH_GEN[d.month-1]} {d.year}"
+    if l == "pt": return f"{WEEKDAY['pt'][d.weekday()]}, {d.day} de {MONTH['pt'][d.month-1]} de {d.year}"
+    return f"{WEEKDAY['en'][d.weekday()]}, {d.day} {MONTH['en'][d.month-1]} {d.year}"
+
+
+def easter(y):
+    a, b, c = y % 19, y // 100, y % 100; h = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
+    l = (32 + 2 * (b % 4) + 2 * (c // 4) - h - c % 4) % 7; m = (a + 11 * h + 22 * l) // 451
+    return dt.date(y, (h + l - 7 * m + 114) // 31, (h + l - 7 * m + 114) % 31 + 1)
+
+
+# ---------------------------------------------------------------- markup: <h>eading <i>nitial <v>erse <r>ubric <s>mall
+QT = {"<h>": '<font color="#8e2a1e">', "</h>": "</font>", "<i>": '<font color="#8e2a1e">', "</i>": "</font>", "<v>": '<font color="#8e2a1e" size="2">', "</v>": "</font>",
+      "<r>": '<font color="#8e2a1e">', "</r>": "</font>", "<s>": '<font color="#6d6152" size="2">', "</s>": "</font>"}
+PANGO = {"<h>": '<span foreground="#8e2a1e">', "<i>": '<span foreground="#8e2a1e">', "<v>": '<span foreground="#8e2a1e" size="small">', "<r>": '<span foreground="#8e2a1e">', "<s>": '<span foreground="#6d6152" size="small">'}
+PANGO.update({"</" + k[1:]: "</span>" for k in list(PANGO)})
+TTY = sys.stdout.isatty() and "NO_COLOR" not in os.environ
+RGB = lambda h: "\033[38;2;%d;%d;%dm" % tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) if TTY else ""
+# text colours come from the terminal palette, so they stay readable on light and dark alike
+RED, GOLD, BLUE, DIM, BOLD, OFF = ("\033[31m", "\033[33m", "\033[34m", "\033[90m", "\033[1m", "\033[0m") if TTY else ("",) * 6
+
+
+def mark(t, table):
+    for k, v in table.items(): t = t.replace(k, v)
+    return t
+
+
+def plain(t):
+    import re, html
+    return html.unescape(re.sub(r"</?[hivrs]>", "", t))
+
+
+def ansi_wrap(line, width):
+    """wrap one marked-up line, keeping colours across the breaks; returns [(text, visible length)]"""
+    import re, html
+    col = {"h": BOLD + RED, "i": BOLD + BLUE, "v": DIM, "r": RED, "s": DIM}; cur = ""; out = []; row = ""; n = 0
+    for tok in re.findall(r"</?[hivrs]>|[^<\s]+|\s+", line):
+        if tok[0] == "<":
+            cur = "" if tok[1] == "/" else col[tok[1]]; row += (OFF if tok[1] == "/" else cur); continue
+        w = html.unescape(tok)
+        if w.isspace():
+            if n: row += " "; n += 1
+            continue
+        if n and n + len(w) > width: out.append((row + (OFF if cur else ""), n)); row = "  " + cur; n = 2
+        row += w; n += len(w)
+    out.append((row + (OFF if cur else ""), n)); return out
+
+
+def columns(rows, langs, width):
+    gap = 3; w = (width - gap * (len(langs) - 1)) // len(langs); out = []
+    for r in rows:
+        cols = [[x for line in r[LANGS.index(l)] for x in ansi_wrap(line, w)] for l in langs]
+        for k in range(max(map(len, cols))):
+            out.append("".join((c[k][0] + " " * (w - c[k][1]) if k < len(c) else " " * w) + (" " * gap if j < len(cols) - 1 else "") for j, c in enumerate(cols)).rstrip())
+        out.append("")
+    return out
+
+
+def page(text):
+    if sys.stdout.isatty():
+        import shutil, subprocess
+        if shutil.which("less"): subprocess.run(["less", "-RFX"], input=text.encode()); return
+    print(text)
+
+
+def term_width(cap):
+    import shutil
+    return min(shutil.get_terminal_size((100, 30)).columns, cap)
+
+
+# ---------------------------------------------------------------- commands
+def cmd_now(b, c, d, langs, now):
+    day = need(b, d); i = current(c, now); x = b.head(day, i); ink = RGB(COLOR[x["color"]]); L = 1 + LANGS.index(langs[0])
+    print(f"\n  {ink}✠{OFF}  {BOLD}{x['title']}{OFF}" + (f"  {DIM}{x['rank']}{OFF}" if x["rank"] else "") + f"\n     {DIM}{date_text(d, langs[0])}{OFF}\n")
+    row = []
+    for k, h in enumerate(HOURS[:8]):
+        s = f"{c['starts'][h[0]]} {h[L]}"; row.append(f"  {GOLD}{BOLD}❧ {s}{OFF}" if k == i else f"  {DIM}  {s}{OFF}")
+    print("\n".join(row) + f"\n\n  {DIM}horae read · horae mass · horae rosary{OFF}\n")
+
+
+def cmd_read(b, d, langs, i):
+    day = need(b, d); x = b.head(day, i); w = term_width(56 * len(langs) + 10); n = " · ".join(dict.fromkeys(HOURS[i][1 + LANGS.index(l)] for l in langs))
+    top = [f"{GOLD}{BOLD}{n}{OFF}", f"{x['title']}" + (f"  {DIM}{x['rank']}{OFF}" if x["rank"] else ""), f"{DIM}{date_text(d, langs[0])}{OFF}", ""]
+    page("\n".join(top + columns(b.rows(day, i), langs, w)))
+
+
+def cmd_day(b, d, n):
+    for k in range(n):
+        e = d + dt.timedelta(k); x = b.head(need(b, e), 1); print(f"  {RGB(COLOR[x['color']])}●{OFF} {DIM}{e:%a %d %b}{OFF}  {x['title']}" + (f"  {DIM}{x['rank']}{OFF}" if x["rank"] else ""))
+
+
+def verse(b, d, langs):
+    import random
+    day = need(b, d); got = []
+    for h in (1, 3, 6, 7):
+        for r in b.rows(day, h):
+            cols = [r[LANGS.index(l)] for l in langs]
+            if len({len(x) for x in cols} | {len(r[0])}) != 1: continue
+            psalm = False      # canticles are numbered by chapter too, so only take verses that stand under a psalm heading
+            for la, *v in zip(r[0], *cols):
+                if "Psalmus" in la: psalm = True
+                elif "Canticum" in la: psalm = False
+                if psalm and all(x.startswith("<v>") for x in v) and 30 < len(plain(v[0])) < 200 and "(" not in v[0]: got.append(v)
+    v = random.choice(got); return [plain(x).split(" ", 1)[1].replace(" *", "") for x in v], plain(v[0]).split(" ", 1)[0]
+
+
+def cmd_verse(b, d, langs):
+    import textwrap
+    t, ref = verse(b, d, langs); w = term_width(76) - 6; print()
+    for k, x in enumerate(t):
+        for j, l in enumerate(textwrap.wrap(x, w)): print(f"  {RED + '❦' + OFF if not k and not j else ' '}  {(BOLD if not k else DIM) + l + OFF}")
+    print(f"     {DIM}Ps. {ref}{OFF}\n")
+
+
+def prayers():
+    with open(data("prayers.json"), encoding="utf-8") as f: return json.load(f)
+
+
+def angelus_key(d): return "regina" if easter(d.year) <= d <= easter(d.year) + dt.timedelta(55) else "angelus"
+
+
+def cmd_angelus(d, langs):
+    p = prayers(); k = angelus_key(d); w = term_width(56 * len(langs) + 10); inc = {"la": "Ave María.", "en": "Hail Mary.", "pt": "Ave Maria."}
+    r = [[[x.replace("+ave", f"<s>{inc[l]}</s>").replace("℣.", "<r>℣.</r>").replace("℟.", "<r>℟.</r>") for x in p[k][l].split("\n")] for l in LANGS]]
+    print("\n" + "\n".join(columns(r, langs, w)))
+
+
+class Keys:
+    """raw single-key input with the terminal always restored"""
+    def __enter__(s):
+        import termios, tty
+        s.fd = sys.stdin.fileno(); s.old = termios.tcgetattr(s.fd); tty.setcbreak(s.fd); sys.stdout.write("\033[?1049h\033[?25l"); return s
+    def __exit__(s, *a):
+        import termios
+        sys.stdout.write("\033[?25h\033[?1049l"); sys.stdout.flush(); termios.tcsetattr(s.fd, termios.TCSADRAIN, s.old)
+    def get(s, timeout=None):
+        import select
+        if not select.select([s.fd], [], [], timeout)[0]: return None
+        k = os.read(s.fd, 16).decode("utf-8", "ignore"); return "back" if k in ("\x7f", "\b", "\033[D", "h", "b") else "quit" if k in ("q", "\033", "\x03") else "next"
+
+
+def cmd_rosary(d, langs):
+    p = prayers(); my = p["mysteries"][["joyful", "sorrowful", "glorious", "luminous", "sorrowful", "joyful", "glorious"][d.weekday()]]
+    steps = [("credo", -1, "✠"), ("pater", -1, "◆")] + [("ave", -1, "•")] * 3 + [("gloria", -1, "◆")]
+    for k in range(5): steps += [("pater", k, "◆")] + [("ave", k, "•")] * 10 + [("gloria", k, "·"), ("fatima", k, "·")]
+    steps.append(("salve", -1, "✠")); i = 0
+    if not (sys.stdin.isatty() and sys.stdout.isatty()): sys.exit("horae: the rosary needs an interactive terminal.")
+    try:
+        with Keys() as keys:
+            while i < len(steps):
+                key, m, _ = steps[i]; w = term_width(52 * len(langs) + 10); o = ["", f"  {GOLD}{BOLD}{my['name'][langs[0]]}{OFF}", ""]
+                o.append("  " + (f"{BOLD}{'I II III IV V'.split()[m]}. {my[langs[0]][m]}{OFF}" if m >= 0 else "") + "\n"); beads = ""
+                for j, s in enumerate(steps):
+                    if j and s[1] != steps[j - 1][1]: beads += "\n  "
+                    beads += (GOLD + BOLD if j == i else BLUE if j < i else DIM) + ("❖" if j == i else s[2]) + OFF + " "
+                o += ["  " + beads, ""] + ["  " + x for x in columns([[p[key][l].split("\n") for l in LANGS]], langs, w - 4)] + [f"  {DIM}space: next   ←: back   q: leave{OFF}"]
+                sys.stdout.write("\033[H\033[2J" + "\n".join(o)); sys.stdout.flush(); k = keys.get()
+                if k == "quit": return
+                i = max(0, i - 1) if k == "back" else i + 1
+        print(f"\n  {GOLD}✠{OFF}  Amen.\n")
+    except KeyboardInterrupt: pass
+
+
+def cmd_candle(minutes):
+    """six redraws a second, only the flame cells change; stops by itself"""
+    import random, time
+    if not (sys.stdin.isatty() and sys.stdout.isatty()): sys.exit("horae: the candle needs an interactive terminal.")
+    F = ["   .   |  (    |  ))   |  (@)  |   '   ", "    .  |   )   |  ((   |  (@)  |   '   ", "   '   |  (,   |  ()   |  (@)  |   '   ", "  .    |   (   |  (|   |  (@)  |   '   "]
+    tone = [RGB("#8a3a12"), RGB("#e0701c"), RGB("#f6b23c"), RGB("#fff0b0"), RGB("#5b4532")]; wax, glass = RGB("#efe3c8"), RGB("#a02c41"); end = time.time() + minutes * 60; total = minutes * 60; last = -1
+    try:
+        with Keys() as keys:
+            while True:
+                left = end - time.time()
+                if left <= 0: break
+                h = max(1, round(7 * left / total)); buf = ""
+                if h != last:
+                    buf = "\033[2J"; last = h
+                    for r in range(9): buf += f"\033[{7+r};8H{glass}▐{OFF}" + (f"{wax}███████{OFF}" if r >= 9 - h - 1 else "       ") + f"{glass}▌{OFF}"
+                    buf += f"\033[16;8H{glass}▀▀▀▀▀▀▀▀▀{OFF}\033[18;5H{DIM}q: put it out{OFF}"
+                top = 14 - h
+                for r, s in enumerate(random.choice(F).split("|")):
+                    y = top - 4 + r; buf += f"\033[{y};9H{tone[r]}{s}{OFF}"
+                    if y >= 7: buf += f"\033[{y};8H{glass}▐\033[{y};16H▌{OFF}"
+                sys.stdout.write(buf); sys.stdout.flush()
+                if keys.get(1 / 6) == "quit": return
+        print(f"\n  {GOLD}✠{OFF}  Deo grátias.\n")
+    except KeyboardInterrupt: pass
+
+
+def cmd_notify(d, langs):
+    """called by the systemd timer at 6, 12 and 18"""
+    import subprocess
+    p = prayers(); k = angelus_key(d); t = "Regína Cæli" if k == "regina" else "Angelus Dómini"
+    subprocess.run(["notify-send", "-a", "Scriptorium", "-t", "60000", t, "\n".join(p[k][langs[0]].split("\n")[:2])], check=False)
+
+
+def cmd_accent(b, d):
+    """tint the Plasma accent with today's liturgical colour"""
+    import shutil, subprocess
+    x = b.head(need(b, d), 1)["color"]
+    if not shutil.which("plasma-apply-colorscheme"): sys.exit("horae: accent needs KDE Plasma.")
+    subprocess.run(["plasma-apply-colorscheme", "--accent-color", COLOR[x]], check=True, stdout=subprocess.DEVNULL); print(x)
+
+
+def cmd_json(b, c, d, langs, a, now):
+    """interface for the desktop widgets: json now | month YYYY-MM | text HOUR qt|pango"""
+    what = a[0] if a else "now"
+    if what == "now":
+        day = b.day(d); i = current(c, now); o = {"index": i, "languages": langs, "date": {l: date_text(d, l) for l in LANGS}, "hours": [{"key": h[0], "la": h[1], "en": h[2], "pt": h[3], "start": c["starts"].get(h[0], "")} for h in HOURS]}
+        o.update(b.head(day, i) if day else {"title": "", "rank": "", "note": f"{b.meta['first']} – {b.meta['last']}", "color": "white"}); o["hex"] = COLOR[o["color"]]
+    elif what == "month":
+        y, m = map(int, a[1].split("-")); e = dt.date(y, m, 1); o = {"first": e.weekday(), "names": {l: f"{MONTH[l][m-1]} {y}" for l in LANGS}, "days": []}
+        while e.month == m:
+            x = b.day(e); h = b.head(x, 1) if x else {"title": "", "rank": "", "color": "white"}
+            o["days"].append({"n": e.day, "title": h["title"], "rank": h["rank"], "hex": COLOR[h["color"]], "red": e.weekday() == 6 or h["rank"] == "I. classis"}); e += dt.timedelta(1)
+    elif what == "text":
+        i = hour_index(a[1]); t = QT if (a[2:] or ["qt"])[0] == "qt" else PANGO; br = "<br>" if t is QT else "\n"; day = b.day(d)
+        o = {"title": " · ".join(dict.fromkeys(HOURS[i][1 + LANGS.index(l)] for l in langs)), "feast": b.head(day, i)["title"] if day else "", "rows": [[br.join(mark(x, t) for x in r[LANGS.index(l)]) for l in langs] for r in b.rows(day, i)] if day else []}
+    else: sys.exit("horae: json now | month YYYY-MM | text HOUR qt|pango")
+    json.dump(o, sys.stdout, ensure_ascii=False)
+
+
+def main(argv):
+    if "-h" in argv or "--help" in argv: print(__doc__); return
+    c = config(); now = dt.datetime.now(); d = now.date(); langs = c["languages"]; a = []; it = iter(argv)
+    try:
+        for x in it:
+            if x in ("-l", "--lang"): langs = [y for y in next(it).split(",") if y in LANGS][:3] or langs
+            elif x in ("-d", "--date"): d = dt.date.fromisoformat(next(it))
+            else: a.append(x)
+    except (StopIteration, ValueError): sys.exit("horae: use -l la,pt and -d 2027-03-28")
+    cmd = a.pop(0) if a else "now"
+    if cmd == "rosary": return cmd_rosary(d, langs)
+    if cmd == "angelus": return cmd_angelus(d, langs)
+    if cmd == "notify": return cmd_notify(d, langs)
+    if cmd == "candle":
+        try: return cmd_candle(max(1, min(600, float(a[0]) if a else 30)))
+        except ValueError: sys.exit("horae: candle takes a number of minutes")
+    if cmd == "config":
+        if not os.path.exists(CONF):
+            os.makedirs(os.path.dirname(CONF), exist_ok=True)
+            with open(CONF, "w", encoding="utf-8") as f: json.dump(DEFAULTS, f, indent=2)
+        print(CONF); return
+    b = Book()
+    if cmd == "now": cmd_now(b, c, d, langs, now)
+    elif cmd == "read": cmd_read(b, d, langs, hour_index(a[0]) if a else current(c, now))
+    elif cmd == "mass": cmd_read(b, d, langs, 8)
+    elif cmd in ("day", "week"): cmd_day(b, d, 7 if cmd == "week" else 1)
+    elif cmd == "line": i = current(c, now); print(f"{HOURS[i][1 + LANGS.index(langs[0])]} · {b.head(need(b, d), i)['title']}")
+    elif cmd == "verse": cmd_verse(b, d, langs)
+    elif cmd == "accent": cmd_accent(b, d)
+    elif cmd == "json": cmd_json(b, c, d, langs, a, now)
+    else: sys.exit(f"horae: unknown command {cmd!r}. Try horae --help")
+
+
+if __name__ == "__main__":
+    try: main(sys.argv[1:])
+    except BrokenPipeError: os.dup2(os.open(os.devnull, os.O_WRONLY), 1)

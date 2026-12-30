@@ -1,0 +1,18 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Scriptorium"
+      }
+    ],
+    "Category": "Date and Time",
+    "Description": "A clock with a month of feasts, Sundays and first-class days in red",
+    "Icon": "clock",
+    "Id": "org.scriptorium.clock",
+    "License": "MIT",
+    "Name": "Clock and Kalendar (Scriptorium)",
+    "Version": "1.0"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

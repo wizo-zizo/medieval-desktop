@@ -1,0 +1,76 @@
+# Scriptorium
+
+A Linux desktop after the first printed books: engraved foliage, black ink, one red, and paper. Window borders, a quill pointer, desktop widgets and terminal pieces, for **KDE Plasma 6** and **Cinnamon**.
+
+![Scriptorium on Cinnamon](docs/desktop.jpg)
+
+## What is in it
+
+- **Window borders**, engraved or plain. The foliage is Frederic Goudy's, cut in 1918 after Renaissance models.
+- **Canonical hours**, with the full texts and the Mass of the day in Latin, English and Portuguese, offline. Also available [on its own](https://github.com/williamdasilvazoia8-blip/canonical-hours).
+- **Clock and calendar** with feast days, and a **Spotify** widget that also works with other players.
+- **A quill pointer.** The vane turns red over links.
+- **For the terminal:** light and dark palettes for Konsole and kitty, a ℣ prompt that answers ℟ when a command fails, a fastfetch layout, and `horae` with a rosary, the Angelus and a votive candle.
+- **Panel, menu and colours** to match, with a small cross for the menu button.
+- **[A list of real art for wallpapers](docs/WALLPAPERS.md)**, from the Nuremberg Chronicle to Fra Angelico.
+
+## Install
+
+```sh
+git clone https://github.com/williamdasilvazoia8-blip/medieval-desktop
+cd medieval-desktop
+./install.sh --apply
+```
+
+It writes only inside your home folder and remembers your current look, so `./install.sh --uninstall` puts it back.
+
+| Option | |
+|---|---|
+| none | install the files, switch nothing on |
+| `--apply` | switch on the engraved borders, pointer, colours and panel |
+| `--apply --plain` | the same with thin double-rule borders |
+| `--apply --compact` | engraved borders at two-thirds size |
+| `--angelus` | a notification at 6, 12 and 18 o'clock |
+| `--accent` | KDE accent colour follows the liturgical day |
+
+Then add the widgets: right-click the desktop, choose **Add Widgets** (KDE) or **Add Desklets** (Cinnamon), and look for "Scriptorium". On KDE, the title bar lettering may need you to log out and in once.
+
+### Choosing the border by hand on KDE
+
+Plasma stretches a border that doesn't match its size setting, so pick the pair in System Settings, Window Decorations:
+
+| Theme | Border size |
+|---|---|
+| Scriptorium | Large |
+| Scriptorium Engraved | Very Huge |
+| Scriptorium Engraved Compact | Huge |
+
+### Terminal
+
+Everything below is optional and lives in `~/.local/share/scriptorium`.
+
+```sh
+echo 'source ~/.local/share/scriptorium/prompt.bash' >> ~/.bashrc       # or prompt.zsh and ~/.zshrc
+echo 'include ~/.local/share/scriptorium/kitty-vellum.conf' >> ~/.config/kitty/kitty.conf   # or kitty-tenebrae.conf
+fastfetch -c ~/.local/share/scriptorium/fastfetch.jsonc
+```
+
+In Konsole, choose Scriptorium Vellum or Scriptorium Tenebrae under Appearance. Run `horae --help` for the prayers.
+
+## Weight
+
+Borders are static images drawn by the window manager. The hours widget calls a script that takes about 40 ms and exits; nothing keeps running. The whole pack is about 9 MB, and more than half of that is two years of liturgical texts.
+
+## Limits
+
+- Apps that draw their own title bar, such as many GNOME apps and browsers, keep it. In Firefox and Chrome, turn on the system title bar.
+- The hours follow the traditional Office under the 1960 rubrics. Texts run from 30 December 2026 to 31 December 2028; `tools/texts-generate.py` extends them.
+- Tested on Plasma 6.6 and Cinnamon 6.0.
+
+## Changing it
+
+The scripts in `tools/` rebuild the borders, pointer and texts. Colours and sizes are at the top of `borders.py`.
+
+## Licence
+
+Code and original artwork: MIT. Fonts, ornament and texts keep their own free licences: see [CREDITS.md](CREDITS.md).

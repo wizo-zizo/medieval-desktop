@@ -1,0 +1,50 @@
+// Shared by the three Scriptorium desklets.
+const { St, Gio, GLib, Clutter, Pango } = imports.gi;
+// one constant per line: Cinnamon exports only the first name of a list
+const INK = "#1d1714";
+const DIM = "#6d6152";
+const RUB = "#8e2a1e";
+const PAGE = "#efe7d4";
+const TEXT = "font-family: 'Scriptorium Garamond', serif;";
+const HEAD = "font-family: 'Scriptorium Textura', serif; font-weight: normal;";
+
+function sheet(width, spacing) {
+    const outer = new St.Bin({ reactive: true, x_fill: true, y_fill: true, style: `background-color: ${PAGE}; border: 1px solid ${INK}; padding: 2px; width: ${width}px;` });
+    const inner = new St.BoxLayout({ vertical: true, style: `border: 1px solid ${DIM}; padding: 12px 16px; spacing: ${spacing || 0}px;` });
+    outer.set_child(inner);
+    return [outer, inner];
+}
+function label(text, style, wrap) {
+    const l = new St.Label({ text: text || "", style });
+    l.clutter_text.set_line_wrap(!!wrap); l.clutter_text.set_line_wrap_mode(Pango.WrapMode.WORD); l.clutter_text.set_ellipsize(wrap ? Pango.EllipsizeMode.NONE : Pango.EllipsizeMode.END);
+    if (wrap) l.clutter_text.set_line_alignment(Pango.Alignment.CENTER);
+    return l;
+}
+function button(child, name, act) {
+    const b = new St.Button({ child, x_fill: true, reactive: true, can_focus: true, track_hover: true, accessible_name: name });
+    b.connect("clicked", act);
+    return b;
+}
+function bin() {
+    const own = GLib.build_filenamev([GLib.get_home_dir(), ".local", "bin", "horae"]);
+    return GLib.file_test(own, GLib.FileTest.IS_EXECUTABLE) ? own : (GLib.find_program_in_path("horae") || own);
+}
+// Runs the horae command and hands back its JSON. Nothing stays resident between calls.
+function ask(args, done) {
+    try {
+        const p = Gio.Subprocess.new([bin(), "json"].concat(args), Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
+        p.communicate_utf8_async(null, null, (s, res) => {
+            let out = null, err = "";
+            try { const r = s.communicate_utf8_finish(res); err = (r[2] || "").trim().split("\n").pop(); out = JSON.parse(r[1]); } catch (e) { err = err || String(e.message); }
+            done(out, err);
+        });
+    } catch (e) { done(null, "horae is not installed"); }
+}
+// Calls back at the start of every minute; returns a function that stops it.
+function everyMinute(act) {
+    let id = 0;
+    const next = () => { const n = new Date(); id = GLib.timeout_add(GLib.PRIORITY_LOW, 60000 - n.getSeconds() * 1000 - n.getMilliseconds() + 20, () => { next(); act(); return GLib.SOURCE_REMOVE; }); };
+    next(); act();
+    return () => { if (id) GLib.source_remove(id); id = 0; };
+}
+const day = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

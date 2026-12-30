@@ -1,0 +1,18 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Scriptorium"
+      }
+    ],
+    "Category": "Multimedia",
+    "Description": "Now playing, set like a printed page. Works with any MPRIS player",
+    "Icon": "spotify",
+    "Id": "org.scriptorium.spotify",
+    "License": "MIT",
+    "Name": "Spotify (Scriptorium)",
+    "Version": "1.0"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

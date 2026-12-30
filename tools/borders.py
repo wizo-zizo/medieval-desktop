@@ -1,0 +1,170 @@
+"""Incunabula window frames. Foliage is cut from Goudy's engraved initials (1918), not redrawn."""
+import base64, io, tempfile, os, shutil, subprocess, math
+from PIL import Image
+from type1 import F1
+from render import render, f
+Goudy = F1("public/initials/GoudyIn.pfb"); Orn = F1("arkandis/adforn/OrnementsADF.pfb")
+ON = dict(ink="#1d1714", bar="#e6dbc2", page="#efe7d4", ground="#1d1714", leaf="#efe7d4", mark="#1d1714", rub="#8e2a1e")
+OFF = dict(ink="#9a8d76", bar="#e3dac6", page="#e9e1cf", ground="#a99c84", leaf="#ebe3d1", mark="#9a8d76", rub="#9a8d76")
+L = 270
+def R(x, y, w, h, c): return f'<rect x="{f(x)}" y="{f(y)}" width="{f(w)}" height="{f(h)}" fill="{c}"/>'
+def cut(P, w, h, x0, x1, flip):
+    """one run of foliage from the capital I, w x h, optionally mirrored top to bottom"""
+    y0, y1 = .046, .954; k = 100
+    t = f'translate(0 {h}) scale(1 -1) ' if flip else ''
+    return (f'<g transform="{t}"><svg width="{f(w)}" height="{f(h)}" viewBox="{x0*k} {y0*k} {(x1-x0)*k} {(y1-y0)*k}" preserveAspectRatio="none">'
+            f'<rect x="0" y="0" width="{k}" height="{k}" fill="{P["leaf"]}"/><path d="{Goudy.path("I",0,0,k,k)}" fill="{P["ground"]}"/></svg></g>')
+def strip(P, w):
+    """vertical ornament, w wide and L long, seamless"""
+    o = R(0, 0, w, L, P["ground"]); y = 4.5; seg = 63
+    for a, b in ((.043, .335), (.655, .957)):
+        for fl in (0, 1): o += f'<g transform="translate(0 {y})">{cut(P, w, seg, a, b, fl)}</g>'; y += seg
+        c = y + 4.5; o += R(0, y, w, 9, P["leaf"]) + R(0, y + 1.2, w, 6.6, P["ground"]) + f'<path d="M{w/2} {c-2.4}L{w/2+5} {c}L{w/2} {c+2.4}L{w/2-5} {c}Z" fill="{P["leaf"]}"/>'; y += 9
+    return o
+def rose(P, x, y, s, n="nine"): return R(x, y, s, s, P["ground"]) + f'<path d="{Orn.path(n, x+s*.12, y+s*.12, s*.76, s*.76)}" fill="{P["leaf"]}"/>'
+class Dense: S, T, B, BAR, MAX = 24, 54, 24, 30, 34
+class Column: S, T, B, BAR, MAX = 24, 34, 24, 34, 34      # Cinnamon centres titles over the full bar, so no strip above
+class Plain: S, T, B, BAR, MAX = 8, 38, 8, 30, 34
+def sheet(K, P):
+    """master: outer frame around an L x L opening"""
+    S, T, B = K.S, K.T, K.B; W, H = 2 * S + L, T + L + B; o = R(0, 0, W, H, P["bar"])
+    if K is Dense:
+        w = 20; st = strip(P, w); o = R(0, 0, W, H, P["ink"]) + R(1, 1, W - 2, H - 2, P["leaf"])
+        horiz = lambda y, fl: f'<g transform="translate({S} {y + (w if fl else 0)}) scale(1 {-1 if fl else 1})"><g transform="rotate(-90) translate({-w} 0)">{st}</g></g>'
+        o += horiz(2, 0) + horiz(H - 2 - w, 1)
+        o += f'<g transform="translate(2 {T})">{st}</g><g transform="translate({W-2} {T}) scale(-1 1)">{st}</g>'
+        # corners: rosette, then the side strip carried up beside the title
+        for sx, X in ((1, 0), (-1, W)):
+            o += f'<g transform="translate({X} 0) scale({sx} 1)">{rose(P, 2, 2, w)}{R(2, H-2-w, w, w, P["ground"])}{rose(P, 2, H-2-w, w)}' \
+                 f'{R(2, 23, w, T-23, P["ground"])}<svg x="2" y="24" width="{w}" height="{T-24}" viewBox="0 {4.5} {w} {T-24}">{st}</svg>{R(2, 22, w, 1.2, P["leaf"])}{R(2, T-1.2, w, 1.2, P["leaf"])}{R(S-1, 23, 1, T-23, P["ink"])}</g>'
+        o += R(S - 1, 23, L + 2, T - 23, P["bar"]) + R(S - 1, 23, L + 2, 1, P["ink"]) + R(S - 1, T - 1, L + 2, 1, P["ink"])
+        o += R(S - 1, T, 1, L, P["ink"]) + R(W - S, T, 1, L, P["ink"]) + R(S - 1, H - B, L + 2, 1, P["ink"]) + R(S - 1, 23, 1, T - 23, P["ink"]) + R(W - S, 23, 1, T - 23, P["ink"])
+    elif K is Column:
+        w = 20; st = strip(P, w); o = R(0, 0, W, H, P["ink"]) + R(1, 1, W - 2, H - 2, P["leaf"])
+        o += f'<g transform="translate({S} {H-2})"><g transform="scale(1 -1)"><g transform="rotate(-90) translate({-w} 0)">{st}</g></g></g>'
+        for sx, X in ((1, 0), (-1, W)):
+            o += f'<g transform="translate({X} 0) scale({sx} 1)"><g transform="translate(2 {T})">{st}</g>{R(2, 2, w, T-3.2, P["ground"])}{rose(P, 2, (T-w)/2, w)}{rose(P, 2, H-2-w, w)}</g>'
+        o += R(S - 1, 1, L + 2, T - 1, P["bar"]) + R(S - 1, T - 1, L + 2, 1, P["ink"]) + R(S - 1, 0, 1, H - B + 1, P["ink"]) + R(W - S, 0, 1, H - B + 1, P["ink"]) + R(S - 1, H - B, L + 2, 1, P["ink"])
+    else:
+        ln = lambda x, y, w, h, t: R(x, y, w, t, P["ink"]) + R(x, y + h - t, w, t, P["ink"]) + R(x, y, t, h, P["ink"]) + R(x + w - t, y, t, h, P["ink"])
+        o += ln(0, 0, W, H, 1) + ln(3, 3, W - 6, H - 6, .7) + R(3, T - 1, W - 6, .7, P["ink"])
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">{o}</svg>', W, H
+def maxbar(P): return f'<svg xmlns="http://www.w3.org/2000/svg" width="{L}" height="34">{R(0,0,L,34,P["bar"])}{R(0,33,L,1,P["ink"])}</svg>'
+KINDS = ["close", "maximize", "restore", "minimize", "keepabove", "keepbelow", "alldesktops", "shade", "help", "menu"]
+def button(P, kind, st):
+    c = 12; m = P["mark"]; g = ""; ln = lambda d: f'<path d="{d}" fill="none" stroke="{m}" stroke-width="1.15" stroke-linecap="square"/>'
+    if st != "active":
+        fill = P["rub"] if kind == "close" else P["ink"]; g = f'<rect x="2" y="2" width="20" height="20" fill="{fill}" opacity="{1 if st == "hover" else .75}"/>'; m = P["page"]
+    d = dict(close="M7.6 7.6L16.4 16.4M16.4 7.6L7.6 16.4", maximize="M12 6.6L17.4 12L12 17.4L6.6 12Z", restore="M10.4 8.4L15 13L10.4 17.6L5.8 13ZM12.6 6.4L18.2 12", minimize="M7 12H17",
+             keepabove="M7 14.6L12 9.4L17 14.6", keepbelow="M7 9.4L12 14.6L17 9.4", alldesktops="M12 6.8V17.2M6.8 12H17.2", shade="M7 8.4H17M8 15.2L12 11.4L16 15.2", menu="M7 8.4H17M7 12H17M7 15.6H17").get(kind)
+    g += ln(d) if d else f'<text x="12" y="16.6" text-anchor="middle" font-family="Scriptorium Garamond" font-size="15" fill="{m}">?</text>'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24">{g}</svg>'
+# ------------------------------------------------------------------ output
+TMP = tempfile.mkdtemp(); SS = 6
+def draw():
+    j = []
+    for n, P in (("on", ON), ("off", OFF)):
+        for K in (Dense, Column, Plain): s, w, h = sheet(K, P); j.append((s, w, h, SS, f"{TMP}/{K.__name__}_{n}.png"))
+        j.append((maxbar(P), L, 34, SS, f"{TMP}/max_{n}.png"))
+        for k in KINDS:
+            for st in ("active", "hover", "pressed"): j.append((button(P, k, st), 24, 24, SS * 2, f"{TMP}/b_{n}_{k}_{st}.png"))
+    render(j)
+def quant(im, colors=24):
+    b = io.BytesIO(); im.save(b, "PNG"); return subprocess.run(["pngquant", "--speed", "1", "--strip", str(colors), "-"], input=b.getvalue(), capture_output=True, check=True).stdout
+uri = lambda im, c=24: "data:image/png;base64," + base64.b64encode(quant(im, c)).decode()
+def cuts(K):
+    xs, ys = [0, K.S, K.S + L, 2 * K.S + L], [0, K.T, K.T + L, K.T + L + K.B]; n = [["topleft", "top", "topright"], ["left", None, "right"], ["bottomleft", "bottom", "bottomright"]]
+    return {n[r][c]: (xs[c], ys[r], xs[c + 1], ys[r + 1]) for r in range(3) for c in range(3) if n[r][c]}
+def crop(im, b, w, h): return im.crop([round(v * SS) for v in b]).resize((w, h), Image.LANCZOS)
+HEAD = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+def kde(root, name, title, K, k):
+    d = f"{root}/{name}"; os.makedirs(d); e, y = [], 0
+    def put(i, im, w, h):
+        nonlocal y; e.append(f'<image id="{i}" x="0" y="{y}" width="{w}" height="{h}" xlink:href="{uri(im)}"/>'); y += h + 4
+    for st, n in (("decoration", "on"), ("decoration-inactive", "off")):
+        sh = Image.open(f"{TMP}/{K.__name__}_{n}.png").convert("RGB")
+        for p, b in cuts(K).items(): w, h = round((b[2] - b[0]) * k), round((b[3] - b[1]) * k); put(f"{st}-{p}", crop(sh, b, w * 2, h * 2), w, h)
+        e.append(f'<rect id="{st}-center" x="0" y="{y}" width="32" height="32" fill="{ON["page"]}"/>'); y += 36
+    for st, n in (("decoration-maximized", "on"), ("decoration-maximized-inactive", "off")):
+        w, h = 32, round(34 * k); put(f"{st}-center", Image.open(f"{TMP}/max_{n}.png").convert("RGB").crop((0, 0, 32 * SS, 34 * SS)).resize((64, h * 2), Image.LANCZOS), w, h)
+        e.append(f'<rect id="{st}-hint-tile-center" x="0" y="{y}" width="4" height="4"/>'); y += 8
+    e.append(f'<rect id="hint-tile-center" x="0" y="{y}" width="4" height="4"/>')
+    open(f"{d}/decoration.svg", "w").write(f'{HEAD}width="300" height="{y+8}" viewBox="0 0 300 {y+8}">' + "".join(e) + "</svg>")
+    b = round(24 * k); P = {"on": ON, "off": OFF}
+    for kd in KINDS:
+        g = "".join(f'<g id="{i}-center" transform="translate({x*28} 0)"><rect width="24" height="24" fill="#000" fill-opacity="0"/>{button(P[n], kd, st).split(">",1)[1].rsplit("</svg>",1)[0]}</g>'
+                    for x, (i, n, st) in enumerate((("active", "on", "active"), ("hover", "on", "hover"), ("pressed", "on", "pressed"), ("inactive", "off", "active"), ("hover-inactive", "off", "hover"), ("pressed-inactive", "off", "pressed"))))
+        open(f"{d}/{kd}.svg", "w").write(f'{HEAD}width="168" height="24" viewBox="0 0 168 24">{g}</svg>')
+    S, T, B, bar, mx = (round(v * k) for v in (K.S, K.T, K.B, K.BAR, 34)); et = T - bar + (bar - b) // 2; eb = T - b - et
+    open(f"{d}/{name}rc", "w").write(f"""[General]
+ActiveTextColor=29,23,20,255
+InactiveTextColor=138,126,104,255
+UseTextShadow=false
+TitleAlignment=Center
+TitleVerticalAlignment=Center
+Animation=120
+Shadow=true
+
+[Layout]
+BorderLeft={S}
+BorderRight={S}
+BorderBottom={B}
+TitleEdgeTop={et}
+TitleEdgeBottom={eb}
+TitleEdgeLeft={S+8}
+TitleEdgeRight={S+5}
+TitleEdgeTopMaximized={(mx-b)//2}
+TitleEdgeBottomMaximized={mx-b-(mx-b)//2}
+TitleEdgeLeftMaximized=6
+TitleEdgeRightMaximized=6
+TitleBorderLeft=10
+TitleBorderRight=10
+TitleHeight={b}
+ButtonWidth={b}
+ButtonHeight={b}
+ButtonSpacing=0
+ExplicitButtonSpacer=8
+PaddingLeft=0
+PaddingRight=0
+PaddingTop=0
+PaddingBottom=0
+""")
+    open(f"{d}/metadata.desktop", "w").write(f"[Desktop Entry]\nName={title}\nComment=Window borders after early printed books\nType=Service\nX-KDE-PluginInfo-Name={name}\nX-KDE-PluginInfo-Version=1.0\nX-KDE-PluginInfo-License=MIT\n")
+def cin(root, name, K, k):
+    d = f"{root}/{name}/gtk-3.0"; a = f"{d}/assets"; os.makedirs(a); b = round(24 * k); S, T, B, bar, mx = (round(v * k) for v in (K.S, K.T, K.B, K.BAR, 34)); sv = lambda p, im: open(p, "wb").write(quant(im))
+    for n in ("on", "off"):
+        sh = Image.open(f"{TMP}/{K.__name__}_{n}.png").convert("RGB")
+        for p, bx in cuts(K).items():
+            w, h = round((bx[2] - bx[0]) * k), round((bx[3] - bx[1]) * k)
+            for q in (1, 2): sv(f"{a}/{n}-{p}{'@2' if q == 2 else ''}.png", crop(sh, bx, w * q, h * q))
+        for kd in ("close", "maximize", "restore", "minimize", "menu"):
+            for st in ("active", "hover"):
+                im = Image.open(f"{TMP}/b_{n}_{kd}_{st}.png").convert("RGBA")
+                for q in (1, 2): sv(f"{a}/{n}-{kd}{'-hover' if st == 'hover' else ''}{'@2' if q == 2 else ''}.png", im.resize((b * q, b * q), Image.LANCZOS))
+    u = lambda x: f'-gtk-scaled(url("assets/{x}.png"), url("assets/{x}@2.png"))'; W = "window.background.ssd"; D = f"{W} decoration"; TB = f"{D} headerbar.titlebar.default-decoration"
+    want = T - bar + (bar - b) // 2                      # where the buttons should sit
+    top = min(T - b, want + math.ceil(B / 2)); off = want - (top - B // 2)
+    css = "/* Scriptorium window borders for Cinnamon 5.4 and later. Muffin draws frames from these GTK3 nodes. */\n"
+    for bd, n, P in (("", "on", ON), (":backdrop", "off", OFF)):
+        css += f"""{D}{bd} {{ margin: 0; border: none; border-radius: 0; box-shadow: none; padding: 0 {S}px {B}px; background-color: {P['bar']};
+  background-image: {', '.join(u(n+'-'+p) for p in ('bottomleft','bottomright','bottom','left','right'))};
+  background-repeat: no-repeat, no-repeat, repeat-x, repeat-y, repeat-y; background-position: left bottom, right bottom, {S}px 100%, 0 {T}px, 100% {T}px; background-origin: border-box; background-clip: border-box; }}
+{TB}{bd} {{ margin: 0; border: none; border-radius: 0; box-shadow: none; padding: {top}px 4px {T-top-b}px; min-height: {b}px; background-color: {P['bar']};
+  background-image: {', '.join(u(n+'-'+p) for p in ('topleft','topright','top'))}; background-repeat: no-repeat, no-repeat, repeat-x; background-position: left top, right top, {S}px 0; background-size: auto; background-origin: border-box; background-clip: border-box; }}
+{W}.maximized decoration{bd} {{ padding: 0; background-image: none; }}
+{W}.maximized decoration headerbar.titlebar.default-decoration{bd} {{ padding: {(mx-b)//2}px 6px {mx-b-(mx-b)//2}px; background-image: none; box-shadow: inset 0 -1px {P['ink']}; }}
+{TB} label.title{bd} {{ margin: -9px 0; padding: 0; color: {P['ink'] if n == 'on' else '#8a7e68'}; opacity: 1; text-shadow: none; }}
+{TB} button.titlebutton{bd} {{ margin: 0; padding: 0; border: none; border-radius: 0; box-shadow: none; outline: none; opacity: 1; min-width: {b}px; min-height: {b}px; color: transparent; -gtk-icon-shadow: none; }}
+{TB} button.titlebutton image{bd} {{ margin: 0; padding: 0; border: none; min-width: 0; min-height: 0; color: transparent; -gtk-icon-shadow: none; box-shadow: none; background: none; }}
+"""
+        for c in ("", "close", "minimize", "maximize"):
+            for st in ("", ":hover", ":active"):
+                css += f"{TB} button.titlebutton{'.'+c if c else ''}{st}{bd} {{ border: none; box-shadow: none; color: transparent; background: transparent {u(n+'-'+(c or 'menu')+('-hover' if st else ''))} 50% {off}px / auto no-repeat; }}\n"
+        for c in ("", "close", "minimize", "maximize"):
+            for st in ("", ":hover", ":active"): css += f"{W}.maximized decoration headerbar.titlebar.default-decoration button.titlebutton{'.'+c if c else ''}{st}{bd} {{ background-position: 50% 50%;{' background-image: '+u(n+'-restore'+('-hover' if st else ''))+';' if c == 'maximize' else ''} }}\n"
+    open(f"{d}/scriptorium.css", "w").write(css)
+if __name__ == "__main__":
+    draw(); out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "borders")
+    for d in ("kde", "cinnamon"): shutil.rmtree(f"{out}/{d}", ignore_errors=True)
+    for n, t, K, k in (("Scriptorium", "Scriptorium", Plain, 1), ("Scriptorium-Engraved", "Scriptorium Engraved", Dense, 1), ("Scriptorium-Engraved-Compact", "Scriptorium Engraved Compact", Dense, 2 / 3)):
+        kde(out + "/kde", n, t, K, k); cin(out + "/cinnamon", n, Column if K is Dense else K, k)
