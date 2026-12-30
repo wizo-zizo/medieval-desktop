@@ -7,7 +7,7 @@
 #   ./install.sh --apply --dark   the same in bone on black; switch later with: scriptorium toggle
 #   ./install.sh --compact        engraved borders at two-thirds size (add --apply to switch on)
 #   ./install.sh --angelus        a notification at 6, 12 and 18 o'clock
-#   ./install.sh --bells FILE     play your own sound file when you log in
+#   ./install.sh --bells [FILE]   three strokes of Notre-Dame's great bell when you log in, or your own sound file
 #   ./install.sh --wallpapers     copy the wallpapers too (100 MB)
 #   ./install.sh --accent         KDE: accent colour follows the liturgical day
 #   ./install.sh --uninstall      remove everything and restore the previous look
@@ -17,12 +17,12 @@ data="${XDG_DATA_HOME:-$HOME/.local/share}"; conf="${XDG_CONFIG_HOME:-$HOME/.con
 state="${XDG_STATE_HOME:-$HOME/.local/state}/scriptorium"
 apply=0 plain=0 compact=0 angelus=0 accent=0 walls=0 dark=0 bells="" want=0 remove=0
 for a in "$@"; do
-  if (( want )); then bells="$a"; want=0; continue; fi
+  if (( want )); then want=0; if [[ "$a" != --* ]]; then bells="$a"; continue; fi; fi
   case "$a" in
-  --bells) want=1;; --bells=*) bells="${a#*=}";;
+  --bells) want=1; bells="$here/sounds/notre-dame-emmanuel.oga";; --bells=*) bells="${a#*=}";;
   --apply) apply=1;; --plain) plain=1;; --compact) compact=1;; --angelus) angelus=1;; --accent) accent=1;; --wallpapers) walls=1;; --dark) dark=1;; --uninstall) remove=1;;
   -h|--help) sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0;; *) echo "Unknown option: $a (try --help)" >&2; exit 2;; esac; done
-if (( want )) || [[ -n "$bells" && ! -f "$bells" ]]; then echo "--bells needs a sound file: ./install.sh --bells ~/Downloads/bells.oga" >&2; exit 2; fi
+if [[ -n "$bells" && ! -f "$bells" ]]; then echo "--bells: no such file: $bells" >&2; exit 2; fi
 say() { printf '  %s\n' "$*"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 first() { local c; for c in "$@"; do have "$c" && { echo "$c"; return; }; done; return 1; }

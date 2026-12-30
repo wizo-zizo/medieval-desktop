@@ -46,7 +46,7 @@ git checkout
 | `--apply --dark` | the same in bone on black |
 | `--apply --compact` | engraved borders at two-thirds size |
 | `--wallpapers` | copy the wallpapers to `~/.local/share/wallpapers/scriptorium` |
-| `--bells FILE` | play your own sound file when you log in |
+| `--bells` | Notre-Dame's great bell when you log in; `--bells FILE` for your own sound |
 | `--angelus` | a notification at 6, 12 and 18 o'clock |
 | `--accent` | KDE accent colour follows the liturgical day |
 
@@ -78,10 +78,11 @@ In the reading window, Space and the arrows scroll, Ctrl with + or - changes the
 ### Bells at login
 
 ```sh
-./install.sh --bells ~/Downloads/altar-bells.oga
+./install.sh --bells                       # three strokes of Emmanuel, the great bell of Notre-Dame de Paris
+./install.sh --bells ~/Downloads/mine.oga  # or a sound of your own
 ```
 
-Give it any recording you like; none is included, since most have an owner. Ogg Vorbis and WAV files are copied as they are. Other formats need `ffmpeg` and are cut to 8 seconds with a fade. `--uninstall` puts your old login sound back.
+The recording was made on Christmas Day 2011, as the bells rang for evening Mass. For your own sound, Ogg Vorbis and WAV files are copied as they are. Other formats need `ffmpeg` and are cut to 8 seconds with a fade. `--uninstall` puts your old login sound back.
 
 ### Choosing the border by hand on KDE
 
