@@ -35,6 +35,8 @@ def key(_, e):
     k = Gdk.keyval_name(e.keyval); a = s.get_vadjustment(); ctrl = e.state & Gdk.ModifierType.CONTROL_MASK
     if k == "Escape": w.destroy()
     elif k == "space": a.set_value(a.get_value() + a.get_page_size() * .9)
+    elif k in ("Down", "Up") and not ctrl: a.set_value(a.get_value() + (90 if k == "Down" else -90))
+    elif k in ("Home", "End") and not ctrl: a.set_value(a.get_lower() if k == "Home" else a.get_upper())
     elif ctrl and k in ("plus", "equal", "KP_Add", "minus", "KP_Subtract"): size[0] = max(9, min(28, size[0] + (-1 if "inus" in k or "Sub" in k else 1))); style()
     else: return False
     return True

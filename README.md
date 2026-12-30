@@ -61,6 +61,19 @@ It turns the borders, panel, colours, widgets, reading window and kitty at once,
 
 A widget can keep its own colours: right-click it, choose Configure, and pick Light or Dark.
 
+### The hours from the keyboard
+
+Press **Super+H** anywhere to bring the hours up over your windows, on the present one.
+
+| Key | |
+|---|---|
+| arrows, Tab, Home, End | move through the hours, the Mass and the languages |
+| Enter or Space | open the hour, or turn a language on or off |
+| 1 to 8, and 9 | open that hour at once, 9 being the Mass |
+| Escape | close |
+
+In the reading window, Space and the arrows scroll, Ctrl with + or - changes the size, and Escape closes. On KDE you can also click the widget and use the same keys there. To change the shortcut, right-click the widget and choose Configure; on KDE it is under Keyboard Shortcuts.
+
 ### Choosing the border by hand on KDE
 
 Plasma stretches a border that doesn't match its size setting, so pick the pair in System Settings, Window Decorations:

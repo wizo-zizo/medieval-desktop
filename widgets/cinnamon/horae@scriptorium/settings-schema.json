@@ -12,5 +12,11 @@
       "Light": "light",
       "Dark": "dark"
     }
+  },
+  "shortcut": {
+    "type": "keybinding",
+    "default": "<Super>h",
+    "description": "Choose an hour from the keyboard",
+    "tooltip": "Opens the hours above the windows. Arrow keys or 1 to 9 choose, Enter opens, Escape leaves."
   }
 }

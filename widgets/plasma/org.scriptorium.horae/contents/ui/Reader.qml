@@ -25,6 +25,7 @@ Window {
         Keys.onSpacePressed: contentY = Math.min(contentY + height * .9, Math.max(0, contentHeight - height))
         Keys.onDownPressed: flick(0, -900)
         Keys.onUpPressed: flick(0, 900)
+        Keys.onPressed: e => { if (e.key === Qt.Key_Home) positionViewAtBeginning(); else if (e.key === Qt.Key_End) positionViewAtEnd(); else return; e.accepted = true; }
         header: Column {
             width: list.width; topPadding: 26; bottomPadding: 18; spacing: 2
             Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: win.heading; color: win.inks.rub; font { family: "Scriptorium Textura"; pixelSize: 34 } }
