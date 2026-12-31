@@ -7,8 +7,8 @@ const LANGS = [["la", "Latine"], ["en", "English"], ["pt", "Português"]];
 // The list of hours. One lies on the desktop; the shortcut opens another above the windows.
 class Sheet {
     constructor(owner, over) {      // over: above the windows, at the normal size and on solid paper
-        this.owner = owner; this.P = over ? owner.solid : owner.P; this.k = over ? 1 : owner.k; this.flat = !over && owner.way === 1; this.stops = [];
-        const [paper, box] = C.sheet(this.P, over ? WAYS[0][0] : owner.W, over ? WAYS[0][1] : owner.H, `${C.px(this, 11)} ${C.px(this, 10)}`); this.box = box;      // the rows keep some room of their own for the keyboard's frame
+        this.owner = owner; this.P = over ? owner.solid : owner.P; this.solid = owner.solid; this.k = over ? 1 : owner.k; this.flat = !over && owner.way === 1; this.stops = [];
+        const [paper, box] = C.sheet(this, this.P, over ? WAYS[0][0] : owner.W, over ? WAYS[0][1] : owner.H, `${C.px(this, 11)} ${C.px(this, 10)}`); this.box = box;      // the rows keep some room of their own for the keyboard's frame
         this.actor = new St.Widget({ layout_manager: new Clutter.BinLayout(), reactive: true }); this.actor.add_child(paper);
         this.actor.connect("key-press-event", (a, e) => this.key(e));
         this.draw();
@@ -63,7 +63,7 @@ class Sheet {
         b.add(row, { x_align: St.Align.MIDDLE, x_fill: false });
         if (this.ribbon) this.ribbon.destroy(); this.ribbon = null;
         if (n) {
-            this.ribbon = C.ribbon(P, n, C.dot(this, 7), C.dot(this, this.flat ? 80 : 150)); this.ribbon.set({ x_align: Clutter.ActorAlign.END, y_align: Clutter.ActorAlign.START, x_expand: true, y_expand: true, translation_x: -C.dot(this, 7) });
+            this.ribbon = C.ribbon(P, n, C.dot(this, 7), C.dot(this, this.flat ? 80 : 150)); this.ribbon.set({ x_align: Clutter.ActorAlign.END, y_align: Clutter.ActorAlign.START, x_expand: true, y_expand: true, translation_x: -C.dot(this, 24) });
             this.actor.add_child(this.ribbon);
         }
         if (at >= 0) this.go(at);

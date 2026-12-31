@@ -33,6 +33,11 @@ PlasmoidItem {
             Component.onDestruction: if (root.spotify === container) root.spotify = null
         }
     }
+    // a word about the silence while nothing plays
+    property string quip: ""
+    Horae { id: titivillus; tool: "titivillus" }
+    onPlayerChanged: if (!player) titivillus.ask("about silence", r => quip = r ? r.quip : "")
+    Component.onCompleted: playerChanged()
     fullRepresentation: Leaf {
         inks: root.inks
         id: sheet
@@ -71,7 +76,7 @@ PlasmoidItem {
                         ColumnLayout {
                             spacing: 0; Layout.fillWidth: true
                             Text { style: sheet.halo; styleColor: sheet.glow; Layout.fillWidth: true; horizontalAlignment: sheet.tall ? Text.AlignHCenter : Text.AlignLeft; text: root.player?.artist ?? ""; color: root.ink; elide: Text.ElideRight; textFormat: Text.PlainText; font { family: "Scriptorium Garamond"; pixelSize: sheet.px(16) } }
-                            Text { style: sheet.halo; styleColor: sheet.glow; Layout.fillWidth: true; horizontalAlignment: sheet.tall ? Text.AlignHCenter : Text.AlignLeft; text: root.player?.album ?? ""; color: root.dim; elide: Text.ElideRight; textFormat: Text.PlainText; font { family: "Scriptorium Garamond"; pixelSize: sheet.px(14); italic: true } }
+                            Text { style: sheet.halo; styleColor: sheet.glow; Layout.fillWidth: true; horizontalAlignment: sheet.tall ? Text.AlignHCenter : Text.AlignLeft; text: root.player ? root.player.album : root.quip; wrapMode: root.player ? Text.NoWrap : Text.WordWrap; maximumLineCount: root.player ? 1 : 3; color: root.dim; elide: Text.ElideRight; textFormat: Text.PlainText; font { family: "Scriptorium Garamond"; pixelSize: sheet.px(14); italic: true } }
                         }
                         Loader { active: !sheet.tall; visible: active; sourceComponent: marks }
                     }

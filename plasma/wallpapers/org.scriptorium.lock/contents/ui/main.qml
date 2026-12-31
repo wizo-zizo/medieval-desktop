@@ -7,6 +7,7 @@ WallpaperItem {
     property var month: null
     property var prayer: null       // the text of the hour
     property string reading: ""
+    property string quip: ""
     property string today: ""
     property date time: new Date()
     readonly property string lang: info ? info.languages[0] : "la"
@@ -15,6 +16,7 @@ WallpaperItem {
     property alias tones: inks
     Inks { id: inks }
     Horae { id: horae }
+    Horae { id: titivillus; tool: "titivillus" }
     Rectangle { anchors.fill: parent; color: inks.page }
     Image {
         anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false
@@ -28,7 +30,7 @@ WallpaperItem {
             horae.ask("now", r => {
                 if (!r) return; root.info = r; const day = Qt.formatDate(n, "yyyy-MM-dd"), key = r.hours[r.index].key;
                 if (day !== root.today) { root.today = day; horae.ask("month " + day.slice(0, 7), m => root.month = m); }
-                if (key + day !== root.reading) { root.reading = key + day; horae.ask("text " + key + " qt -l " + r.languages[0], t => root.prayer = t); }
+                if (key + day !== root.reading) { titivillus.ask("page", q => root.quip = q ? q.quip : ""); root.reading = key + day; horae.ask("text " + key + " qt -l " + r.languages[0], t => root.prayer = t); }
             });
         }
     }
@@ -114,13 +116,12 @@ WallpaperItem {
                 }
             }
             Line { }
-            Item {      // the foot of the page, where the old books keep their jokes: a figure, and what it has to say today
+            Item {      // the foot of the page: a remark on the hour or the day, between two flowers
                 id: end
-                width: parent.width; height: 112 * book.u
-                readonly property var cast: ["sermon", "hunter", "citole", "revenge", "piper", "hare"]
-                Puppet { id: droll; name: end.cast[root.time.getDate() % end.cast.length]; live: stir.running; height: parent.height; width: what ? height * what.w / what.h : height }
-                Timer { id: stir; interval: 6000 } Connections { target: root; function onTimeChanged() { stir.restart(); } }      // it moves a little when the minute turns
-                Say { anchors { left: droll.right; leftMargin: 14 * book.u; right: parent.right; verticalCenter: parent.verticalCenter } horizontalAlignment: Text.AlignLeft; text: root.info?.quip ?? ""; font { italic: true; pixelSize: 20 * book.u } }
+                width: parent.width; height: 84 * book.u; visible: !!root.quip
+                component Rose: Image { source: "plates/" + inks.look + "-rosette.png"; width: 30 * book.u; height: width; mipmap: true; anchors.verticalCenter: parent.verticalCenter }
+                Rose { id: rose } Rose { anchors.right: parent.right }
+                Say { anchors { left: parent.left; right: parent.right; margins: 42 * book.u; verticalCenter: parent.verticalCenter } width: undefined; text: root.quip; font { italic: true; pixelSize: 20 * book.u } }
             }
         }
         Ribbon { visible: !!root.info; day: root.info; inks: root.tones; x: book.gap + book.wide - 78 * book.u; y: book.gap - 6 * book.u; width: 17 * book.u; height: 150 * book.u }

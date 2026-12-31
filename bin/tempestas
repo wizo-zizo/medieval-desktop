@@ -8,7 +8,7 @@
   tempestas json [-l LANGS]    for the widgets
 
 The weather comes from https://open-meteo.com (CC BY 4.0). Nothing is sent until you name a town, and then only where it is."""
-import datetime, json, os, sys, time, urllib.parse, urllib.request
+import datetime, json, os, sys, time, unicodedata, urllib.parse, urllib.request
 
 xdg = lambda v, d: os.environ.get(v) or os.path.join(os.path.expanduser("~"), d)
 CONF = os.path.join(xdg("XDG_CONFIG_HOME", ".config"), "scriptorium", "weather.json"); CACHE = os.path.join(xdg("XDG_CACHE_HOME", ".cache"), "scriptorium", "weather.json")
@@ -51,7 +51,13 @@ def save(p, o):
     with open(p + ".new", "w", encoding="utf-8") as f: json.dump(o, f, ensure_ascii=False)
     os.replace(p + ".new", p)
 def fetch(host, path, **q):
-    with urllib.request.urlopen(urllib.request.Request(f"https://{host}/v1/{path}?" + urllib.parse.urlencode(q), headers={"User-Agent": "scriptorium"}), timeout=12) as r: return json.load(r)
+    for left in (1, 0):      # asked a second time if the first answer doesn't come
+        try:
+            with urllib.request.urlopen(urllib.request.Request(f"https://{host}/v1/{path}?" + urllib.parse.urlencode(q), headers={"User-Agent": "scriptorium"}), timeout=12) as r: return json.load(r)
+        except (OSError, ValueError) as e:
+            if os.environ.get("TEMPESTAS_DEBUG"): print(repr(e), file=sys.stderr)
+            if not left: raise
+            time.sleep(1.5)
 def kind(code, day=1):
     if code in (0, 1): return "clear" if day else "night"
     return "partly" if code == 2 else "cloud" if code == 3 else "fog" if code in (45, 48) else "drizzle" if code in (51, 53, 55, 56, 57, 61, 80) else "rain" if code in (63, 66, 81) else "heavy" if code in (65, 67, 82) else "snow" if code in (71, 73, 75, 77, 85, 86) else "storm" if code >= 95 else "cloud"
@@ -85,10 +91,12 @@ def main(a):
         print("The chronicler has closed his window."); return
     if a[:1] == ["place"]:
         if not a[1:]: p = load(CONF); print(p["name"] if p else "no town set"); return
-        try: r = fetch("geocoding-api.open-meteo.com", "search", name=" ".join(a[1:]).split(",")[0].strip(), count=10, language=languages([])[1]).get("results") or []
-        except (OSError, ValueError): sys.exit("tempestas: no answer from open-meteo.com. Try again when the Internet is back.")
-        rest = [x.strip().lower() for x in " ".join(a[1:]).split(",")[1:]]      # "Porto, Portugal" picks among towns of one name
-        r = [x for x in r if all(any(q in str(x.get(k, "")).lower() for k in ("country", "admin1", "country_code")) for q in rest)] or ([] if rest else r)
+        name, *rest = [x.strip() for x in " ".join(a[1:]).split(",") if x.strip()] or [""]; r = []; flat = lambda t: "".join(c for c in unicodedata.normalize("NFD", str(t).lower()) if not unicodedata.combining(c))
+        for l in dict.fromkeys((languages([])[1], "en", "pt")):      # "Porto, Portugal" picks among towns of one name; the country may be written in English or Portuguese
+            try: r = fetch("geocoding-api.open-meteo.com", "search", name=name, count=20, language=l).get("results") or []
+            except (OSError, ValueError): sys.exit("tempestas: no answer from open-meteo.com. Try again when the Internet is back.")
+            r = [x for x in r if all(any(flat(q) in flat(x.get(k, "")) for k in ("country", "admin1", "country_code")) for q in rest)]
+            if r: break
         if not r: sys.exit("tempestas: no such town on the map.")
         x = r[0]; save(CONF, {"name": x["name"], "lat": round(x["latitude"], 2), "lon": round(x["longitude"], 2)}); print(", ".join(v for v in (x["name"], x.get("admin1"), x.get("country")) if v)); return
     r = report(a)

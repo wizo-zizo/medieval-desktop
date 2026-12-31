@@ -15,10 +15,6 @@ Rectangle {
         Repeater { model: Math.ceil(root.height / (46 * book.u)); Plate { required property int index; inks: root.tones; rows: false; w: 46 * book.u; height: w; width: root.width; y: index * w } }
         Rectangle { anchors.fill: parent; color: root.color; opacity: .62 }
     }
-    Puppet {      // while the book opens, the goose piper crosses the desk
-        name: "piper"; hop: true; height: 150 * book.u; width: what ? height * what.w / what.h : height; y: root.height - height - 6 * book.u
-        NumberAnimation on x { from: root.width; to: -200 * book.u; duration: 11000 }
-    }
     Item {
         id: book
         readonly property real u: Math.min(root.width / 1600, root.height / 900)

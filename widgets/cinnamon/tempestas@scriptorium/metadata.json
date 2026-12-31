@@ -1,0 +1,17 @@
+{
+  "uuid": "tempestas@scriptorium",
+  "name": "Weather (Scriptorium)",
+  "description": "The weather as the chronicler of the abbey would set it down",
+  "icon": "weather-few-clouds",
+  "version": "1.0",
+  "prevent-decorations": true,
+  "cinnamon-version": [
+    "5.4",
+    "5.6",
+    "5.8",
+    "6.0",
+    "6.2",
+    "6.4",
+    "6.6"
+  ]
+}

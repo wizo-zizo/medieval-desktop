@@ -1,0 +1,99 @@
+{
+  "translation": {
+    "type": "combobox",
+    "default": "",
+    "description": "Beside the Latin",
+    "options": {
+      "As in the canonical hours": "",
+      "English (Douay-Rheims)": "en",
+      "Português (Figueiredo)": "pt",
+      "The Latin alone": "la"
+    }
+  },
+  "letters": {
+    "type": "spinbutton",
+    "default": 16,
+    "min": 11,
+    "max": 30,
+    "step": 1,
+    "units": "px",
+    "description": "Size of the letters"
+  },
+  "passing": {
+    "type": "checkbox",
+    "default": true,
+    "description": "Passing verses: one is written over the desktop now and then"
+  },
+  "remarks": {
+    "type": "checkbox",
+    "default": true,
+    "description": "Among them, remarks on what is happening",
+    "dependency": "passing"
+  },
+  "every": {
+    "type": "spinbutton",
+    "default": 20,
+    "min": 2,
+    "max": 240,
+    "step": 1,
+    "units": "minutes",
+    "description": "About every",
+    "dependency": "passing"
+  },
+  "stay": {
+    "type": "spinbutton",
+    "default": 12,
+    "min": 5,
+    "max": 120,
+    "step": 1,
+    "units": "seconds",
+    "description": "Each stays for",
+    "dependency": "passing"
+  },
+  "book": {
+    "type": "generic",
+    "default": "JHN"
+  },
+  "chapter": {
+    "type": "generic",
+    "default": 1
+  },
+  "theme": {
+    "type": "combobox",
+    "default": "auto",
+    "description": "Colours",
+    "options": {
+      "Follow the desktop": "auto",
+      "Light": "light",
+      "Dark": "dark"
+    }
+  },
+  "palette": {
+    "type": "combobox",
+    "default": "auto",
+    "description": "Theme",
+    "options": {
+      "Follow the desktop": "auto",
+      "Vellum, black and red": "vellum",
+      "Marian, blue and gold": "marian"
+    }
+  },
+  "clear": {
+    "type": "checkbox",
+    "default": false,
+    "description": "Transparent"
+  },
+  "paper": {
+    "type": "scale",
+    "default": 65,
+    "min": 0,
+    "max": 95,
+    "step": 5,
+    "description": "Paper left when transparent (%)",
+    "dependency": "clear"
+  },
+  "size": {
+    "type": "generic",
+    "default": []
+  }
+}

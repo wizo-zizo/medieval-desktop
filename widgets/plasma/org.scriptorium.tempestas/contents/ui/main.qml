@@ -19,7 +19,7 @@ PlasmoidItem {
     readonly property string place: Plasmoid.configuration.place
     onPlaceChanged: if (place.trim()) find.place(place.trim()); else load()
     Horae { id: find; function place(p) { const cmd = 'PATH="$HOME/.local/bin:$PATH" tempestas place \'' + p.replace(/'/g, "'\\''") + "'"; waiting[cmd] = () => root.load(); connectSource(cmd); } }
-    Timer { interval: 1800000; running: true; repeat: true; triggeredOnStart: true; onTriggered: root.load() }
+    Timer { interval: root.error && root.place ? 180000 : 1800000; running: true; repeat: true; triggeredOnStart: true; onTriggered: root.load() }
     fullRepresentation: Leaf {
         id: sheet
         inks: root.inks; clear: Plasmoid.configuration.clear; paper: Plasmoid.configuration.paper
@@ -64,7 +64,7 @@ PlasmoidItem {
                         model: root.sky?.days ?? []
                         ColumnLayout {
                             required property var modelData
-                            spacing: 0; Layout.fillWidth: true; Layout.preferredWidth: 1
+                            spacing: 0; Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.maximumWidth: 9999
                             Say { Layout.alignment: Qt.AlignHCenter; text: modelData.day; color: root.inks.dim; font.pixelSize: sheet.px(13) }
                             Sky { kind: modelData.kind; color: root.inks.ink; Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: sheet.px(32); Layout.preferredHeight: sheet.px(32) }
                             Say { Layout.alignment: Qt.AlignHCenter; text: modelData.low + "°  " + modelData.high + "°"; font.pixelSize: sheet.px(14) }

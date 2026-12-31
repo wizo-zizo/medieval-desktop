@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""titivillus: the demon who collects the mistakes of scribes has a remark about what is happening now.
+
+  titivillus                    a remark on the hour, the day, the season, the weather or the state of this computer
+  titivillus about WHAT         on one thing: silence, dark, light, marian, vellum ...
+  titivillus json [page|about WHAT]   for the desktop; "page" keeps the same remark for the whole hour of prayer
+
+Options: -l en | pt
+He looks only at this computer: the clock, the battery, the load, how full the disk and Downloads are, and the last report of tempestas."""
+import datetime as dt, glob, json, os, random, shutil, subprocess, sys, time
+HERE = os.path.dirname(os.path.realpath(__file__)); xdg = lambda v, d: os.environ.get(v) or os.path.join(os.path.expanduser("~"), d)
+
+
+def load(*names):
+    for p in names:
+        try:
+            with open(p, encoding="utf-8") as f: return json.load(f)
+        except (OSError, ValueError): pass
+def line(p):
+    try:
+        with open(p) as f: return f.read().strip()
+    except OSError: return ""
+def horae():
+    try: return json.loads(subprocess.run([os.path.join(HERE, "horae"), "json", "now"], capture_output=True, text=True, timeout=10).stdout)
+    except (OSError, ValueError, subprocess.TimeoutExpired): return {}
+
+
+def calendar(h):
+    """what the clock and the calendar say, the rarest first: (what, what goes into the words, how much it weighs)"""
+    n = dt.datetime.now(); yield n.strftime("%m-%d"), {}, 4
+    if n.hour < 4: yield "night", {}, 4
+    elif h.get("hours"):
+        k = h["hours"][h["index"]]["key"]
+        if n.weekday() < 6 or k not in ("prima", "tertia"): yield k, {}, 3      # no talk of work on Sunday
+    if n.weekday() != 5 or n.hour < 16: yield ["monday", "", "", "", "friday", "saturday", "sunday"][n.weekday()], {}, 2
+    yield {"septuagesima": "", "passion": "lent"}.get(h.get("season"), h.get("season")), {}, 2
+def weather():
+    c = load(os.path.join(xdg("XDG_CACHE_HOME", ".cache"), "scriptorium", "weather.json"))
+    if not c or time.time() - c.get("at", 0) > 7200: return
+    try: s = c["sky"]["current"]; k = s["weather_code"]; t = round(s["temperature_2m"]); p = c["place"]["name"]; day = s["is_day"]
+    except (KeyError, TypeError): return
+    if t >= 33 or t <= 2: yield "hot" if t >= 33 else "cold", {"place": p, "n": t}, 3
+    w = "storm" if k >= 95 else "snow" if k in (71, 73, 75, 77, 85, 86) else "rain" if 51 <= k <= 82 else "fog" if k in (45, 48) else "clear" if k < 2 and day else ""
+    yield w, {"place": p}, 3 if w != "clear" else 1
+def machine():
+    for b in glob.glob("/sys/class/power_supply/BAT*"):
+        c = line(b + "/capacity")
+        if line(b + "/status") == "Discharging" and c.isdigit() and int(c) <= 20: yield "battery", {"n": c}, 20      # this one is worth saying first
+    up = float((line("/proc/uptime") or "0").split()[0]) / 86400
+    if up >= 7: yield "awake", {"n": int(up)}, 2
+    if os.getloadavg()[0] > (os.cpu_count() or 1): yield "busy", {}, 4
+    try:
+        d = subprocess.run(["xdg-user-dir", "DOWNLOAD"], capture_output=True, text=True, timeout=5).stdout.strip()
+        n = len(os.listdir(d)) if d and os.path.realpath(d) != os.path.realpath(os.path.expanduser("~")) else 0
+        if n >= 40: yield "downloads", {"n": n}, 2
+    except (OSError, subprocess.TimeoutExpired): pass
+    u = shutil.disk_usage(os.path.expanduser("~")); full = round(100 * u.used / u.total)
+    if full >= 90: yield "disk", {"n": full}, 4
+
+
+def main(a):
+    if a[:1] in (["-h"], ["--help"]): print(__doc__); return
+    lang = None
+    if "-l" in a[:-1]: i = a.index("-l"); lang = a[i + 1]; del a[i:i + 2]
+    js = a[:1] == ["json"]; a = a[1:] if js else a; about = a[1] if a[:1] == ["about"] and a[1:] else None; h = {} if about else horae()
+    if lang not in ("en", "pt"):
+        c = load(os.path.join(xdg("XDG_CONFIG_HOME", ".config"), "scriptorium", "horae.json")) or {}
+        lang = next((x for x in c.get("languages", []) if x in ("en", "pt")), None) or ("pt" if (os.environ.get("LC_ALL") or os.environ.get("LANG") or "").startswith("pt") else "en")
+    q = (load(os.path.join(xdg("XDG_DATA_HOME", ".local/share"), "scriptorium", "quips.json"), os.path.join(HERE, "..", "data", "quips.json")) or {}).get(lang, {})
+    page = a[:1] == ["page"]
+    seen = [(about, {}, 1)] if about else [x for s in ([calendar(h)] if page else [calendar(h), weather(), machine()]) for x in s]
+    seen = [x for x in seen if x[0] and x[0] in q]
+    if not seen: sys.exit(f"titivillus: nothing to say about {about!r}" if about else "titivillus: nothing to say")
+    r = random.Random(f"{dt.date.today()} {h.get('index')}") if page else random
+    k, v, _ = r.choices(seen, [x[2] for x in seen])[0]; t = r.choice(q[k]).format(**v)
+    print(json.dumps({"quip": t, "about": k}, ensure_ascii=False) if js else t)
+if __name__ == "__main__": main(sys.argv[1:])

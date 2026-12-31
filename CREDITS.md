@@ -13,7 +13,6 @@
 | Latin Bible (`data/biblia.db`) | Clementine Vulgate, from [scrollmapper/bible_databases](https://github.com/scrollmapper/bible_databases) | Public domain |
 | English Bible | Douay-Rheims, Challoner's revision, from the same collection | Public domain |
 | Portuguese Bible | Bíblia Figueiredo, edição Toma e Lê ([tomaele.com.br](https://tomaele.com.br)). Tradução do Pe. António Pereira de Figueiredo, estabelecida pelo Toma e Lê a partir das edições de 1782, 1828, 1885 e 1950. Packed without changes to the text. | CC BY 4.0 |
-| Marginalia (`marginalia/`) | Cut from pages of the Smithfield Decretals, the Luttrell Psalter, the Queen Mary Psalter, the Romance of Alexander and one more; see [marginalia/SOURCES.md](marginalia/SOURCES.md) | Public domain works; photographs from Wikimedia Commons |
 | Boot and login picture | "De sanctificatione septimi diei", Nuremberg Chronicle, 1493; scan of the Bayerische Staatsbibliothek (bsb00034024) | Public domain work |
 | Weather | [Open-Meteo](https://open-meteo.com), asked only if you name a town | Data CC BY 4.0 |
 | Wallpapers | Museums and libraries, one by one in [docs/WALLPAPERS.md](docs/WALLPAPERS.md) | Public domain works; terms of each scan are listed there |

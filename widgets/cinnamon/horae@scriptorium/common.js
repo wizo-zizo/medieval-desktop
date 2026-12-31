@@ -1,5 +1,6 @@
 // Shared by the three Scriptorium desklets.
 const { St, Gio, GLib, Clutter, Pango, Cinnamon } = imports.gi;
+const Cairo = imports.cairo;
 const Main = imports.ui.main;
 const PopupMenu = imports.ui.popupMenu;
 // one constant per line: Cinnamon exports only the first name of a list
@@ -17,20 +18,21 @@ const HEAD = "font-family: 'Scriptorium Textura', serif; font-weight: normal;";
 
 // Keeps a desklet's look: its inks (P), its size (W, H), how much everything is scaled (k) and which of its layouts it takes (way).
 // Calls build() whenever one of them changes; build() makes desklet.sheet. ways() lists the layouts as [width, height] at the normal size.
-function frame(desklet, settings, ways, build) {
+// free: the letters keep their size, and more paper shows more text.
+function frame(desklet, settings, ways, build, free) {
     const desk = new Gio.Settings({ schema_id: "org.cinnamon.desktop.interface" });
     // where the system has it, the "prefer dark" switch counts too: not every dark theme has "dark" in its name
     const portal = Gio.SettingsSchemaSource.get_default().lookup("org.x.apps.portal", true) ? new Gio.Settings({ schema_id: "org.x.apps.portal" }) : null;
     const night = () => /dark/i.test(desk.get_string("gtk-theme")) || !!(portal && portal.get_string("color-scheme") === "prefer-dark");
     const holder = new St.Widget({ layout_manager: new Clutter.BinLayout(), reactive: true, track_hover: true }); desklet.setContent(holder);
-    const size = () => { const w = ways(); return desklet.size && desklet.size[0] ? desklet.size : w[0]; };
-    const fit = (w, h) => { const f = ways().map(q => Math.min(w / q[0], h / q[1])), k = Math.max(...f); return [k, f.indexOf(k)]; };
+    const size = () => { const w = ways(); return desklet.size && desklet.size[0] ? desklet.size : w[0].map(v => v + RIM); };
+    const fit = (w, h) => { if (free) return [1, 0]; const f = ways().map(q => Math.min(w / (q[0] + RIM), h / (q[1] + RIM))), k = Math.max(...f); return [k, f.indexOf(k)]; };
     let was = "";
     const set = (force) => {
         const dark = desklet.tone === "dark" || (desklet.tone !== "light" && night()), blue = desklet.palette === "marian" || (desklet.palette !== "vellum" && /marian/i.test(desk.get_string("gtk-theme")));
         const base = blue ? (dark ? NIGHT : BLUE) : dark ? DARK : LIGHT, [w, h] = size(), now = [dark, blue, desklet.clear, desklet.paper, w, h].join();
         if (force !== true && now === was) return;
-        was = now; desklet.solid = base; desklet.P = desklet.clear ? sheer(base, desklet.paper / 100) : base; desklet.W = w; desklet.H = h; [desklet.k, desklet.way] = fit(w, h);
+        was = now; desklet.solid = base; desklet.P = desklet.clear ? sheer(base, desklet.paper / 100) : base; [desklet.k, desklet.way] = fit(w, h); desklet.oW = w; desklet.oH = h; desklet.W = w - RIM * desklet.k; desklet.H = h - RIM * desklet.k;      // W and H: what is left inside the border
         if (item) item.setToggleState(!!desklet.clear);
         const old = desklet.sheet; build(); holder.insert_child_below(desklet.sheet, grip); if (old) old.destroy(); grip.queue_repaint();
     };
@@ -61,12 +63,12 @@ function frame(desklet, settings, ways, build) {
         const [x, y] = e.get_coords(), [ox, oy] = holder.get_transformed_position();
         if (!Main.pushModal(grip)) return Clutter.EVENT_STOP;
         const box = new St.Widget({ style: `border: 2px solid ${desklet.solid.RUB};`, reactive: false });
-        Main.uiGroup.add_actor(box); box.set_position(Math.round(ox), Math.round(oy)); box.set_size(desklet.W * S, desklet.H * S);
-        pull = { x, y, w: desklet.W, h: desklet.H, box };
+        Main.uiGroup.add_actor(box); box.set_position(Math.round(ox), Math.round(oy)); box.set_size(desklet.oW * S, desklet.oH * S);
+        pull = { x, y, w: desklet.oW, h: desklet.oH, box };
         watch = global.stage.connect("captured-event", (stage, ev) => {
             const t = ev.type();
             if (t === Clutter.EventType.MOTION) {
-                const [mx, my] = ev.get_coords(); let w = Math.max(60, pull.w + (mx - pull.x) / S), h = Math.max(40, pull.h + (my - pull.y) / S); const [k] = fit(w, h);
+                const [mx, my] = ev.get_coords(); let w = Math.max(free ? 260 : 60, pull.w + (mx - pull.x) / S), h = Math.max(free ? 200 : 40, pull.h + (my - pull.y) / S); const [k] = fit(w, h);
                 if (k < .5) { w *= .5 / k; h *= .5 / k; }          // smaller than half size it can't be read
                 pull.to = [Math.round(w), Math.round(h)]; pull.box.set_size(pull.to[0] * S, pull.to[1] * S);
             } else if (t === Clutter.EventType.BUTTON_RELEASE) end(true);
@@ -83,12 +85,44 @@ function frame(desklet, settings, ways, build) {
     const id = desk.connect("changed::gtk-theme", set), pid = portal && portal.connect("changed::color-scheme", set); set(true);
     return { redo: () => set(true), stop: () => { drop(); desk.disconnect(id); if (portal) portal.disconnect(pid); } };
 }
-// The paper with its double rule. px() turns a size into one at the scale of the desklet.
-function sheet(P, w, h, pad) {
-    const outer = new St.Bin({ reactive: true, x_fill: true, y_fill: true, style: `background-color: ${P.PAGE}; border: 1px solid ${P.RULE}; padding: 2px;` });
-    const inner = new St.BoxLayout({ vertical: true, style: `border: 1px solid ${P.THIN}; padding: ${pad};` });
-    outer.set_size(w * global.ui_scale, h * global.ui_scale); outer.set_child(inner);
+// The paper in its border of printer's foliage, from the same engraved plates as the window borders.
+// w and h are the room inside; the border adds RIM to each at the normal size. Without the plates it is a double rule.
+const RIM = 28, plates = {};
+function plate(look, part) {
+    const k = `${look}-${part}`;
+    if (!(k in plates)) { const f = GLib.build_filenamev([GLib.get_user_data_dir(), "scriptorium", "plates", k + ".png"]); plates[k] = GLib.file_test(f, GLib.FileTest.EXISTS) ? Cairo.ImageSurface.createFromPNG(f) : null; }
+    return plates[k];
+}
+// a run of foliage w pixels wide: across, or down
+function run(c, look, part, x, y, w, h, wide) {
+    const s = plate(look, part); if (!s) return;
+    c.save(); c.rectangle(x, y, w, h); c.clip(); c.translate(x, y); c.scale(wide / 80, wide / 80);
+    const p = new Cairo.SurfacePattern(s); p.setExtend(Cairo.Extend.REPEAT); p.setFilter(Cairo.Filter.BEST); c.setSource(p); c.paint(); c.restore();
+}
+function sheet(d, P, w, h, pad) {
+    const S = global.ui_scale, solid = d.solid, look = (solid.blue ? "marian" : "vellum") + (solid.dark ? "-dark" : ""), e = 13 * d.k * S, m = 2 * S, bare = P.RULE === "transparent";
+    const outer = new St.Widget({ layout_manager: new Clutter.BinLayout(), reactive: true, style: `background-color: ${P.PAGE}; border: ${bare ? 0 : 1}px solid ${P.RULE};` });
+    outer.set_size(Math.round((w + RIM * d.k) * S), Math.round((h + RIM * d.k) * S));
+    if (!bare) {
+        const a = new St.DrawingArea({ reactive: false, x_expand: true, y_expand: true, opacity: P.EDGE ? 200 : 255 });
+        a.connect("repaint", () => {
+            const c = a.get_context(), [W, H] = a.get_surface_size(), R = plate(look, "rosette");
+            for (const y of [m, H - m - e]) run(c, look, "band", m + e, y, W - 2 * (m + e), e, e);
+            for (const x of [m, W - m - e]) run(c, look, "column", x, m + e, e, H - 2 * (m + e), e);
+            if (R) for (const [x, y] of [[m, m], [W - m - e, m], [m, H - m - e], [W - m - e, H - m - e]]) { c.save(); c.rectangle(x, y, e, e); c.clip(); c.translate(x, y); c.scale(e / 120, e / 120); const p = new Cairo.SurfacePattern(R); p.setFilter(Cairo.Filter.BEST); c.setSource(p); c.paint(); c.restore(); }
+            const q = Math.round(m + e + S) + S / 2; rgb(c, solid.RULE); c.setLineWidth(S); c.rectangle(q, q, W - 2 * q, H - 2 * q); c.stroke(); c.$dispose();
+        });
+        outer.add_child(a);
+    }
+    const inner = new St.BoxLayout({ vertical: true, x_expand: true, y_expand: true, style: `margin: ${Math.round((e + m) / S + 1)}px; padding: ${pad};` });
+    outer.add_child(inner);
     return [outer, inner];
+}
+// a band of the same foliage, to part one thing from another
+function band(d, height) {
+    const S = global.ui_scale, a = new St.DrawingArea({ height: Math.round(height * d.k * S), reactive: false }), P = d.solid;
+    a.connect("repaint", () => { const c = a.get_context(), [w, h] = a.get_surface_size(); run(c, (P.blue ? "marian" : "vellum") + (P.dark ? "-dark" : ""), "band", 0, 0, w, h, h); c.$dispose(); });
+    return a;
 }
 const px = (d, n) => `${Math.round(n * d.k * 10) / 10}px`;
 const dot = (d, n) => Math.max(1, Math.round(n * d.k * global.ui_scale));
@@ -108,7 +142,7 @@ function ribbon(P, day, width, height) {
     return a;
 }
 function label(text, style, wrap) {
-    const l = new St.Label({ text: text || "", style });
+    const l = new St.Label({ text: text || "", style: style || null });
     l.clutter_text.set_line_wrap(!!wrap); l.clutter_text.set_line_wrap_mode(Pango.WrapMode.WORD); l.clutter_text.set_ellipsize(wrap ? Pango.EllipsizeMode.NONE : Pango.EllipsizeMode.END);
     if (wrap) l.clutter_text.set_line_alignment(Pango.Alignment.CENTER);
     return l;
@@ -118,20 +152,23 @@ function button(child, name, act) {
     b.connect("clicked", act);
     return b;
 }
-function bin() {
-    const own = GLib.build_filenamev([GLib.get_home_dir(), ".local", "bin", "horae"]);
-    return GLib.file_test(own, GLib.FileTest.IS_EXECUTABLE) ? own : (GLib.find_program_in_path("horae") || own);
+function bin(tool) {
+    const own = GLib.build_filenamev([GLib.get_home_dir(), ".local", "bin", tool]);
+    return GLib.file_test(own, GLib.FileTest.IS_EXECUTABLE) ? own : (GLib.find_program_in_path(tool) || own);
 }
-// Runs the horae command and hands back its JSON. Nothing stays resident between calls.
-function ask(args, done) {
+// Runs a command and hands back what it says. Nothing stays resident between calls.
+function tell(argv, done) {
     try {
-        const p = Gio.Subprocess.new([bin(), "json"].concat(args), Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
+        const p = Gio.Subprocess.new([bin(argv[0])].concat(argv.slice(1)), Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
         p.communicate_utf8_async(null, null, (s, res) => {
-            let out = null, err = "";
-            try { const r = s.communicate_utf8_finish(res); err = (r[2] || "").trim().split("\n").pop(); out = JSON.parse(r[1]); } catch (e) { err = err || String(e.message); }
+            let out = "", err = "";
+            try { const r = s.communicate_utf8_finish(res); out = r[1] || ""; err = (r[2] || "").trim().split("\n").pop(); } catch (e) { err = String(e.message); }
             done(out, err);
         });
-    } catch (e) { done(null, "horae is not installed"); }
+    } catch (e) { done("", argv[0] + " is not installed"); }
+}
+function ask(args, done, tool) {
+    tell([tool || "horae", "json"].concat(args), (text, err) => { let out = null; try { out = JSON.parse(text); } catch (e) { err = err || String(e.message); } done(out, err); });
 }
 // Calls back at the start of every minute; returns a function that stops it.
 function everyMinute(act) {

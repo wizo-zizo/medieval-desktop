@@ -23,7 +23,7 @@ class Clock extends Desklet.Desklet {
     }
     build() {
         const z = v => C.px(this, v), H = this.P.HALO || "", flat = this.way === 1, all = {};
-        [this.sheet, all.box] = C.sheet(this.P, this.W, this.H, `${z(12)} ${z(16)}`);
+        [this.sheet, all.box] = C.sheet(this, this.P, this.W, this.H, `${z(12)} ${z(16)}`);
         const side = v => new St.BoxLayout({ vertical: true });
         if (this.dialed) {
             const free = (n) => Math.floor(n * global.ui_scale), room = flat ? Math.min(this.H - 6 - 24 * this.k, this.W - 6 - (32 + 16 + 250) * this.k) : Math.min(this.W - 6 - 32 * this.k, this.H - 6 - 286 * this.k);

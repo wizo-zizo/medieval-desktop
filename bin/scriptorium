@@ -7,6 +7,9 @@ It only touches the parts where Scriptorium is switched on.
   scriptorium toggle         the other one
   scriptorium vellum         black and red on paper, or bone and red on black
   scriptorium marian         lapis and gold on white, or gold on midnight blue
+  scriptorium marian dark    both at once
+  scriptorium borders engraved | compact | plain     the borders of the windows
+  scriptorium window         all of this in a window
   scriptorium status         print the theme in use
   scriptorium seasons on     borders, panel, accent and wallpaper follow the liturgical colour and season
   scriptorium seasons off    put them back as they were
@@ -91,13 +94,16 @@ def undye():
             if m and m[2]: shutil.rmtree(os.path.join(folder, n), ignore_errors=True)
 
 
-def dress(p, dark, day, sure=False, blue=None):
+BORDERS = {"engraved": ("Scriptorium-Engraved", "VeryHuge", 13), "compact": ("Scriptorium-Engraved-Compact", "Huge", 10), "plain": ("Scriptorium", "Large", 13)}      # the theme, KDE's name for its width, the size of the titles
+def borders_of(p):
+    n = p.get("kde") or p.get("gtk") or ""; return "compact" if "-Compact" in n else "engraved" if "-Engraved" in n else "plain"
+def dress(p, dark, day, sure=False, blue=None, border=None):
     """put every part that is switched on into light or dark, and into the colour of the day if there is one"""
     blue = is_blue(p) if blue is None else blue; hue = "-Marian" if blue else ""
     c = day["color"] if day and (blue or day["color"] != "black") else None      # black is the plain engraving, except on Marian, whose corners are gold
     line = day and day["hexDark" if dark else "hex"]
     def name(now, folder, patch):
-        base = NAME.match(now)[1].replace("-Marian", "") + hue; tail = "-Dark" if dark else ""
+        base = (BORDERS[border][0] if border else NAME.match(now)[1].replace("-Marian", "")) + hue; tail = "-Dark" if dark else ""
         return dyed(folder, base + tail, f"{base}-{c.capitalize()}{tail}", c, line, patch) if c else base + tail
     if "scheme" in p: set_scheme("Scriptorium" + hue + ("-Dark" if dark else ""), p["scheme"], accent_of(day, dark))
     icons = "Scriptorium" + hue + ("-Dark" if dark else "")
@@ -110,9 +116,12 @@ def dress(p, dark, day, sure=False, blue=None):
         paper = {("", False): "#efe7d4", ("", True): "#1b1714", ("-Marian", False): "#eef2f8", ("-Marian", True): "#0f1a33"}[hue, bool(dark)]      # the blank leaf in the animations
         if kread(*LEAF) != paper: kwrite(*LEAF, paper); qdbus("org.kde.KWin", "/Effects", "org.kde.kwin.Effects.reconfigureEffect", "scriptorium_leaves")
         n = name(p["kde"], os.path.join(DATA, "aurorae", "themes"), dye_kde)
+        if border:
+            kwrite(*DECO[:-1], "BorderSize", BORDERS[border][1]); kwrite("--file", "kdeglobals", "--group", "WM", "--key", "activeFont", f"Scriptorium Textura,{BORDERS[border][2]},-1,5,400,0,0,0,0,0,0,0,0,0,0,1")
         if n != p["kde"]: kwrite(*DECO, AURORAE + n); qdbus("org.kde.KWin", "/KWin", "reconfigure")
     if "gtk" in p or "shell" in p:
         again = None
+        if border and "gtk" in p: gset("org.cinnamon.desktop.wm.preferences", "titlebar-font", f"Scriptorium Textura {BORDERS[border][2]}")
         if "gtk" in p and XP in (run("gsettings", "list-schemas") or "").split():      # apps that ask the desktop portal, such as Firefox and libadwaita apps
             if read(PORTAL) is None: write(PORTAL, gget(XP, "color-scheme") + "\n")
             gset(XP, "color-scheme", "prefer-dark" if dark else read(PORTAL).strip().replace("prefer-dark", "default"))
@@ -224,12 +233,16 @@ def main(a):
     if a[:1] in (["-h"], ["--help"]): print(__doc__.strip()); return
     do = a[0] if a else "status"; p = parts()
     if do == "status": print(("marian " if is_blue(p) else "vellum ") + ("dark" if is_dark(p) else "light")); return
-    if do not in ("light", "dark", "toggle", "vellum", "marian", "seasons") or do == "seasons" and a[1:2] not in (["on"], ["off"], ["now"]):
-        print("scriptorium: use light, dark, toggle, vellum, marian, status, or seasons on|off|now", file=sys.stderr); sys.exit(2)
+    if do == "window":
+        w = os.path.join(os.path.dirname(os.path.realpath(__file__)), "scriptorium-window"); os.execv(w, [w])
+    looks = {"light", "dark", "toggle", "vellum", "marian"}
+    if not (set(a) <= looks or do == "borders" and a[1:2] and a[1] in BORDERS or do == "seasons" and a[1:2] and a[1] in ("on", "off", "now")):
+        print("scriptorium: use light, dark, toggle, vellum, marian, borders engraved|compact|plain, status, window, or seasons on|off|now", file=sys.stderr); sys.exit(2)
     if do == "seasons" and a[1] == "off": return seasons_off(p)
     if not p: sys.exit("scriptorium: the look isn't switched on yet. Run ./install.sh --apply first.")
     if do == "seasons": return seasons_on(p) if a[1] == "on" else print(seasons_now(p, *a[2:3])["color"])
-    dark = not is_dark(p) if do == "toggle" else is_dark(p) if do in ("vellum", "marian") else do == "dark"; blue = do == "marian" or do != "vellum" and is_blue(p)
+    if do == "borders": dress(p, is_dark(p), today(), True, None, a[1]); print(a[1]); return
+    dark = not is_dark(p) if "toggle" in a else "dark" in a or "light" not in a and is_dark(p); blue = "marian" in a or "vellum" not in a and is_blue(p)
     dress(p, dark, today(), True, blue); print(("marian " if blue else "vellum ") + ("dark" if dark else "light"))
 
 

@@ -16,8 +16,9 @@ A Linux desktop after the first printed books: engraved foliage, black ink, one 
 - **Engraved borders everywhere**: windows, widgets, taskbar, notifications and menus, with the desktop's own text set in Garamond.
 - **A lock screen like an open prayer book**, a **login** where the book opens at the Creation, and a **boot menu** for GRUB and Limine set as a page of 1493.
 - **Movement that belongs here** (KDE): windows open and close as a codex, menus unroll like a scroll, notifications are let down like a letter, and changing desktops turns the leaf.
-- **The Vulgate** with English (Douay-Rheims) or Portuguese (Figueiredo) beside it, offline, as a widget and as the `biblia` command. Verses can pass over the desktop now and then, written word by word.
-- **Living marginalia**: Reynard preaching to the geese, hares out hunting the hunter and other figures cut from 14th-century pages. They live in a widget, and now and then one visits the screen with something to say.
+- **The Vulgate** with English (Douay-Rheims) or Portuguese (Figueiredo) beside it, offline, as a widget and as the `biblia` command. Now and then a verse is written in small letters on a free part of the desktop, and fades again.
+- **A window for all of it**: pick a theme, day or night, the borders, the widgets and your town. It is "Scriptorium" in the menu.
+- **Small remarks on what is happening**: the hour, the feast, the season, the rain, a battery running low, a crowded Downloads folder.
 - **The weather as the abbey's chronicler would set it down**, as a widget and the `tempestas` command.
 - **Icons**: folders are bound books, files are leaves, apps are heraldic tiles; in the tray the battery is a candle that burns down and Wi-Fi a bell.
 - **The liturgical colour of the day** on a ribbon in the widgets and, if you like, on the borders, panel and wallpaper. It changes by itself.
@@ -83,11 +84,19 @@ scriptorium-update
 
 It fetches what is new, installs it over what you have and reloads the desktop. The look you have switched on stays as it is. Without the command yet: `curl -fsSL https://raw.githubusercontent.com/wizo-zizo/medieval-desktop/main/update.sh | bash`. By hand it is `git pull && ./install.sh`, then log out and in.
 
+### The Scriptorium window
+
+![The window with the themes, borders and widgets](docs/window.jpg)
+
+Open **Scriptorium** from the menu, or run `scriptorium window`. A click on a page changes the whole desktop to that theme. Below are the borders, the colours of the liturgical year, a switch for each widget and the town for the weather. A right-click on its icon in the menu or panel has light or dark, Vellum and Marian too.
+
 ### Vellum and Marian
 
 ```sh
 scriptorium marian      # lapis and gold on white, or gold on midnight blue
 scriptorium vellum      # black and red on paper, or bone on black
+scriptorium marian dark # both at once
+scriptorium borders engraved | compact | plain
 ```
 
 Borders, colours, icons, taskbar, widgets, terminals and the lock screen change together. `./install.sh --apply --marian` starts with the blue one.
@@ -96,7 +105,7 @@ Borders, colours, icons, taskbar, widgets, terminals and the lock screen change 
 
 ![The lock screen](docs/lock.jpg)
 
-The lock screen shows the time, the hour of prayer with its text, the feast, the hours and the month, and a figure at the foot of the page with the day's remark. The password box and everything that checks it are KDE's own; only the scenery is changed. Its picture follows the season if `--seasons` is on, and can be changed in System Settings > Screen Locking > Appearance.
+The lock screen shows the time, the hour of prayer with its text, the feast, the hours and the month, and a remark on the hour or the day at the foot of the page. The password box and everything that checks it are KDE's own; only the scenery is changed. Its picture follows the season if `--seasons` is on, and can be changed in System Settings > Screen Locking > Appearance.
 
 ![The boot menu](docs/boot.jpg)
 
@@ -125,13 +134,11 @@ biblia search lumen lucet
 biblia -l pt Gn 1
 ```
 
-The widget "Biblia Sacra" shows a chapter with the translation beside it; click the title to choose a book. With "Passing verses" on, one of some three hundred chosen verses is written across the desktop about every half hour and fades again. It takes no clicks and stays away from full-screen windows.
+The widget "Biblia Sacra" shows a chapter with the translation beside it; click the title to choose a book. With "Passing verses" on, one of some three hundred chosen verses is written on the desktop in small letters: the first about a minute after the widget is loaded, then one about every 20 minutes. It looks for a place clear of the widgets and windows, lies under the windows, takes no clicks and fades after some seconds; while windows cover everything it waits. Right-click the widget to see one now.
 
-### Marginalia
+### The remarks
 
-![A visit](docs/marginalia.gif)
-
-The widget "Marginalia" holds one figure; click it for the next. With "Visits" on, about every 25 minutes one stands up at the foot of the screen or walks across it, says something and goes. Put GIFs or PNGs of your own in `~/.config/scriptorium/marginalia`. Where the figures come from: [marginalia/SOURCES.md](marginalia/SOURCES.md).
+`titivillus`, named after the demon who collects the mistakes of scribes, has a remark about what is happening now. You meet him on the lock screen, in the player while nothing plays, in the Scriptorium window and, one time in three, in place of a passing verse. He looks only at this computer: the clock and calendar, the battery, the load, how full the disk and Downloads are, and the last weather report. His lines are in `data/quips.json`, sorted by occasion.
 
 ### The weather
 
@@ -140,7 +147,7 @@ tempestas place Porto, Portugal
 tempestas
 ```
 
-Or name the town in the settings of the "Tempestas" widget. This is the one part that uses the Internet: it asks [open-meteo.com](https://open-meteo.com) for the weather of that place every half hour, and nothing before you name a town. `tempestas off` stops it.
+Or name the town in the Scriptorium window or in the settings of the weather widget. This is the one part that uses the Internet: it asks [open-meteo.com](https://open-meteo.com) for the weather of that place every half hour, and nothing before you name a town. `tempestas off` stops it.
 
 ### Colours for other apps
 
@@ -248,20 +255,20 @@ In Konsole, choose Scriptorium Vellum (light) or Scriptorium Tenebrae (dark) und
 
 ## Weight
 
-Borders, frames and icons are static pictures. The widgets call a script that takes about 40 ms and exits. Nothing runs between: the clock wakes once a minute, the figures move for a few seconds at a time, and the effects cost something only while a window opens. Without the wallpapers the pack is about 30 MB, of which 5 MB are two years of liturgical texts, 4 MB three Bibles, 6 MB the boot pages and 6 MB the pictures on this page. The wallpapers add 100 MB.
+Borders, frames and icons are static pictures. The widgets call a script that takes about 40 ms and exits. Nothing runs between: the clock wakes once a minute, and the effects cost something only while a window opens. Without the wallpapers the pack is about 30 MB, of which 5 MB are two years of liturgical texts, 4 MB three Bibles, 6 MB the boot pages and 6 MB the pictures on this page. The wallpapers add 100 MB.
 
 ## Limits
 
 - Apps that draw their own title bar, such as many GNOME apps and browsers, keep it. In Firefox and Chrome, turn on the system title bar.
 - The hours follow the traditional Office under the 1960 rubrics. Texts run from 30 December 2026 to 31 December 2028; `tools/texts-generate.py` extends them.
 - About 2% of the Portuguese lines appear in English, because the source has no Portuguese for them. Most are in Matins and the Mass, and they are more frequent in Holy Week.
-- Cinnamon has the borders, panel, icons, colours, fonts, the hours, calendar and player, and the commands. The engraved widget frames, the Bible, weather and marginalia widgets, the lock-screen book, the login book and the movements are KDE only for now.
-- Tested on Plasma 6.6 (X11) and Cinnamon 6.0 in a virtual machine. Not yet tried: the movements on Wayland, the Alt+Tab switcher, the boot menu on real hardware (it was checked in QEMU with GRUB), Limine, and the lock screen of Cinnamon 6.6 and later.
+- Cinnamon has the borders, panel, icons, colours, fonts, all five widgets and the commands. The lock-screen book, the login book and the movements are KDE only for now.
+- Tested on Plasma 6.6 (X11) and Cinnamon 6.0 in a virtual machine. The widgets, verses and window were tried on Wayland too. Not yet tried: the movements on Wayland, the Alt+Tab switcher, the boot menu on real hardware (it was checked in QEMU with GRUB), Limine, and the lock screen of Cinnamon 6.6 and later.
 - The Portuguese Bible is version 0.9 of its edition: about 4% of its verses are still being checked against the printed page by its editors.
 
 ## Changing it
 
-The scripts in `tools/` rebuild the borders, pointer, icons, pages, figures and texts. All colours are in `tools/palette.py`; sizes are at the top of `borders.py`. The movements are four small shaders in `motion/`.
+The scripts in `tools/` rebuild the borders, pointer, icons, pages and texts. All colours are in `tools/palette.py`; sizes are at the top of `borders.py`. The movements are four small shaders in `motion/`.
 
 ## Licence
 

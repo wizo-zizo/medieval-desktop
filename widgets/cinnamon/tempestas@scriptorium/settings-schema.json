@@ -1,0 +1,51 @@
+{
+  "place": {
+    "type": "entry",
+    "default": "",
+    "description": "Town (for example: Porto, Portugal)",
+    "tooltip": "Its name is sent to open-meteo.com, and then where it is, every half hour. Nothing is asked before you name one."
+  },
+  "tale": {
+    "type": "checkbox",
+    "default": true,
+    "description": "The chronicler's remark"
+  },
+  "theme": {
+    "type": "combobox",
+    "default": "auto",
+    "description": "Colours",
+    "options": {
+      "Follow the desktop": "auto",
+      "Light": "light",
+      "Dark": "dark"
+    }
+  },
+  "palette": {
+    "type": "combobox",
+    "default": "auto",
+    "description": "Theme",
+    "options": {
+      "Follow the desktop": "auto",
+      "Vellum, black and red": "vellum",
+      "Marian, blue and gold": "marian"
+    }
+  },
+  "clear": {
+    "type": "checkbox",
+    "default": false,
+    "description": "Transparent"
+  },
+  "paper": {
+    "type": "scale",
+    "default": 65,
+    "min": 0,
+    "max": 95,
+    "step": 5,
+    "description": "Paper left when transparent (%)",
+    "dependency": "clear"
+  },
+  "size": {
+    "type": "generic",
+    "default": []
+  }
+}

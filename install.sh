@@ -80,7 +80,7 @@ if (( remove )); then
   timer_off scriptorium-angelus; timer_off scriptorium-accent
   rm -rf "$data"/aurorae/themes/Scriptorium{,-Engraved,-Engraved-Compact}{,-Dark} "$HOME"/.themes/Scriptorium{,-Engraved,-Engraved-Compact}{,-Dark} "$HOME/.icons/Scriptorium-Quill" \
          "$data"/plasma/plasmoids/org.scriptorium.{horae,clock,spotify,biblia,tempestas,marginalia} "$data"/cinnamon/desklets/{horae,clock,spotify,biblia,tempestas,marginalia}@scriptorium "$data"/color-schemes/Scriptorium{,-Marian}{,-Dark}.colors "$data/applications/scriptorium-toggle.desktop" \
-         "$data"/konsole/Scriptorium{,-Marian}{,-Dark}.colorscheme "$data"/icons/hicolor/scalable/apps/scriptorium{,-symbolic}.svg "$data/fonts/scriptorium" "$data/scriptorium" "$data/wallpapers/scriptorium" "$data/sounds/scriptorium-login.oga" "$data/sounds/scriptorium-login.wav" "$bin/horae" "$bin/horae-reader" "$bin/biblia" "$bin/tempestas" "$bin/scriptorium" "$bin/scriptorium-update" "$state"
+         "$data"/konsole/Scriptorium{,-Marian}{,-Dark}.colorscheme "$data"/icons/hicolor/scalable/apps/scriptorium{,-symbolic}.svg "$data/fonts/scriptorium" "$data/scriptorium" "$data/wallpapers/scriptorium" "$data/sounds/scriptorium-login.oga" "$data/sounds/scriptorium-login.wav" "$bin/horae" "$bin/horae-reader" "$bin/biblia" "$bin/tempestas" "$bin/titivillus" "$bin/scriptorium" "$bin/scriptorium-window" "$data/applications/scriptorium.desktop" "$bin/scriptorium-update" "$state"
   have fc-cache && fc-cache "$data/fonts" >/dev/null 2>&1 || true
   echo "Scriptorium removed. Your settings in $conf/scriptorium were left alone."; exit 0
 fi
@@ -91,11 +91,43 @@ echo "Scriptorium"
 mkdir -p "$state" "$bin" "$data/scriptorium" "$data/fonts/scriptorium" "$HOME/.icons"
 cp "$here"/fonts/* "$data/fonts/scriptorium/"; have fc-cache && fc-cache "$data/fonts" >/dev/null 2>&1 || true
 cp "$here"/data/* "$here"/terminal/cross.txt "$here"/terminal/prompt.* "$here"/terminal/fastfetch.jsonc "$here"/terminal/kitty-*.conf "$data/scriptorium/"; rm -f "$data/scriptorium/kitty-tenebrae.conf"
-put "$here/borders/dyes" "$data/scriptorium/dyes"; put "$here/plasma/plates" "$data/scriptorium/plates"; put "$here/marginalia" "$data/scriptorium/marginalia"; mkdir -p "$conf/scriptorium/marginalia"
+put "$here/borders/dyes" "$data/scriptorium/dyes"; put "$here/plasma/plates" "$data/scriptorium/plates"; 
+# the marginalia of earlier versions are gone, on the desktop too
+if [[ -d "$data/plasma/plasmoids/org.scriptorium.marginalia" ]]; then
+  q="$(first qdbus6 qdbus-qt6 qdbus || true)"; [[ -z "$q" ]] || "$q" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript 'desktops().concat(panels()).forEach(c => c.widgets("org.scriptorium.marginalia").forEach(w => w.remove()))' >/dev/null 2>&1 || true; fi
+rm -rf "$data/plasma/plasmoids/org.scriptorium.marginalia" "$data/scriptorium/marginalia"; rmdir "$conf/scriptorium/marginalia" 2>/dev/null || true
 rm -rf "$data"/aurorae/themes/Scriptorium*-{White,Red,Green,Purple,Rose,Black}{,-Dark} "$HOME"/.themes/Scriptorium*-{White,Red,Green,Purple,Rose,Black}{,-Dark}      # made again below, from the new files
-install -m755 "$here"/bin/{horae,horae-reader,biblia,tempestas,scriptorium} "$bin/"; install -m755 "$here/update.sh" "$bin/scriptorium-update"
+install -m755 "$here"/bin/{horae,horae-reader,biblia,tempestas,titivillus,scriptorium,scriptorium-window} "$bin/"; install -m755 "$here/update.sh" "$bin/scriptorium-update"
 [[ -f "$data/scriptorium/kitty.conf" ]] || cp "$here/terminal/kitty-vellum.conf" "$data/scriptorium/kitty.conf"
 mkdir -p "$data/applications"; printf '[Desktop Entry]\nType=Application\nName=Scriptorium: light or dark\nName[pt]=Scriptorium: claro ou escuro\nName[pt_BR]=Scriptorium: claro ou escuro\nComment=Switch the desktop between paper and black\nExec="%s" toggle\nIcon=scriptorium\nCategories=Utility;\n' "$bin/scriptorium" > "$data/applications/scriptorium-toggle.desktop"
+cat > "$data/applications/scriptorium.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Scriptorium
+Comment=Themes, borders and widgets of the medieval desktop
+Comment[pt]=Temas, bordas e widgets do desktop medieval
+Exec="$bin/scriptorium-window"
+Icon=scriptorium
+Categories=Settings;DesktopSettings;
+Keywords=theme;tema;dark;light;escuro;claro;marian;vellum;medieval;
+StartupWMClass=scriptorium
+Actions=toggle;vellum;marian;
+
+[Desktop Action toggle]
+Name=Light or dark
+Name[pt]=Claro ou escuro
+Exec="$bin/scriptorium" toggle
+
+[Desktop Action vellum]
+Name=Vellum, black and red
+Name[pt]=Velino, preto e vermelho
+Exec="$bin/scriptorium" vellum
+
+[Desktop Action marian]
+Name=Marian, blue and gold
+Name[pt]=Mariano, azul e ouro
+Exec="$bin/scriptorium" marian
+EOF
 mkdir -p "$data/icons/hicolor/scalable/apps"; cp "$here"/icons/*.svg "$data/icons/hicolor/scalable/apps/"
 put "$here/cursors/Scriptorium-Quill" "$HOME/.icons/Scriptorium-Quill"
 put "$here/apps" "$data/scriptorium/apps"; for w in gentile-coronation-of-the-virgin-1420 dore-rosa-celeste-1868; do if [[ -f "$here/wallpapers/$w.jpg" ]]; then cp "$here/wallpapers/$w.jpg" "$data/scriptorium/lock.jpg"; break; fi; done
@@ -127,7 +159,7 @@ name=Scriptorium-Engraved size=VeryHuge fs=13
 
 if (( kde )); then
   for t in "$here"/borders/kde/*/; do put "${t%/}" "$data/aurorae/themes/$(basename "$t")"; done
-  for t in "$here"/widgets/plasma/*/; do put "${t%/}" "$data/plasma/plasmoids/$(basename "$t")"; done
+  for t in "$here"/widgets/plasma/*/; do put "${t%/}" "$data/plasma/plasmoids/$(basename "$t")"; done; put "$here/widgets/weather" "$data/plasma/plasmoids/org.scriptorium.tempestas/contents/ui/sky"
   mkdir -p "$data/color-schemes" "$data/konsole"; cp "$here"/color/*.colors "$data/color-schemes/"; cp "$here"/terminal/*.colorscheme "$data/konsole/"; rm -f "$data"/konsole/Scriptorium{,-Marian}{,-Dark}.colorscheme
   for t in "$here"/plasma/desktoptheme/*/; do put "${t%/}" "$data/plasma/desktoptheme/$(basename "$t")"; done
   put "$here/plasma/wallpapers/org.scriptorium.lock" "$data/plasma/wallpapers/org.scriptorium.lock"
@@ -135,7 +167,6 @@ if (( kde )); then
   for k in kwin kwin-wayland kwin-x11; do      # one folder or the other, by version
     put "$here/plasma/effects/scriptorium_leaves" "$data/$k/effects/scriptorium_leaves"; put "$here/plasma/tabbox/scriptorium_codex" "$data/$k/tabbox/scriptorium_codex"; done
   while IFS= read -r f; do ln -sfn "$data/scriptorium/plates" "$(dirname "$f")/plates"; done < <(find "$data"/plasma "$data"/kwin* -name Plate.qml)
-  while IFS= read -r f; do ln -sfn "$data/scriptorium/marginalia" "$(dirname "$f")/drolls"; done < <(find "$data"/plasma "$data"/kwin* -name Puppet.qml)
   mkdir -p "$data/scriptorium/pages"; cp "$here"/boot/pages/*-16x9.jpg "$data/scriptorium/pages/"; ln -sfn "$data/scriptorium/pages" "$data/plasma/look-and-feel/org.scriptorium.splash/contents/splash/pages"
   say "KDE: borders, widgets, taskbar and notification style, lock screen, colours and Konsole schemes installed"
   if (( apply )); then
@@ -168,7 +199,7 @@ if (( kde )); then
     kreload; say "KDE: $name switched on, with taskbar, notifications, icons, lock screen, login book and window movements"
     say "KDE: for Alt+Tab as leaves of a book, choose 'Scriptorium' in System Settings > Window Management > Task Switcher"
   fi
-  say "KDE: right-click the desktop > Add Widgets, and search for Scriptorium"
+  say "KDE: right-click the desktop > Add Widgets, or open Scriptorium in the menu to put the widgets out and change the theme"
 fi
 
 if (( cinnamon )); then
@@ -196,7 +227,7 @@ if (( cinnamon )); then
     mkdir -p "$o/cinnamon"; { echo '@import url("/usr/share/cinnamon/theme/cinnamon.css");'; cat "$here/borders/cinnamon-shell/scriptorium$hue$ink.css"; } > "$o/cinnamon/cinnamon.css"
     printf '[Desktop Entry]\nType=X-GNOME-Metatheme\nName=%s\nComment=After early printed books\n\n[X-GNOME-Metatheme]\nGtkTheme=%s\nCursorTheme=Scriptorium-Quill\n' "$n" "$n" > "$o/index.theme"
   done
-  for t in "$here"/widgets/cinnamon/*/; do put "${t%/}" "$data/cinnamon/desklets/$(basename "$t")"; done
+  for t in "$here"/widgets/cinnamon/*/; do put "${t%/}" "$data/cinnamon/desklets/$(basename "$t")"; done; put "$here/widgets/weather" "$data/cinnamon/desklets/tempestas@scriptorium/sky"
   say "Cinnamon: borders (over ${cur:-Adwaita}), panel theme and desklets installed"
   if (( apply )) && have gsettings; then
     if [[ ! -f "$state/cinnamon" ]]; then
@@ -214,7 +245,7 @@ if (( cinnamon )); then
     if [[ ! -e "$conf/gtk-4.0/gtk.css" ]]; then mkdir -p "$conf/gtk-4.0"; printf '/* added by Scriptorium */\n@import url("file://%s");\n' "$data/scriptorium/gtk4.css" > "$conf/gtk-4.0/gtk.css"; fi
     say "Cinnamon: $name switched on, with panel, notifications, icons and lock screen"
   fi
-  say "Cinnamon: right-click the desktop > Add Desklets, and look for Scriptorium"
+  say "Cinnamon: right-click the desktop > Add Desklets, or open Scriptorium in the menu to put the widgets out and change the theme"
 fi
 
 if (( apply || dark || marian )); then

@@ -16,7 +16,8 @@ PlasmoidItem {
     Plasmoid.contextualActions: [
         PlasmaCore.Action { text: "Transparent"; icon.name: "edit-opacity"; checkable: true; checked: Plasmoid.configuration.clear; onTriggered: Plasmoid.configuration.clear = !Plasmoid.configuration.clear },
         PlasmaCore.Action { text: "Passing verses"; icon.name: "document-edit"; checkable: true; checked: Plasmoid.configuration.passing; onTriggered: Plasmoid.configuration.passing = !Plasmoid.configuration.passing },
-        PlasmaCore.Action { text: "Show a verse now"; icon.name: "view-refresh"; onTriggered: root.pass() }
+        PlasmaCore.Action { text: "Remarks among them"; icon.name: "face-smile"; checkable: true; checked: Plasmoid.configuration.remarks; onTriggered: Plasmoid.configuration.remarks = !Plasmoid.configuration.remarks },
+        PlasmaCore.Action { text: "Show a verse now"; icon.name: "view-refresh"; onTriggered: root.pass(true) }
     ]
     Horae { id: biblia; tool: "biblia" }
     function open(b, k) { biblia.ask("chapter " + b + " " + k + lang, (r, e) => { error = e; if (!r) return; page = r; Plasmoid.configuration.book = r.book; Plasmoid.configuration.chapter = r.chapter; }); }
@@ -28,16 +29,37 @@ PlasmoidItem {
     onLangChanged: load()
     Component.onCompleted: load()
 
-    // the passing verses: drawn over the screen for some seconds, through which clicks go; none over a full-screen window
-    function pass() { biblia.ask("verse" + lang, r => { if (!r) return; verse.active = false; verse.said = r; verse.active = true; }); }
+    // the passing verses: they lie on the desktop for some seconds, under the windows, and clicks go through. While windows cover everything one waits for some room, unless it was asked for.
+    function show(r, sure) { if (!r) return; verse.active = false; verse.said = r; verse.sure = !!sure; verse.active = true; }
+    function pass(sure) { biblia.ask("verse" + lang, r => show(r, sure)); }
+    // one time in three, a remark on what is happening: the hour, the feast, the weather, a battery running low
+    Horae { id: titivillus; tool: "titivillus" }
+    function remark() { titivillus.ask("" + lang, r => show(r ? { la: r.quip, text: "", ref: "", quip: true } : null)); }
     TaskManager.TasksModel { id: tasks; groupMode: TaskManager.TasksModel.GroupDisabled }
-    Timer {
-        running: Plasmoid.configuration.passing && Plasmoid.configuration.every > 0; repeat: true
-        function next() { return Math.round(Plasmoid.configuration.every * 60000 * (.5 + Math.random())); }
-        interval: next()
-        onTriggered: { interval = next(); if (!tasks.activeTask.valid || !tasks.data(tasks.activeTask, TaskManager.AbstractTasksModel.IsFullScreen)) root.pass(); }
+    Timer {      // the first comes a minute after the widget is loaded, so it is seen that they work
+        id: pace
+        property bool first: true
+        running: Plasmoid.configuration.passing && Plasmoid.configuration.every > 0; repeat: true; interval: 60000
+        onRunningChanged: { first = true; interval = 60000; }
+        onTriggered: {
+            interval = Math.max(60000, Math.round(Plasmoid.configuration.every * 60000 * (.6 + .8 * Math.random())));
+            if (!tasks.activeTask.valid || !tasks.data(tasks.activeTask, TaskManager.AbstractTasksModel.IsFullScreen)) { if (!first && Plasmoid.configuration.remarks && Math.random() < .34) root.remark(); else root.pass(); }
+            first = false;
+        }
     }
-    Loader { id: verse; property var said: null; active: false; sourceComponent: Verse { said: verse.said; inks: root.inks; stay: Plasmoid.configuration.stay; home: root; onGone: Qt.callLater(() => verse.active = false) } }
+    // what lies on the screen now, as [x, y, width, height, weight]: a verse looks for a place clear of it
+    TaskManager.VirtualDesktopInfo { id: desk }
+    function taken() {
+        const out = [];
+        for (let i = 0; i < tasks.count; i++) {
+            const t = tasks.index(i, 0), T = TaskManager.AbstractTasksModel, r = tasks.data(t, T.Geometry), on = tasks.data(t, T.VirtualDesktops) ?? [];
+            if (r && !tasks.data(t, T.IsMinimized) && (tasks.data(t, T.IsOnAllVirtualDesktops) || on.some(d => d === desk.currentDesktop))) out.push([r.x, r.y, r.width, r.height, 1]);
+        }
+        let p = root; while (p && !("cellWidth" in p && "cellHeight" in p)) p = p.parent;      // the desktop's own layout, with all the widgets in it
+        for (const c of p?.children ?? []) if ("applet" in c && c.visible) { const g = c.mapToGlobal(0, 0); out.push([g.x, g.y, c.width, c.height, 3]); }
+        return out;
+    }
+    Loader { id: verse; property var said: null; property bool sure: false; active: false; sourceComponent: Verse { said: verse.said; inks: root.inks; stay: Plasmoid.configuration.stay; home: root; taken: root.taken(); sure: verse.sure; onCrowded: { pace.interval = 90000; pace.restart(); } onGone: Qt.callLater(() => verse.active = false) } }
 
     fullRepresentation: Leaf {
         id: sheet

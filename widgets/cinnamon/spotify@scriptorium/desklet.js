@@ -23,7 +23,7 @@ class Spotify extends Desklet.Desklet {
     }
     build() {
         const P = this.P, z = v => C.px(this, v), H = P.HALO || "", tall = this.way === 1, k = this.k; let box;
-        [this.sheet, box] = C.sheet(P, this.W, this.H, z(10)); box.style += ` spacing: ${z(7)};`;
+        [this.sheet, box] = C.sheet(this, P, this.W, this.H, z(10)); box.style += ` spacing: ${z(7)};`;
         const head = new St.BoxLayout({ vertical: tall, style: `spacing: ${z(tall ? 7 : 14)};` }); box.add(head, { expand: true, x_fill: true, y_fill: true });
         this.side = Math.floor(tall ? Math.min(this.W - 6 - 20 * k, this.H - 6 - 176 * k) : Math.min(this.H - 6 - 78 * k, this.W - 6 - 260 * k)); const S = global.ui_scale;
         this.art = new St.Bin({ width: this.side * S, height: this.side * S, style: `background-color: ${this.solid.PAGE}; border: 1px solid ${this.solid.RULE};` });      // the cover, or the title's first letter
@@ -84,6 +84,8 @@ class Spotify extends Desklet.Desklet {
     show_(p) {
         const m = p.Metadata || {}; this.playing = p.PlaybackStatus === "Playing"; this.length = Number(m["mpris:length"] || 0); this.pos = Number(p.Position || 0); this.at = GLib.get_monotonic_time();
         this.song = m["xesam:title"] || (this.name ? "Spotify" : "Silentium"); this.track = m["mpris:trackid"]; this.artist.text = (m["xesam:artist"] || []).join(", "); this.album.text = m["xesam:album"] || "";
+        const mute = !this.name; if (mute !== this.mute) { this.mute = mute; this.quip = ""; if (mute) C.ask(["about", "silence"], r => { if (r && !this.gone && this.mute) { this.quip = r.quip; this.album.text = r.quip; } }, "titivillus"); }      // a word about the silence
+        this.album.clutter_text.set_line_wrap(mute); this.album.clutter_text.set_ellipsize(mute ? 0 : 3); if (mute) this.album.text = this.quip;
         this.shape.play = this.playing ? "pause" : "play"; this.play.queue_repaint(); this.bar.queue_repaint(); this.cover(m["mpris:artUrl"] || "");
         if (this.playing && !this.timer) this.timer = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 2, () => { this.bar.queue_repaint(); return GLib.SOURCE_CONTINUE; });
         if (!this.playing && this.timer) { GLib.source_remove(this.timer); this.timer = 0; }
