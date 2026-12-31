@@ -1,33 +1,84 @@
 // Shared by the three Scriptorium desklets.
-const { St, Gio, GLib, Clutter, Pango } = imports.gi;
+const { St, Gio, GLib, Clutter, Pango, Cinnamon } = imports.gi;
+const Main = imports.ui.main;
+const PopupMenu = imports.ui.popupMenu;
 // one constant per line: Cinnamon exports only the first name of a list
 const LIGHT = { INK: "#1d1714", DIM: "#6d6152", OFF: "#a3977f", RUB: "#8e2a1e", PAGE: "#efe7d4", TINT: "#e6dbc2", RULE: "#1d1714", THIN: "#6d6152" };
 const DARK = { INK: "#e6dac2", DIM: "#a3957c", OFF: "#8a7d68", RUB: "#d8755f", PAGE: "#1b1714", TINT: "#2b241e", RULE: "#7d6f55", THIN: "#51483b" };
+const mix = (P, hex, a) => `rgba(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(",")},${a})`;
+// see-through paper: the paler inks are made stronger, and the letters get a soft edge in the colour of the paper
+function sheer(P, body) {
+    const dark = P === DARK, dim = dark ? "#cfc2a8" : "#40362e";
+    return Object.assign({}, P, { DIM: dim, OFF: P.DIM, PAGE: mix(P, P.PAGE, body), TINT: mix(P, P.TINT, body), RULE: body ? P.RULE : "transparent", THIN: body ? P.THIN : "transparent", EDGE: P.PAGE, HALO: ` text-shadow: 0px 0px 4px ${mix(P, P.PAGE, .95)};`, dark });
+}
 const TEXT = "font-family: 'Scriptorium Garamond', serif;";
 const HEAD = "font-family: 'Scriptorium Textura', serif; font-weight: normal;";
 
-// Gives the desklet its inks in P and calls build(); again whenever the desktop, or the desklet's own setting, turns light or dark.
-function inks(desklet, settings, build) {
+// Keeps a desklet's look: its inks (P), its size (W, H), how much everything is scaled (k) and which of its layouts it takes (way).
+// Calls build() whenever one of them changes; build() makes desklet.sheet. ways() lists the layouts as [width, height] at the normal size.
+function frame(desklet, settings, ways, build) {
     const desk = new Gio.Settings({ schema_id: "org.cinnamon.desktop.interface" });
     // where the system has it, the "prefer dark" switch counts too: not every dark theme has "dark" in its name
     const portal = Gio.SettingsSchemaSource.get_default().lookup("org.x.apps.portal", true) ? new Gio.Settings({ schema_id: "org.x.apps.portal" }) : null;
     const night = () => /dark/i.test(desk.get_string("gtk-theme")) || !!(portal && portal.get_string("color-scheme") === "prefer-dark");
-    const set = () => {
-        const p = desklet.tone === "dark" || (desklet.tone !== "light" && night()) ? DARK : LIGHT;
-        if (p === desklet.P) return;
-        const old = desklet.sheet; desklet.P = p; build(); if (old) old.destroy();
+    const holder = new St.Widget({ layout_manager: new Clutter.BinLayout(), reactive: true, track_hover: true }); desklet.setContent(holder);
+    const size = () => { const w = ways(); return desklet.size && desklet.size[0] ? desklet.size : w[0]; };
+    const fit = (w, h) => { const f = ways().map(q => Math.min(w / q[0], h / q[1])), k = Math.max(...f); return [k, f.indexOf(k)]; };
+    let was = "";
+    const set = (force) => {
+        const base = desklet.tone === "dark" || (desklet.tone !== "light" && night()) ? DARK : LIGHT, [w, h] = size(), now = [base === DARK, desklet.clear, desklet.paper, w, h].join();
+        if (force !== true && now === was) return;
+        was = now; desklet.solid = base; desklet.P = desklet.clear ? sheer(base, desklet.paper / 100) : base; desklet.W = w; desklet.H = h; [desklet.k, desklet.way] = fit(w, h);
+        if (item) item.setToggleState(!!desklet.clear);
+        const old = desklet.sheet; build(); holder.insert_child_below(desklet.sheet, grip); if (old) old.destroy(); grip.queue_repaint();
     };
-    settings.bind("theme", "tone", set); const id = desk.connect("changed::gtk-theme", set); const pid = portal && portal.connect("changed::color-scheme", set); set();
-    return () => { desk.disconnect(id); if (portal) portal.disconnect(pid); };
+    // the corner to pull; it shows when the pointer is over the desklet
+    const S = global.ui_scale, grip = new St.DrawingArea({ width: 20 * S, height: 20 * S, reactive: true, track_hover: true, opacity: 0, x_align: Clutter.ActorAlign.END, y_align: Clutter.ActorAlign.END, x_expand: true, y_expand: true, accessible_name: "Resize" });
+    grip.connect("repaint", () => { const g = grip.get_context(); rgb(g, desklet.solid.RUB); g.setLineWidth(1.5 * S); for (const d of [4, 8, 12]) { g.moveTo((16 - d) * S, 16 * S); g.lineTo(16 * S, (16 - d) * S); g.stroke(); } g.$dispose(); });
+    holder.add_child(grip);
+    let pull = null;
+    const show = () => { grip.opacity = pull || holder.hover || grip.hover ? 255 : 0; }; holder.connect("notify::hover", show); grip.connect("notify::hover", show);
+    grip.connect("enter-event", () => { global.set_cursor(Cinnamon.Cursor.RESIZE_BOTTOM_RIGHT); return Clutter.EVENT_PROPAGATE; });
+    grip.connect("leave-event", () => { if (!pull) global.unset_cursor(); return Clutter.EVENT_PROPAGATE; });
+    const drop = () => { if (!pull) return; pull.dev.ungrab(); pull.box.destroy(); pull = null; global.unset_cursor(); show(); };
+    grip.connect("button-press-event", (a, e) => {
+        if (e.get_button() !== 1) return Clutter.EVENT_PROPAGATE;
+        const [x, y] = e.get_coords(), [ox, oy] = holder.get_transformed_position(), box = new St.Widget({ style: `border: 2px solid ${desklet.solid.RUB};` });
+        Main.uiGroup.add_actor(box); box.set_position(Math.round(ox), Math.round(oy)); box.set_size(desklet.W * S, desklet.H * S);
+        pull = { x, y, w: desklet.W, h: desklet.H, box, dev: e.get_device() }; pull.dev.grab(grip);
+        return Clutter.EVENT_STOP;
+    });
+    grip.connect("motion-event", (a, e) => {
+        if (!pull) return Clutter.EVENT_PROPAGATE;
+        const [x, y] = e.get_coords(); let w = Math.max(60, pull.w + (x - pull.x) / S), h = Math.max(40, pull.h + (y - pull.y) / S); const [k] = fit(w, h);
+        if (k < .5) { w *= .5 / k; h *= .5 / k; }          // smaller than half size it can't be read
+        pull.to = [Math.round(w), Math.round(h)]; pull.box.set_size(pull.to[0] * S, pull.to[1] * S);
+        return Clutter.EVENT_STOP;
+    });
+    grip.connect("button-release-event", () => {
+        if (!pull) return Clutter.EVENT_PROPAGATE;
+        const to = pull.to; drop(); if (to) { settings.setValue("size", to); desklet.size = to; GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { if (!desklet.gone) set(); return GLib.SOURCE_REMOVE; }); }
+        return Clutter.EVENT_STOP;
+    });
+    // the same switches in the menu of the right button
+    const item = new PopupMenu.PopupSwitchMenuItem("Transparent", false); item.connect("toggled", (i, on) => { settings.setValue("clear", on); desklet.clear = on; set(); }); desklet._menu.addMenuItem(item);
+    const back = new PopupMenu.PopupMenuItem("Normal size"); back.connect("activate", () => { settings.setValue("size", []); desklet.size = []; set(); }); desklet._menu.addMenuItem(back);
+    for (const [key, name] of [["theme", "tone"], ["clear", "clear"], ["paper", "paper"], ["size", "size"]]) settings.bind(key, name, set);
+    const id = desk.connect("changed::gtk-theme", set), pid = portal && portal.connect("changed::color-scheme", set); set(true);
+    return { redo: () => set(true), stop: () => { drop(); desk.disconnect(id); if (portal) portal.disconnect(pid); } };
 }
-function sheet(P, width, spacing) {
-    const outer = new St.Bin({ reactive: true, x_fill: true, y_fill: true, style: `background-color: ${P.PAGE}; border: 1px solid ${P.RULE}; padding: 2px; width: ${width}px;` });
-    const inner = new St.BoxLayout({ vertical: true, style: `border: 1px solid ${P.THIN}; padding: 12px 16px; spacing: ${spacing || 0}px;` });
-    outer.set_child(inner);
+// The paper with its double rule. px() turns a size into one at the scale of the desklet.
+function sheet(P, w, h, pad) {
+    const outer = new St.Bin({ reactive: true, x_fill: true, y_fill: true, style: `background-color: ${P.PAGE}; border: 1px solid ${P.RULE}; padding: 2px;` });
+    const inner = new St.BoxLayout({ vertical: true, style: `border: 1px solid ${P.THIN}; padding: ${pad};` });
+    outer.set_size(w * global.ui_scale, h * global.ui_scale); outer.set_child(inner);
     return [outer, inner];
 }
+const px = (d, n) => `${Math.round(n * d.k * 10) / 10}px`;
+const dot = (d, n) => Math.max(1, Math.round(n * d.k * global.ui_scale));
 const rgb = (c, h) => c.setSourceRGB(...[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255));
-const shade = (P, day) => P === DARK ? day.hexDark : day.hex;
+const isDark = P => P === DARK || P.dark;
+const shade = (P, day) => isDark(P) ? day.hexDark : day.hex;
 // A bookmark ribbon in the colour of the day. Black on the dark sheet is drawn with a thin edge, so it can be seen.
 function ribbon(P, day, width, height) {
     const a = new St.DrawingArea({ width, height, reactive: false, accessible_name: day.color });
@@ -35,7 +86,7 @@ function ribbon(P, day, width, height) {
         const c = a.get_context(), [w, h] = a.get_surface_size();
         c.moveTo(.5, 0); c.lineTo(.5, h - .5); c.lineTo(w / 2, h - w * .8); c.lineTo(w - .5, h - .5); c.lineTo(w - .5, 0);
         rgb(c, shade(P, day)); c.fillPreserve();
-        if (P === DARK && day.color === "black") { rgb(c, P.RULE); c.setLineWidth(1); c.stroke(); } else c.newPath();
+        if (isDark(P) && day.color === "black") { rgb(c, P.RULE); c.setLineWidth(1); c.stroke(); } else c.newPath();
         c.$dispose();
     });
     return a;

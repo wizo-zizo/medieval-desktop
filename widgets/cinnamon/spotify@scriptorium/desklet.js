@@ -11,7 +11,7 @@ class Spotify extends Desklet.Desklet {
         this.metadata["prevent-decorations"] = true; this._updateDecoration();
         this.names = new Set(); this.bus = Gio.DBus.session; this.timer = 0; this.cancel = new Gio.Cancellable();
         this.settings = new Settings.DeskletSettings(this, meta.uuid, id);
-        this.unwatch = C.inks(this, this.settings, () => this.build());
+        this.look = C.frame(this, this.settings, () => [[396, 140], [196, 312]], () => this.build());      // the cover beside the title, or above it
         this.subs = [
             this.bus.signal_subscribe("org.freedesktop.DBus", "org.freedesktop.DBus", "NameOwnerChanged", "/org/freedesktop/DBus", "org.mpris.MediaPlayer2", Gio.DBusSignalFlags.MATCH_ARG0_NAMESPACE, (c, s, p, i, n, v) => { const [name, , now] = v.deep_unpack(); now ? this.names.add(name) : this.names.delete(name); this.pick(); }),
             this.bus.signal_subscribe(null, "org.freedesktop.DBus.Properties", "PropertiesChanged", PATH, PLAYER, 0, () => this.pull()),
@@ -19,21 +19,24 @@ class Spotify extends Desklet.Desklet {
         this.bus.call("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "ListNames", null, null, 0, -1, this.cancel, (b, r) => { try { b.call_finish(r).deep_unpack()[0].filter(n => n.startsWith(PRE)).forEach(n => this.names.add(n)); this.pick(); } catch (e) { } });
     }
     build() {
-        [this.sheet, this.box] = C.sheet(this.P, 390); this.box.vertical = false; this.box.style += " padding: 8px; spacing: 14px;";
-        this.art = new St.Bin({ width: 116, height: 116, style: `background-color: ${this.P.TINT}; border: 1px solid ${this.P.RULE};` }); this.box.add(this.art);
-        const col = new St.BoxLayout({ vertical: true }); this.box.add(col, { expand: true, x_fill: true, y_fill: true });
-        this.title = C.label("Silentium", `${C.HEAD} font-size: 20px; color: ${this.P.INK};`); this.artist = C.label("", `${C.TEXT} font-size: 16px; color: ${this.P.INK};`); this.album = C.label("", `${C.TEXT} font-size: 14px; font-style: italic; color: ${this.P.DIM};`);
+        const P = this.P, z = v => C.px(this, v), H = P.HALO || "", tall = this.way === 1, k = this.k, col = new St.BoxLayout({ vertical: true }); let box;
+        [this.sheet, box] = C.sheet(P, this.W, this.H, z(8)); box.vertical = tall; box.style += ` spacing: ${z(tall ? 8 : 14)};`;
+        this.side = Math.floor((tall ? Math.min(this.W - 6 - 16 * k, this.H - 6 - 124 * k) : Math.min(this.H - 6 - 16 * k, this.W - 6 - 230 * k)) * global.ui_scale);
+        this.art = new St.Bin({ width: this.side, height: this.side, style: `background-color: ${P.TINT}; border: 1px solid ${P.RULE};` });
+        box.add(this.art, { expand: tall, x_fill: false, y_fill: false, x_align: St.Align.MIDDLE, y_align: St.Align.MIDDLE }); box.add(col, { expand: !tall, x_fill: true, y_fill: true });
+        const at = tall ? " text-align: center;" : "";
+        this.title = C.label("Silentium", `${C.HEAD} font-size: ${z(20)}; color: ${P.INK};${at}${H}`); this.artist = C.label("", `${C.TEXT} font-size: ${z(16)}; color: ${P.INK};${at}${H}`); this.album = C.label("", `${C.TEXT} font-size: ${z(14)}; font-style: italic; color: ${P.DIM};${at}${H}`);
         for (const l of [this.title, this.artist, this.album]) col.add(l, { x_fill: true });
-        const row = new St.BoxLayout({ style: "spacing: 12px;" }); col.add(row, { expand: true, x_fill: true, y_fill: false, y_align: St.Align.END });
+        const row = new St.BoxLayout({ style: `spacing: ${z(12)};${tall ? ` padding-top: ${z(10)};` : ""}` }); col.add(row, { expand: true, x_fill: true, y_fill: false, y_align: St.Align.END });
+        const q = k * global.ui_scale;
         this.shape = { prev: "prev", play: "play", next: "next" };
         for (const [k, name, m] of [["prev", "Previous", "Previous"], ["play", "Play or pause", "PlayPause"], ["next", "Next", "Next"]]) {
-            const d = new St.DrawingArea({ width: 18, height: 16 }), b = C.button(d, name, () => this.call(m));
-            d.connect("repaint", a => { const c = a.get_context(); rgb(c, b.hover ? this.P.RUB : this.P.INK); for (const p of MARKS[this.shape[k]]) { p.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.closePath(); c.fill(); } c.$dispose(); });
+            const d = new St.DrawingArea({ width: C.dot(this, 18), height: C.dot(this, 16) }), b = C.button(d, name, () => this.call(m));
+            d.connect("repaint", a => { const c = a.get_context(); c.scale(q, q); rgb(c, b.hover ? this.P.RUB : this.P.INK); for (const p of MARKS[this.shape[k]]) { p.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.closePath(); c.fill(); } c.$dispose(); });
             b.connect("notify::hover", () => d.queue_repaint()); this[k] = d; row.add(b, { y_fill: false });
         }
-        this.bar = new St.DrawingArea({ height: 16 }); row.add(this.bar, { expand: true, x_fill: true });
-        this.bar.connect("repaint", a => { const c = a.get_context(), [w] = a.get_surface_size(); rgb(c, this.P.DIM); c.rectangle(0, 7.5, w, 1); c.fill(); if (this.length > 0) { const x = 5 + Math.min(1, this.where() / this.length) * (w - 10); rgb(c, this.P.RUB); c.moveTo(x, 3); c.lineTo(x + 5, 8); c.lineTo(x, 13); c.lineTo(x - 5, 8); c.closePath(); c.fill(); } c.$dispose(); });
-        this.setContent(this.sheet);
+        this.bar = new St.DrawingArea({ height: C.dot(this, 16) }); row.add(this.bar, { expand: true, x_fill: true });
+        this.bar.connect("repaint", a => { const c = a.get_context(), w = a.get_surface_size()[0] / q; c.scale(q, q); rgb(c, this.P.DIM); c.rectangle(0, 7.5, w, 1); c.fill(); if (this.length > 0) { const x = 5 + Math.min(1, this.where() / this.length) * (w - 10); rgb(c, this.P.RUB); c.moveTo(x, 3); c.lineTo(x + 5, 8); c.lineTo(x, 13); c.lineTo(x - 5, 8); c.closePath(); c.fill(); } c.$dispose(); });
         this.url = undefined; this.pull();
     }
     pick() { const n = [...this.names]; this.name = n.find(x => /spotify/i.test(x)) || n[0] || null; this.pull(); }      // Spotify first, else any player
@@ -52,8 +55,8 @@ class Spotify extends Desklet.Desklet {
     }
     cover(url) {
         if (url === this.url) return; this.url = url;
-        this.art.set_child(url ? St.TextureCache.get_default().load_uri_async(url, 108, 108) : C.label("♪", `${C.TEXT} font-size: 44px; color: ${this.P.DIM};`));
+        this.art.set_child(url ? St.TextureCache.get_default().load_uri_async(url, this.side - 8, this.side - 8) : C.label("♪", `${C.TEXT} font-size: ${C.px(this, 44)}; color: ${this.P.DIM};${this.P.HALO || ""}`));
     }
-    on_desklet_removed() { this.cancel.cancel(); this.unwatch(); this.settings.finalize(); this.subs.forEach(s => this.bus.signal_unsubscribe(s)); if (this.timer) GLib.source_remove(this.timer); }
+    on_desklet_removed() { this.cancel.cancel(); this.gone = true; this.look.stop(); this.settings.finalize(); this.subs.forEach(s => this.bus.signal_unsubscribe(s)); if (this.timer) GLib.source_remove(this.timer); }
 }
 function main(meta, id) { return new Spotify(meta, id); }

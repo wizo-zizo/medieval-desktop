@@ -5,7 +5,7 @@ import org.kde.plasma.core as PlasmaCore
 
 PlasmoidItem {
     id: root
-    readonly property var inks: Inks { mode: Plasmoid.configuration.theme }
+    readonly property var inks: Inks { mode: Plasmoid.configuration.theme; clear: Plasmoid.configuration.clear }
     readonly property color ink: inks.ink
     readonly property color dim: inks.dim
     readonly property color rub: inks.rub
@@ -15,6 +15,10 @@ PlasmoidItem {
     readonly property var langs: Plasmoid.configuration.languages ? Plasmoid.configuration.languages.split(",") : (now ? now.languages : ["la"])
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     preferredRepresentation: fullRepresentation
+    Plasmoid.contextualActions: [PlasmaCore.Action {
+        text: "Transparent"; icon.name: "edit-opacity"; checkable: true; checked: Plasmoid.configuration.clear
+        onTriggered: Plasmoid.configuration.clear = !Plasmoid.configuration.clear
+    }]
     toolTipMainText: now ? now.hours[now.index][langs[0]] : ""
     toolTipSubText: now ? now.title : ""
 
@@ -52,5 +56,5 @@ PlasmoidItem {
         horae.ask("text " + key + " qt -l " + langs.join(","), (r, e) => { if (reader.item) reader.item.show_(r, e); });
     }
 
-    fullRepresentation: Hours { host: root; onChosen: key => root.read(key) }
+    fullRepresentation: Hours { host: root; clear: Plasmoid.configuration.clear; paper: Plasmoid.configuration.paper; onChosen: key => root.read(key) }
 }

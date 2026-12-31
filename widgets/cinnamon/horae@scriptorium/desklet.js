@@ -1,15 +1,15 @@
 const Desklet = imports.ui.desklet, Settings = imports.ui.settings, Main = imports.ui.main;
 const { St, Gio, GLib, Clutter } = imports.gi;
 const C = require("./common");
+const WAYS = [[276, 344], [620, 178]];      // one column, or three when it lies flat
 const LANGS = [["la", "Latine"], ["en", "English"], ["pt", "Português"]];
 
 // The list of hours. One lies on the desktop; the shortcut opens another above the windows.
 class Sheet {
-    constructor(owner) {
-        this.owner = owner; this.P = owner.P; this.stops = [];
-        const [paper, box] = C.sheet(this.P, 270); this.box = box;
+    constructor(owner, over) {      // over: above the windows, at the normal size and on solid paper
+        this.owner = owner; this.P = over ? owner.solid : owner.P; this.k = over ? 1 : owner.k; this.flat = !over && owner.way === 1; this.stops = [];
+        const [paper, box] = C.sheet(this.P, over ? WAYS[0][0] : owner.W, over ? WAYS[0][1] : owner.H, `${C.px(this, 11)} ${C.px(this, 10)}`); this.box = box;      // the rows keep some room of their own for the keyboard's frame
         this.actor = new St.Widget({ layout_manager: new Clutter.BinLayout(), reactive: true }); this.actor.add_child(paper);
-        this.box.style = `border: 1px solid ${this.P.THIN}; padding: 12px 10px;`;      // the rows keep 6px of their own for the keyboard's frame
         this.actor.connect("key-press-event", (a, e) => this.key(e));
         this.draw();
     }
@@ -34,33 +34,36 @@ class Sheet {
         return b;
     }
     draw() {
-        const o = this.owner, P = this.P, b = this.box, L = o.langs, n = o.now, at = this.at(); b.destroy_all_children(); this.stops = [];
-        b.add(C.label(n ? n.title : (o.error || ""), `${C.TEXT} font-size: 15px; color: ${P.INK}; text-align: center;`, true), { x_fill: true });
+        const o = this.owner, P = this.P, b = this.box, L = o.langs, n = o.now, at = this.at(), z = v => C.px(this, v), H = P.HALO || ""; b.destroy_all_children(); this.stops = [];
+        b.add(C.label(n ? n.title : (o.error || ""), `${C.TEXT} font-size: ${z(15)}; color: ${P.INK}; text-align: center;${H}`, true), { x_fill: true });
         if (n) {
-            b.add(C.label([n.rank, n.date[L[0]]].filter(x => x).join(" · "), `${C.TEXT} font-size: 12px; color: ${P.DIM}; text-align: center; padding-bottom: 8px;`), { x_align: St.Align.MIDDLE, x_fill: false });
+            b.add(C.label([n.rank, n.date[L[0]]].filter(x => x).join(" · "), `${C.TEXT} font-size: ${z(12)}; color: ${P.DIM}; text-align: center; padding-bottom: ${z(6)};${H}`), { x_align: St.Align.MIDDLE, x_fill: false });
+            const table = new St.BoxLayout({ vertical: !this.flat, style: `spacing: ${this.flat ? z(14) : "0px"};` }); b.add(table, { expand: true, x_fill: true, y_fill: true });
+            let col = table;
             n.hours.forEach((h, i) => {
+                if (this.flat && i % 3 === 0) { col = new St.BoxLayout({ vertical: true }); table.add(col, { expand: true, x_fill: true, y_fill: true }); }
                 const here = i === n.index, row = new St.BoxLayout(), name = C.label((here ? "❧ " : "") + h[L[0]], null);
                 row.add(name, { expand: true, x_fill: true, y_fill: false });
-                row.add(C.label(h.start, `${C.TEXT} font-size: 14px; color: ${here ? P.RUB : P.DIM};`), { y_fill: false });
-                if (i === 8) b.add(new St.Bin({ style: `border-top: 1px solid ${P.DIM}; margin: 5px 6px 0 6px;` }), { x_fill: true });
-                b.add(this.button(row, h[L[0]], () => o.read(h.key), (btn, f) => {
-                    btn.style = `padding: 3px 5px; border: 1px solid ${f ? P.RUB : "transparent"};`;
-                    name.style = `${C.HEAD} font-size: 18px; color: ${here || f || btn.hover ? P.RUB : P.INK};`;
-                }), { x_fill: true });
+                row.add(C.label(h.start, `${C.TEXT} font-size: ${z(14)}; color: ${here ? P.RUB : P.DIM};${H}`), { y_fill: false });
+                if (i === 8 && !this.flat) col.add(new St.Bin({ style: `border-top: 1px solid ${P.DIM}; margin: ${z(3)} ${z(6)} 0 ${z(6)};` }), { x_fill: true });
+                col.add(this.button(row, h[L[0]], () => o.read(h.key), (btn, f) => {
+                    btn.style = `padding: ${z(2)} ${z(5)}; border: 1px solid ${f ? P.RUB : "transparent"};`;
+                    name.style = `${C.HEAD} font-size: ${z(18)}; color: ${here || f || btn.hover ? P.RUB : P.INK};${H}`;
+                }), { expand: true, x_fill: true, y_fill: false });
             });
         }
-        const row = new St.BoxLayout({ style: "spacing: 4px; padding-top: 6px;" });
+        const row = new St.BoxLayout({ style: `spacing: ${z(4)}; padding-top: ${z(4)};` });
         for (const [k, t] of LANGS) {
             const on = L.includes(k), l = C.label(t, null);
             row.add(this.button(l, t, () => o.toggle(k), (btn, f) => {
-                btn.style = `padding: 0 4px; border: 1px solid ${f ? P.RUB : "transparent"};`;
-                l.style = `${C.TEXT} font-size: 13px; color: ${f ? P.RUB : on ? P.INK : P.OFF};${on ? " text-decoration: underline;" : ""}`;
+                btn.style = `padding: 0 ${z(4)}; border: 1px solid ${f ? P.RUB : "transparent"};`;
+                l.style = `${C.TEXT} font-size: ${z(13)}; color: ${f ? P.RUB : on ? P.INK : P.OFF};${on ? " text-decoration: underline;" : ""}${H}`;
             }));
         }
         b.add(row, { x_align: St.Align.MIDDLE, x_fill: false });
         if (this.ribbon) this.ribbon.destroy(); this.ribbon = null;
         if (n) {
-            this.ribbon = C.ribbon(P, n, 7, 150); this.ribbon.set({ x_align: Clutter.ActorAlign.END, y_align: Clutter.ActorAlign.START, x_expand: true, y_expand: true, translation_x: -8 });
+            this.ribbon = C.ribbon(P, n, C.dot(this, 7), C.dot(this, this.flat ? 80 : 150)); this.ribbon.set({ x_align: Clutter.ActorAlign.END, y_align: Clutter.ActorAlign.START, x_expand: true, y_expand: true, translation_x: -C.dot(this, 7) });
             this.actor.add_child(this.ribbon);
         }
         if (at >= 0) this.go(at);
@@ -75,7 +78,7 @@ class Horae extends Desklet.Desklet {
         this.settings.bind("languages", "stored", () => this.draw());
         this.stamp = ""; this.hotkey = "scriptorium-horae-" + id;
         this.settings.bind("shortcut", "shortcut", () => this.bindKey()); this.bindKey();
-        this.unwatch = C.inks(this, this.settings, () => { this.dismiss(); this.view = new Sheet(this); this.sheet = this.view.actor; this.setContent(this.sheet); });
+        this.look = C.frame(this, this.settings, () => WAYS, () => { this.dismiss(); this.view = new Sheet(this); this.sheet = this.view.actor; });
         // one string comparison a minute; the command runs only when an hour or the day turns
         this.stop = C.everyMinute(() => {
             const n = new Date(), t = `${String(n.getHours()).padStart(2, "0")}:${String(n.getMinutes()).padStart(2, "0")}`;
@@ -95,7 +98,7 @@ class Horae extends Desklet.Desklet {
     bindKey() { Main.keybindingManager.removeHotKey(this.hotkey); Main.keybindingManager.addHotKey(this.hotkey, this.shortcut, () => this.over ? this.dismiss() : this.summon()); }
     // the shortcut opens the same sheet above every window, with the keyboard on the present hour
     summon() {
-        const v = new Sheet(this), a = v.actor, m = Main.layoutManager.currentMonitor || Main.layoutManager.primaryMonitor;
+        const v = new Sheet(this, true), a = v.actor, m = Main.layoutManager.currentMonitor || Main.layoutManager.primaryMonitor;
         Main.uiGroup.add_actor(a);
         if (!Main.pushModal(a)) { a.destroy(); return; }
         this.over = v; const [, , w, h] = a.get_preferred_size();
@@ -116,6 +119,6 @@ class Horae extends Desklet.Desklet {
         const reader = GLib.build_filenamev([GLib.get_home_dir(), ".local", "bin", "horae-reader"]);
         try { Gio.Subprocess.new([reader, key, this.langs.join(","), this.tone], Gio.SubprocessFlags.NONE); } catch (e) { global.logError(e); }
     }
-    on_desklet_removed() { this.gone = true; this.dismiss(); Main.keybindingManager.removeHotKey(this.hotkey); this.stop(); this.unwatch(); this.settings.finalize(); }
+    on_desklet_removed() { this.gone = true; this.dismiss(); Main.keybindingManager.removeHotKey(this.hotkey); this.stop(); this.look.stop(); this.settings.finalize(); }
 }
 function main(meta, id) { return new Horae(meta, id); }

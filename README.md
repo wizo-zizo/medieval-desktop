@@ -73,6 +73,15 @@ It turns the borders, panel, colours, widgets, reading window and kitty at once,
 
 A widget can keep its own colours: right-click it, choose Configure, and pick Light or Dark.
 
+### Size and transparency
+
+Every widget can be made larger, smaller, tall or wide. The lettering grows and shrinks with it, and the layout follows the shape: the hours turn into three columns, the calendar moves beside the clock, and the cover sits above the title.
+
+- **KDE:** hold the left button on the widget for a second and drag one of its handles.
+- **Cinnamon:** point at the widget and drag its bottom right corner. "Normal size" in its right-click menu undoes it.
+
+**Transparent**, in the right-click menu, lets the wallpaper show through the paper. How much paper is left is set under Configure, down to none. If the lettering is hard to read over your wallpaper, pick Light or Dark there too.
+
 ### The colour of the day
 
 ![Lent, Laetare Sunday, Saints Peter and Paul, Good Friday](docs/colours.jpg)

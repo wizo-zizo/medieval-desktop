@@ -8,5 +8,23 @@
       "Light": "light",
       "Dark": "dark"
     }
+  },
+  "clear": {
+    "type": "checkbox",
+    "default": false,
+    "description": "Transparent"
+  },
+  "paper": {
+    "type": "scale",
+    "default": 65,
+    "min": 0,
+    "max": 95,
+    "step": 5,
+    "description": "Paper left when transparent (%)",
+    "dependency": "clear"
+  },
+  "size": {
+    "type": "generic",
+    "default": []
   }
 }
