@@ -1,24 +1,24 @@
 /* Scriptorium Marian Dark: put it in the vault's .obsidian/snippets folder and switch it on under Appearance */
 .theme-dark {
-  --background-primary: #0f1a33;
-  --background-primary-alt: #1a294a;
-  --background-secondary: #1a294a;
-  --background-secondary-alt: #0f1a33;
-  --background-modifier-border: #3a4a70;
-  --background-modifier-hover: #2f457666;
-  --background-modifier-form-field: #0a1326;
+  --background-primary: #11234f;
+  --background-primary-alt: #1b3369;
+  --background-secondary: #1b3369;
+  --background-secondary-alt: #11234f;
+  --background-modifier-border: #3f5fa6;
+  --background-modifier-hover: #2d57ab66;
+  --background-modifier-form-field: #0c1a3e;
   --text-normal: #ebe6d6;
-  --text-muted: #9fabc4;
-  --text-faint: #9fabc4;
+  --text-muted: #a8b8dd;
+  --text-faint: #a8b8dd;
   --text-accent: #d9b65e;
   --text-accent-hover: #d9b65e;
-  --text-selection: #2f4576;
-  --text-on-accent: #0f1a33;
+  --text-selection: #2d57ab;
+  --text-on-accent: #11234f;
   --interactive-accent: #d9b65e;
   --interactive-accent-hover: #d9b65e;
-  --titlebar-background: #1a294a;
-  --titlebar-background-focused: #1a294a;
-  --code-background: #1a294a;
+  --titlebar-background: #1b3369;
+  --titlebar-background-focused: #1b3369;
+  --code-background: #1b3369;
   --h1-color: #d9b65e;
   --h2-color: #d9b65e;
   --link-color: #d9b65e;

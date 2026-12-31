@@ -15,6 +15,7 @@ class Tempestas extends Desklet.Desklet {
         this.watch = Gio.File.new_for_path(CONF).monitor_file(Gio.FileMonitorFlags.NONE, null);
         this.watch.connect("changed", (m, f, o, e) => { if ([Gio.FileMonitorEvent.CHANGES_DONE_HINT, Gio.FileMonitorEvent.CREATED, Gio.FileMonitorEvent.DELETED, Gio.FileMonitorEvent.RENAMED].includes(e)) this.later(1, () => this.load()); });
         this.clock = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 1800, () => { this.load(); return GLib.SOURCE_CONTINUE; });
+        this.unwatch = C.watch(C.HORAE, () => this.load());
         this.load();
     }
     later(s, act) { if (this.wait) GLib.source_remove(this.wait); this.wait = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, s, () => { this.wait = 0; act(); return GLib.SOURCE_REMOVE; }); }
@@ -40,7 +41,7 @@ class Tempestas extends Desklet.Desklet {
         if (flat) for (const b of [left, right]) b.set_width(Math.floor((this.W - 40 * this.k) / 2) * global.ui_scale);
         const head = new St.BoxLayout({ style: `spacing: ${z(12)};` }); left.add(head, { x_fill: true });
         // the woodcut of the day's sky
-        const D = this.solid, ground = D.dark ? D.PAGE : D.blue ? D.RULE : D.INK, cut = new St.Bin({ style: `background-color: ${ground}; border: 1px solid ${D.dark ? D.RULE : D.PAGE}; padding: ${z(8)};`, child: this.icon(s.kind, 70, D.dark ? D.RUB : D.PAGE) });
+        const D = this.solid, ground = D.dark ? D.PAGE : D.hue === "vellum" ? D.INK : D.RULE, cut = new St.Bin({ style: `background-color: ${ground}; border: 1px solid ${D.dark ? D.RULE : D.PAGE}; padding: ${z(8)};`, child: this.icon(s.kind, 70, D.dark ? D.RUB : D.PAGE) });
         head.add(new St.Bin({ style: `border: 1px solid ${D.RULE}; background-color: ${ground}; padding: 2px;`, child: cut }), { y_fill: false });
         const words = new St.BoxLayout({ vertical: true }); head.add(words, { expand: true, x_fill: true, y_fill: false });
         words.add(C.label(s.place, `${C.HEAD} font-size: ${z(23)}; color: ${P.RUB};${H}`), { x_fill: true });
@@ -55,6 +56,6 @@ class Tempestas extends Desklet.Desklet {
         }
         band(); for (const t of [s.wind, `${s.rain}    ${s.sun}`]) right.add(say(t, 13, P.DIM, " text-align: center;"), { x_fill: true });
     }
-    on_desklet_removed() { this.gone = true; this.look.stop(); this.watch.cancel(); GLib.source_remove(this.clock); if (this.wait) GLib.source_remove(this.wait); this.settings.finalize(); }
+    on_desklet_removed() { this.gone = true; this.unwatch(); this.look.stop(); this.watch.cancel(); GLib.source_remove(this.clock); if (this.wait) GLib.source_remove(this.wait); this.settings.finalize(); }
 }
 function main(meta, id) { return new Tempestas(meta, id); }

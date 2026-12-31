@@ -32,6 +32,16 @@
     "label": "Scriptorium Marian Dark",
     "uiTheme": "vs-dark",
     "path": "./themes/scriptorium-marian-dark.json"
+   },
+   {
+    "label": "Scriptorium Lent",
+    "uiTheme": "vs",
+    "path": "./themes/scriptorium-lent.json"
+   },
+   {
+    "label": "Scriptorium Lent Dark",
+    "uiTheme": "vs-dark",
+    "path": "./themes/scriptorium-lent-dark.json"
    }
   ]
  }

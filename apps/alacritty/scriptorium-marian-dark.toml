@@ -1,15 +1,15 @@
 # Scriptorium Marian Dark
 [colors.primary]
-background = "#0f1a33"
+background = "#11234f"
 foreground = "#ebe6d6"
 [colors.cursor]
-text = "#0f1a33"
+text = "#11234f"
 cursor = "#d9b65e"
 [colors.selection]
 text = "#ebe6d6"
-background = "#2f4576"
+background = "#2d57ab"
 [colors.normal]
-black = "#1a294a"
+black = "#1b3369"
 red = "#d97a82"
 green = "#8fb8a0"
 yellow = "#d9b65e"

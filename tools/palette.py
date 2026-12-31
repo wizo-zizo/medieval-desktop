@@ -10,16 +10,21 @@ P = {
         ansi="#26201b #d2685a #8fa582 #c9a35c #8299bd #b5839a #86a8a6 #cfc3aa #94876f #e08574 #aebf9f #e0c084 #a3b7d6 #cda2b5 #a9c6c4 #f2ecdc", select="#4a3d31"),
     "marian": dict(page="#eef2f8", tint="#dbe4f1", field="#f9fbfe", ink="#14234a", dim="#56658a", accent="#1f4fa8", on="#f9fbfe", rule="#1d3a7a", thin="#7f90b5", strong="#2f4170",
         ansi="#14234a #a02c41 #2b6350 #84600f #1f4fa8 #6d3f8c #1c667c #56658a #3f4f78 #bb3b50 #357660 #96701a #2f64c6 #8351a3 #2a7c94 #26365f", select="#c3d3ec"),
-    "marian-dark": dict(page="#0f1a33", tint="#1a294a", field="#0a1326", ink="#ebe6d6", dim="#9fabc4", accent="#d9b65e", on="#0f1a33", rule="#93804f", thin="#3a4a70", strong="#c9d2e4",
-        ansi="#1a294a #d97a82 #8fb8a0 #d9b65e #7fa6e0 #b99ad0 #82bccb #c9cfdd #7383a6 #eb98a0 #abd0b9 #ecd08a #a4c2f0 #d0b6e2 #a4d3df #f5f1e4", select="#2f4576"),
+    "marian-dark": dict(page="#11234f", tint="#1b3369", field="#0c1a3e", ink="#ebe6d6", dim="#a8b8dd", accent="#d9b65e", on="#11234f", rule="#b0954f", thin="#3f5fa6", strong="#ccd8f0",
+        ansi="#1b3369 #d97a82 #8fb8a0 #d9b65e #7fa6e0 #b99ad0 #82bccb #c9cfdd #7383a6 #eb98a0 #abd0b9 #ecd08a #a4c2f0 #d0b6e2 #a4d3df #f5f1e4", select="#2d57ab"),
+    # Lent: violet on ashes, and by night violet and bone on a dark veil
+    "lent": dict(page="#e9e5e4", tint="#dbd5d7", field="#f4f1f0", ink="#221b27", dim="#675e6c", accent="#653076", on="#f4f1f0", rule="#3f2a4a", thin="#8d8093", strong="#463a4e",
+        ansi="#221b27 #8f2c3c #3f5b4a #75591c #3f4a7c #653076 #36616b #675e6c #554b5b #a83e4e #4c6d59 #866822 #4e5b93 #7c4290 #417480 #352a3c", select="#d3c6da"),
+    "lent-dark": dict(page="#17131a", tint="#261f2b", field="#110e14", ink="#dfd8d7", dim="#a095a4", accent="#b98acb", on="#17131a", rule="#76617f", thin="#463a4d", strong="#c9bfcb",
+        ansi="#241d28 #c96b77 #8ea38f #bda06a #8a93c0 #b98acb #88a5ab #c9c0c5 #8b7f90 #dc8691 #a9bca9 #d3b988 #a6aed4 #cda6db #a5c0c5 #efe9e8", select="#43324d"),
 }
 for v in P.values(): v["ansi"] = v["ansi"].split()
 rgb = lambda h: tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
 hx = lambda t: "#%02x%02x%02x" % tuple(max(0, min(255, round(x))) for x in t)
 lum = lambda h: sum(a * b for a, b in zip(rgb(h), (.299, .587, .114)))
-def translate(h, dark):
-    """a colour of the Vellum files as Marian would have it: the paper-to-ink scale and the red move over, other hues stay"""
-    a, b = P["vellum" + "-dark" * dark], P["marian" + "-dark" * dark]; h = h.lower()
+def translate(h, dark, hue="marian"):
+    """a colour of the Vellum files as another theme would have it: the paper-to-ink scale and the red move over, other hues stay"""
+    a, b = P["vellum" + "-dark" * dark], P[hue + "-dark" * dark]; h = h.lower()
     for k in ("page", "tint", "field", "ink", "dim", "accent", "rule", "thin", "strong", "select"):
         if a[k] == h: return b[k]
     if h in a["ansi"]: return b["ansi"][a["ansi"].index(h)]
@@ -28,18 +33,21 @@ def translate(h, dark):
     if 20 <= H <= 60 or S < .12:
         t = (lum(h) - lum(a["ink"])) / (lum(a["page"]) - lum(a["ink"])); return hx(i + (p - i) * t for i, p in zip(rgb(b["ink"]), rgb(b["page"])))
     return h
-def marian(text, dark, triplets=False):
-    if triplets: return re.sub(r"(?<=[=])(\d+),(\d+),(\d+)(?=\s)", lambda m: ",".join(map(str, rgb(translate(hx(map(int, m.groups())), dark)))), text)
-    return re.sub(r"#[0-9a-fA-F]{6}\b", lambda m: translate(m[0], dark), text).replace("rgba(29, 23, 20", "rgba(20, 35, 74")
+def recolour(text, dark, hue, triplets=False):
+    if triplets: return re.sub(r"(?<=[=])(\d+),(\d+),(\d+)(?=\s)", lambda m: ",".join(map(str, rgb(translate(hx(map(int, m.groups())), dark, hue)))), text)
+    return re.sub(r"#[0-9a-fA-F]{6}\b", lambda m: translate(m[0], dark, hue), text).replace("rgba(29, 23, 20", "rgba" + str(rgb(P[hue]["ink"]))[:-1])
 def rd(p): return open(os.path.join(ROOT, p), encoding="utf-8").read()
 def wr(p, s):
     p = os.path.join(ROOT, p); os.makedirs(os.path.dirname(p), exist_ok=True); open(p, "w", encoding="utf-8").write(s)
-TITLE = {"vellum": "Scriptorium", "vellum-dark": "Scriptorium Dark", "marian": "Scriptorium Marian", "marian-dark": "Scriptorium Marian Dark"}
+TITLE = {"vellum": "Scriptorium", "vellum-dark": "Scriptorium Dark", "marian": "Scriptorium Marian", "marian-dark": "Scriptorium Marian Dark", "lent": "Scriptorium Lent", "lent-dark": "Scriptorium Lent Dark"}
 
 def desktops():
-    for d in (False, True):
-        t = "-Dark" if d else ""; s0 = "-dark" if d else ""; wr(f"color/Scriptorium-Marian{t}.colors", marian(rd(f"color/Scriptorium{t}.colors"), d, True).replace("ColorScheme=Scriptorium" + t, "ColorScheme=Scriptorium-Marian" + t).replace("Name=Scriptorium" + t.replace("-", " "), "Name=Scriptorium Marian" + t.replace("-", " ")).replace("ForegroundNegative=" + ",".join(map(str, rgb(P["marian" + s0]["accent"]))), "ForegroundNegative=" + ",".join(map(str, rgb(P["marian" + s0]["ansi"][1])))))
-        s = "-dark" if d else ""; wr(f"borders/cinnamon-shell/scriptorium-marian{s}.css", marian(rd(f"borders/cinnamon-shell/scriptorium{s}.css"), d))
+    for hue in ("marian", "lent"):
+        N = hue.capitalize()
+        for d in (False, True):
+            t = "-Dark" if d else ""; s = "-dark" if d else ""; c = recolour(rd(f"color/Scriptorium{t}.colors"), d, hue, True); red = lambda v: "ForegroundNegative=" + ",".join(map(str, rgb(v)))
+            wr(f"color/Scriptorium-{N}{t}.colors", c.replace("ColorScheme=Scriptorium" + t, f"ColorScheme=Scriptorium-{N}{t}").replace("Name=Scriptorium" + t.replace("-", " "), f"Name=Scriptorium {N}" + t.replace("-", " ")).replace(red(P[hue + s]["accent"]), red(P[hue + s]["ansi"][1])))
+            wr(f"borders/cinnamon-shell/scriptorium-{hue}{s}.css", recolour(rd(f"borders/cinnamon-shell/scriptorium{s}.css"), d, hue))
 
 def cinnamon_apps():
     """GTK 3 parts that belong to Cinnamon: its older lock screen and the Nemo file manager"""
@@ -82,7 +90,9 @@ ICONS = {
     "vellum": dict(leather="#8e2a1e", spine="#6f1f16", gold="#e3c27a", charge="#f3ead6", gules="#8e2a1e", azure="#2f4a7c", vert="#35684a", purpure="#5f3a78", sable="#2a221d", **{"or": "#a8721c"}),
     "vellum-dark": dict(leather="#93382a", spine="#6b271d", gold="#e0bd74", charge="#efe4cc", gules="#9c3c2d", azure="#3d5a8f", vert="#457a59", purpure="#70498b", sable="#3a3028", **{"or": "#b07d2b"}, ink="#a08e6c", page="#e6dac2", thin="#a3957c"),
     "marian": dict(leather="#1f4fa8", spine="#173b7f", gold="#ecd08a", charge="#f9fbfe", gules="#a02c41", azure="#1f4fa8", vert="#2b6350", purpure="#5e3a86", sable="#14234a", **{"or": "#a67c1e"}),
-    "marian-dark": dict(leather="#2a54a6", spine="#1d3c7c", gold="#ecd08a", charge="#f5f1e4", gules="#a83a4c", azure="#2f64b8", vert="#36735e", purpure="#6d4796", sable="#22335c", **{"or": "#b48a34"}, ink="#a58b4e", page="#ebe6d6", thin="#9fabc4"),
+    "marian-dark": dict(leather="#2a54a6", spine="#1d3c7c", gold="#ecd08a", charge="#f5f1e4", gules="#a83a4c", azure="#2f64b8", vert="#36735e", purpure="#6d4796", sable="#22335c", **{"or": "#b48a34"}, ink="#a58b4e", page="#ebe6d6", thin="#a8b8dd"),
+    "lent": dict(leather="#5a2d69", spine="#40204c", gold="#cdbfa0", charge="#f1edec", gules="#7d2b3f", azure="#46507c", vert="#4b6452", purpure="#653076", sable="#2a2230", **{"or": "#8f7a4c"}),
+    "lent-dark": dict(leather="#5d3370", spine="#432452", gold="#cdbfa0", charge="#e9e3e2", gules="#823548", azure="#4c5786", vert="#4e6a57", purpure="#6b3a7f", sable="#332a39", ink="#8a7a92", page="#dfd8d7", thin="#a095a4", **{"or": "#8f7a4c"}),
 }
 def icons():
     for n, p in P.items():

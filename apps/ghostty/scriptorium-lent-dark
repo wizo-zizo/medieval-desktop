@@ -1,0 +1,22 @@
+# Scriptorium Lent Dark
+background = #17131a
+foreground = #dfd8d7
+cursor-color = #b98acb
+selection-background = #43324d
+selection-foreground = #dfd8d7
+palette = 0=#241d28
+palette = 1=#c96b77
+palette = 2=#8ea38f
+palette = 3=#bda06a
+palette = 4=#8a93c0
+palette = 5=#b98acb
+palette = 6=#88a5ab
+palette = 7=#c9c0c5
+palette = 8=#8b7f90
+palette = 9=#dc8691
+palette = 10=#a9bca9
+palette = 11=#d3b988
+palette = 12=#a6aed4
+palette = 13=#cda6db
+palette = 14=#a5c0c5
+palette = 15=#efe9e8

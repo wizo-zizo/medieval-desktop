@@ -2,25 +2,35 @@
 
 A Linux desktop after the first printed books: engraved foliage, black ink, one red, and paper. Window borders, a quill pointer, desktop widgets and terminal pieces, for **KDE Plasma 6** and **Cinnamon**.
 
-![Scriptorium on KDE Plasma](docs/kde.jpg)
+![Vellum on Cinnamon](docs/desktop.jpg)
 
-![The Marian theme, dark](docs/marian.jpg)
+![Marian by night](docs/marian.jpg)
 
-![Scriptorium on Cinnamon, light](docs/desktop.jpg)
+![Lent](docs/lent.jpg)
 
-![Scriptorium on Cinnamon, dark](docs/desktop-dark.jpg)
+![Marian by night on KDE Plasma](docs/kde.jpg)
+
+<details><summary>The other three, by day and by night</summary>
+
+![Vellum by night](docs/desktop-dark.jpg)
+
+![Marian by day](docs/marian-light.jpg)
+
+![Lent by night](docs/lent-dark.jpg)
+
+</details>
 
 ## What is in it
 
-- **Two themes, each light and dark**: Vellum in black and red, Marian in lapis and gold. One command switches everything together.
-- **Engraved borders everywhere**: windows, widgets, taskbar, notifications and menus, with the desktop's own text set in Garamond.
-- **A lock screen like an open prayer book**, a **login** where the book opens at the Creation, and a **boot menu** for GRUB and Limine set as a page of 1493.
-- **Movement that belongs here** (KDE): windows open and close as a codex, menus unroll like a scroll, notifications are let down like a letter, and changing desktops turns the leaf.
+- **Three themes, each light and dark**: Vellum in black and red, Marian in lapis and gold, Lent in violet and ashes, with wallpapers of its own. One command switches everything together.
+- **Engraved borders everywhere**: windows, widgets, taskbar, notifications and menus, with the desktop's own text set in Garamond. The foliage fills the title bar and the title hangs on it on a small sign.
+- **A lock screen**: an open prayer book on KDE, engraved plates on Cinnamon. On KDE also a **login** where the book opens at the Creation, and for both a **boot menu** for GRUB and Limine set as a page of 1493.
+- **Movement that belongs here**: windows open and close as a codex, menus unroll like a scroll, notifications are let down like a letter, and changing desktops turns the leaf.
 - **The Vulgate** with English (Douay-Rheims) or Portuguese (Figueiredo) beside it, offline, as a widget and as the `biblia` command. Now and then a verse is written in small letters on a free part of the desktop, and fades again.
-- **A window for all of it**: pick a theme, day or night, the borders, the widgets and your town. It is "Scriptorium" in the menu.
+- **A window for all of it**: pick a theme, a wallpaper, the borders, the widgets, the languages and your town, look at the lock screen and put on the boot menu. It is "Scriptorium" in the menu.
 - **Small remarks on what is happening**: the hour, the feast, the season, the rain, a battery running low, a crowded Downloads folder.
 - **The weather as the abbey's chronicler would set it down**, as a widget and the `tempestas` command.
-- **Icons**: folders are bound books, files are leaves, apps are heraldic tiles; in the tray the battery is a candle that burns down and Wi-Fi a bell.
+- **Icons**: folders are bound books, files are leaves, apps are heraldic tiles; in the tray the battery is a candle that burns down and Wi-Fi a thurible, whose smoke rises in one, two or three waves.
 - **The liturgical colour of the day** on a ribbon in the widgets and, if you like, on the borders, panel and wallpaper. It changes by itself.
 - **Window borders**, engraved or plain. The foliage is Frederic Goudy's, cut in 1918 after Renaissance models.
 - **Canonical hours**, with the full texts and the Mass of the day in Latin, English and Portuguese, offline. Also available [on its own](https://github.com/williamdasilvazoia8-blip/canonical-hours).
@@ -28,7 +38,7 @@ A Linux desktop after the first printed books: engraved foliage, black ink, one 
 - **A quill pointer.** The vane turns red over links.
 - **For the terminal:** light and dark palettes for Konsole and kitty, a ℣ prompt that answers ℟ when a command fails, a fastfetch layout, and `horae` with a rosary, the Angelus and a votive candle.
 - **Panel, menu and colours** to match, with a small cross for the menu button.
-- **[Twelve wallpapers of real art](docs/WALLPAPERS.md)**, up to 8K, from a gospel book of 870 to Burne-Jones, plus one for ultrawide screens.
+- **[Fourteen wallpapers of real art](docs/WALLPAPERS.md)**, up to 8K, from a gospel book of 870 to Burne-Jones, plus one for ultrawide screens.
 
 ![The wallpapers](docs/wallpapers.jpg)
 
@@ -38,8 +48,8 @@ In one step:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/wizo-zizo/medieval-desktop/main/get.sh | bash
-# the blue theme, dark, with the wallpapers:
-curl -fsSL https://raw.githubusercontent.com/wizo-zizo/medieval-desktop/main/get.sh | bash -s -- --marian --dark --wallpapers
+# the blue theme, dark:
+curl -fsSL https://raw.githubusercontent.com/wizo-zizo/medieval-desktop/main/get.sh | bash -s -- --marian --dark
 ```
 
 Or by hand:
@@ -52,7 +62,7 @@ cd medieval-desktop
 
 It writes only inside your home folder and remembers your current look, so `./install.sh --uninstall` puts it back.
 
-The wallpapers make up most of the download. To leave them out:
+The wallpapers make up most of the download. To leave them out altogether:
 
 ```sh
 git clone --depth 1 --filter=blob:none --no-checkout https://github.com/williamdasilvazoia8-blip/medieval-desktop
@@ -67,8 +77,9 @@ git checkout
 | `--apply` | switch on the engraved borders, pointer, colours and panel |
 | `--apply --plain` | the same with thin double-rule borders |
 | `--apply --dark` | the same in bone on black |
+| `--apply --marian`, `--apply --lent` | the same in the other themes |
 | `--apply --compact` | engraved borders at two-thirds size |
-| `--wallpapers` | copy the wallpapers to `~/.local/share/wallpapers/scriptorium` |
+| `--no-wallpapers` | don't put the wallpapers in `~/.local/share/wallpapers/scriptorium` |
 | `--bells` | Notre-Dame's great bell when you log in; `--bells FILE` for your own sound |
 | `--angelus` | a notification at 6, 12 and 18 o'clock |
 | `--seasons` | borders, panel, KDE accent and wallpaper follow the liturgical colour and season |
@@ -86,44 +97,59 @@ It fetches what is new, installs it over what you have and reloads the desktop. 
 
 ### The Scriptorium window
 
-![The window with the themes, borders and widgets](docs/window.jpg)
+![The window: themes, wallpapers, desk](docs/window.jpg)
 
-Open **Scriptorium** from the menu, or run `scriptorium window`. A click on a page changes the whole desktop to that theme. Below are the borders, the colours of the liturgical year, a switch for each widget and the town for the weather. A right-click on its icon in the menu or panel has light or dark, Vellum and Marian too.
+Open **Scriptorium** from the menu, or run `scriptorium window`. It has three pages:
 
-### Vellum and Marian
+- **Themes**: a click on a page changes the whole desktop, widgets included. Below are the borders, the colours of the liturgical year and the movements.
+- **Wallpapers**: the fourteen that come along, or any picture of yours.
+- **Desk**: a switch for each widget, the languages of the texts and of the window itself, the town for the weather, the lock screen and the boot menu.
+
+A right-click on its icon in the menu or panel has the themes too.
+
+### Vellum, Marian and Lent
 
 ```sh
-scriptorium marian      # lapis and gold on white, or gold on midnight blue
+scriptorium marian      # lapis and gold on white, or gold on lapis
+scriptorium lent        # violet on ashes, or violet and bone on a dark veil
 scriptorium vellum      # black and red on paper, or bone on black
 scriptorium marian dark # both at once
 scriptorium borders engraved | compact | plain
+scriptorium wallpaper   # list them; add a name or a file to hang one
+scriptorium languages la,pt
 ```
 
-Borders, colours, icons, taskbar, widgets, terminals and the lock screen change together. `./install.sh --apply --marian` starts with the blue one.
+Borders, title signs, switches, icons, taskbar, widgets, terminals and the lock screen change together. Lent hangs a Crucifixion from a Bohemian missal by day and Zurbarán's House at Nazareth by night; when you leave it, your former wallpaper comes back, unless you chose another meanwhile.
 
 ### Lock screen, login and boot menu
 
-![The lock screen](docs/lock.jpg)
+![The lock screen on KDE](docs/lock.jpg)
 
-The lock screen shows the time, the hour of prayer with its text, the feast, the hours and the month, and a remark on the hour or the day at the foot of the page. The password box and everything that checks it are KDE's own; only the scenery is changed. Its picture follows the season if `--seasons` is on, and can be changed in System Settings > Screen Locking > Appearance.
+On KDE the lock screen shows the time, the hour of prayer with its text, the feast, the hours and the month, and a remark on the hour or the day at the foot of the page. The password box and everything that checks it are KDE's own; only the scenery is changed. Its picture follows the season if `--seasons` is on, and can be changed in System Settings > Screen Locking > Appearance.
+
+![The lock screen on Cinnamon](docs/lock-cinnamon.jpg)
+
+On Cinnamon the clock and the password box are set in engraved plates over your wallpaper, with the date and a verse of Compline. The verse is the "default message" under Screensaver in the settings, so you can write another.
 
 ![The boot menu](docs/boot.jpg)
 
-The boot menu is separate, because it needs root:
+The boot menu is separate, because it needs your password. Press **Put it on** in the Scriptorium window, on the page Desk, or:
 
 ```sh
 ./boot/boot.sh --preview        # see it in a window first (needs grub2-theme-preview and QEMU)
-sudo ./boot/boot.sh             # GRUB or Limine, whichever you have; add --marian or --dark
+sudo ./boot/boot.sh             # GRUB or Limine, whichever you have; add --marian, --lent or --dark
 sudo ./boot/boot.sh --uninstall
 ```
 
-If your GRUB menu is hidden, add `--show`. systemd-boot draws only text and cannot be themed. The page is set with Goudy's plates and faces a woodcut of the seventh day from the Nuremberg Chronicle of 1493.
+Mint, Ubuntu and others hide the GRUB menu; it is shown for 5 seconds from then on, or add `--keep-hidden` to leave that as it was. systemd-boot draws only text and cannot be themed. The page is set with Goudy's plates and faces a woodcut of the seventh day from the Nuremberg Chronicle of 1493.
 
 ### Movement
 
 ![Windows, menus and notifications](docs/movement.gif)
 
-On KDE, a KWin effect opens windows as a codex (a quarter of a second), unrolls menus, lets notifications down and turns the leaf when you change desktops. It replaces KDE's scale, fade and slide effects while it is on, and `--uninstall` puts those back. Speed follows System Settings > Animation speed. For Alt+Tab as leaves of a book, choose "Scriptorium" under Window Management > Task Switcher.
+Windows open and close as a codex (a quarter of a second), menus unroll, notifications are let down like a letter, a minimised window is rolled up, and the leaf turns when you change desktops. The picture shows them slowed down. There is a switch for it in the Scriptorium window.
+
+On KDE it is a KWin effect. It replaces KDE's scale, fade and slide effects while it is on, and `--uninstall` puts those back. Speed follows System Settings > Animation speed. On Cinnamon it is the extension "Scriptorium: movement"; it needs the desktop's effects to be on, and the installer turns them on once. For Alt+Tab as leaves of a book, choose "Scriptorium" under Window Management > Task Switcher.
 
 ### The Bible
 
@@ -134,7 +160,7 @@ biblia search lumen lucet
 biblia -l pt Gn 1
 ```
 
-The widget "Biblia Sacra" shows a chapter with the translation beside it; click the title to choose a book. With "Passing verses" on, one of some three hundred chosen verses is written on the desktop in small letters: the first about a minute after the widget is loaded, then one about every 20 minutes. It looks for a place clear of the widgets and windows, lies under the windows, takes no clicks and fades after some seconds; while windows cover everything it waits. Right-click the widget to see one now.
+The widget "Biblia Sacra" shows a chapter with the translation beside it; press the name of the book or the number of the chapter to choose another from a table. With "Passing verses" on, one of some three hundred chosen verses is written on the desktop in small letters: the first about a minute after the widget is loaded, then one about every 20 minutes. It looks for a place clear of the widgets and windows, lies under the windows, takes no clicks and fades after some seconds; while windows cover everything it waits. Right-click the widget to see one now.
 
 ### The remarks
 
@@ -161,7 +187,7 @@ scriptorium toggle      # or: scriptorium dark, scriptorium light
 
 It turns the borders, panel, colours, widgets, reading window and kitty at once, without logging out. The app menu has it too, as "Scriptorium: light or dark". For a key, add that entry under Shortcuts in KDE's System Settings, or `~/.local/bin/scriptorium toggle` under Keyboard, Shortcuts in Cinnamon. On Cinnamon it also uses the dark version of your app theme, if there is one.
 
-A widget can keep its own colours: right-click it, choose Configure, and pick Light or Dark.
+A widget can keep its own colours: right-click it, choose Configure, and pick Light or Dark. It keeps them until you next choose a theme for the whole desktop.
 
 ### Size and transparency
 
@@ -181,7 +207,7 @@ The ribbon on the hours and in the reading window has the colour of the day, and
 To let the rest of the desktop follow:
 
 ```sh
-./install.sh --wallpapers --seasons     # or, once installed: scriptorium seasons on
+./install.sh --seasons     # or, once installed: scriptorium seasons on
 scriptorium seasons off                 # back to how it was
 ```
 
@@ -195,8 +221,8 @@ If the wallpapers are installed, they change with the season:
 | Christmas | Adoration of the Magi, Burne-Jones |
 | after Epiphany, and after Pentecost | World map, Nuremberg Chronicle |
 | Septuagesima | View of Nuremberg, Nuremberg Chronicle |
-| Lent | Saint Jerome, Belles Heures |
-| Passiontide | Saint Jerome, Dürer |
+| Lent | Crucifixion from a Bohemian missal |
+| Passiontide | The House at Nazareth, Zurbarán |
 | Easter | Rosa Celeste, Doré |
 | Assumption and its octave | Coronation of the Virgin, Gentile da Fabriano |
 | November | Adoration of the Lamb, Van Eyck |
@@ -255,20 +281,20 @@ In Konsole, choose Scriptorium Vellum (light) or Scriptorium Tenebrae (dark) und
 
 ## Weight
 
-Borders, frames and icons are static pictures. The widgets call a script that takes about 40 ms and exits. Nothing runs between: the clock wakes once a minute, and the effects cost something only while a window opens. Without the wallpapers the pack is about 30 MB, of which 5 MB are two years of liturgical texts, 4 MB three Bibles, 6 MB the boot pages and 6 MB the pictures on this page. The wallpapers add 100 MB.
+Borders, frames and icons are static pictures. The widgets call a script that takes about 40 ms and exits. Nothing runs between: the clock wakes once a minute, and the effects cost something only while a window opens. Without the wallpapers the pack is about 41 MB, of which 5 MB are two years of liturgical texts, 4 MB three Bibles, 7 MB the boot pages and 8 MB the pictures on this page. The wallpapers add 110 MB; the installer links to the same files where it can, so they are not stored twice.
 
 ## Limits
 
 - Apps that draw their own title bar, such as many GNOME apps and browsers, keep it. In Firefox and Chrome, turn on the system title bar.
 - The hours follow the traditional Office under the 1960 rubrics. Texts run from 30 December 2026 to 31 December 2028; `tools/texts-generate.py` extends them.
 - About 2% of the Portuguese lines appear in English, because the source has no Portuguese for them. Most are in Matins and the Mass, and they are more frequent in Holy Week.
-- Cinnamon has the borders, panel, icons, colours, fonts, all five widgets and the commands. The lock-screen book, the login book and the movements are KDE only for now.
-- Tested on Plasma 6.6 (X11) and Cinnamon 6.0 in a virtual machine. The widgets, verses and window were tried on Wayland too. Not yet tried: the movements on Wayland, the Alt+Tab switcher, the boot menu on real hardware (it was checked in QEMU with GRUB), Limine, and the lock screen of Cinnamon 6.6 and later.
+- The prayer-book lock screen, the login book and the Alt+Tab book are KDE only.
+- Tested on Plasma 6.6 (X11) and Cinnamon 6.0 in a virtual machine. The widgets, verses and window were tried on Wayland too. Not yet tried: the movements on Wayland, the Alt+Tab switcher, the boot menu on real hardware (it was checked in QEMU with GRUB), Limine, and the movements and lock screen on Cinnamon 6.4 and later, which were only checked against its source.
 - The Portuguese Bible is version 0.9 of its edition: about 4% of its verses are still being checked against the printed page by its editors.
 
 ## Changing it
 
-The scripts in `tools/` rebuild the borders, pointer, icons, pages and texts. All colours are in `tools/palette.py`; sizes are at the top of `borders.py`. The movements are four small shaders in `motion/`.
+The scripts in `tools/` rebuild the borders, pointer, icons, pages and texts. All colours are in `tools/palette.py`; sizes are at the top of `borders.py`. The movements are four small shaders in `motion/`. The sign behind a title is a font whose letters carry their own piece of the board; `tools/titulus.py` makes it.
 
 ## Licence
 

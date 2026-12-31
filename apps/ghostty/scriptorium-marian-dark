@@ -1,10 +1,10 @@
 # Scriptorium Marian Dark
-background = #0f1a33
+background = #11234f
 foreground = #ebe6d6
 cursor-color = #d9b65e
-selection-background = #2f4576
+selection-background = #2d57ab
 selection-foreground = #ebe6d6
-palette = 0=#1a294a
+palette = 0=#1b3369
 palette = 1=#d97a82
 palette = 2=#8fb8a0
 palette = 3=#d9b65e

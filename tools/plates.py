@@ -5,7 +5,7 @@ from borders import INK, L, R, Goudy, Orn, cut, quant, strip
 from palette import P
 from render import f, render
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."); T = tempfile.mkdtemp()
-MODE = {"vellum": "", "vellum-dark": "-Dark", "marian": "-Marian", "marian-dark": "-Marian-Dark"}
+MODE = {"vellum": "", "vellum-dark": "-Dark", "marian": "-Marian", "marian-dark": "-Marian-Dark", "lent": "-Lent", "lent-dark": "-Lent-Dark"}
 def plate(I, x, y, s, w): return f'<svg x="{x}" y="{y}" width="{s}" height="{s}" viewBox="4.3 4.6 91.4 90.8" preserveAspectRatio="none"><rect width="100" height="100" fill="{I["leaf"]}"/><path d="{Goudy.path(w, 0, 0, 100, 100)}" fill="{I["ground"]}"/></svg>'
 def rosette(I, x, y, s): return R(x, y, s, s, I.get("dye", I["ground"])) + f'<path d="{Orn.path("nine", x + s * .1, y + s * .1, s * .8, s * .8)}" fill="{I.get("dyed", I["leaf"])}"/>'
 def band(I, x, y, w, h, k):
@@ -30,7 +30,7 @@ def grub(n, W, H=1600):
     I, p = INK[MODE[n]][0], P[n]; o, m = frame(I, 0, 0, W, H, 74); g = m + 34; w = W - 2 * g; s = 330
     o += f'<text x="{W / 2}" y="{g + 34}" text-anchor="middle" font-family="Scriptorium Textura" font-size="42" fill="{p["accent"]}">Incipit liber Genesis</text>'
     n_ = [0]      # the rubricator's work: capitals in the second ink and in blue or gold by turns
-    def cap(m): n_[0] += 1; return f'{m[1]}<span style="color:{p["accent"] if n_[0] % 2 else p["ansi"][4 if "marian" not in n else 3]}">{m[2]}</span>'
+    def cap(m): n_[0] += 1; return f'{m[1]}<span style="color:{p["accent"] if n_[0] % 2 else p["ansi"][3 if "marian" in n else 1 if "lent" in n else 4]}">{m[2]}</span>'
     gen = re.sub(r"((?:^|[.:] ))([A-Z])", cap, GENESIS)
     y = g + 62; o += R(g, y, s, s, I["ink"]) + plate(I, g + 3, y + 3, s - 6, "I")
     css = f'font-family:Scriptorium Textura;color:{p["ink"]};text-align:justify;hyphens:none'
@@ -53,6 +53,10 @@ for n in P:
     job(*S(20, L, strip(I, 20)), 4, f"{d}/{n}-column.png", 12); job(*S(L, 20, f'<g transform="translate(0 20) rotate(-90)">{strip(I, 20)}</g>'), 4, f"{d}/{n}-band.png", 12); job(*S(20, 20, rosette(I, 0, 0, 20)), 6, f"{d}/{n}-rosette.png", 16)
     job(*panel(n), 2, f"borders/cinnamon-apps/{n}-panel.png", 16); job(*panel(n, 760, 420, True), 2, f"borders/cinnamon-apps/{n}-dial.png", 16)
     job(*panel(n, 560, 128, b=15), 2, f"borders/cinnamon-apps/{n}-notice.png", 16)
+    job(*panel(n), 1, f"borders/cinnamon-apps/{n}-shell-panel.png", 16)
+    for on in (0, 1):      # the toggles in Cinnamon's menus: a leaf that slides from one side to the other, with a cross on it when it is on
+        q = P[n]; x = 22 if on else 2; c = q["on"] if on else q["ink"]; m = x + 8
+        open(f"{ROOT}/borders/cinnamon-apps/{n}-toggle-{'on' if on else 'off'}.svg", "w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="40" height="18"><rect x=".5" y=".5" width="39" height="17" fill="{q["accent"] if on else q["tint"]}" stroke="{q["accent"] if on else q["thin"]}"/><rect x="{x}" y="2" width="16" height="14" fill="{c}"/>' + (f'<path d="M{m - .8} 4.500h1.600v2.500h2.700v1.600h-2.700V13.500h-1.600V8.600h-2.700V7h2.700z" fill="{q["accent"]}"/>' if on else "") + "</svg>")
     p = P[n]; job(*S(2 * L * .6, 200, R(0, 0, 2 * L * .6, 200, p["page"]) + band(I, 0, 1, 2 * L * .6, 12, .6) + R(0, 0, 2 * L * .6, 1, I["ink"]) + R(0, 13, 2 * L * .6, 1, I["ink"])), 1, f"borders/cinnamon-apps/{n}-panel-bar.png", 16)
     for q, bb in (("frame", 11), ("bar", 5)):      # nine-piece masters for the Plasma style; the runs of foliage repeat
         LL = round(L * bb / 20); N_ = LL + 2 * (bb + 5); b_, m_ = frame(I, 0, 0, N_, N_, bb, True)
@@ -60,7 +64,7 @@ for n in P:
         job(*S(LL + 2 * (bb + 5), LL + 2 * (bb + 5), b_), 4, f"@{n}-{q}", 0)
 render(j)
 # the Plasma styles: the ruled one from plasma_style.py, with engraved frames in the colours of each theme
-DT = f"{ROOT}/plasma/desktoptheme"; NAME = {"vellum": "Scriptorium", "vellum-dark": "Scriptorium-Dark", "marian": "Scriptorium-Marian", "marian-dark": "Scriptorium-Marian-Dark"}
+DT = f"{ROOT}/plasma/desktoptheme"; NAME = {"vellum": "Scriptorium", "vellum-dark": "Scriptorium-Dark", "marian": "Scriptorium-Marian", "marian-dark": "Scriptorium-Marian-Dark", "lent": "Scriptorium-Lent", "lent-dark": "Scriptorium-Lent-Dark"}
 def engraved(src, bb, m, bg, thick=None):
     im = Image.open(src).convert("RGB"); k = 4; s = bb + 5; LL = im.width / k - 2 * s; xs = [0, s, s + LL, 2 * s + LL]; o = []; y = 0
     for r, row in enumerate((("topleft", "top", "topright"), ("left", None, "right"), ("bottomleft", "bottom", "bottomright"))):

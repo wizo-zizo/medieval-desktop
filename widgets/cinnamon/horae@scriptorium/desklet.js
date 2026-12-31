@@ -79,6 +79,7 @@ class Horae extends Desklet.Desklet {
         this.stamp = ""; this.hotkey = "scriptorium-horae-" + id;
         this.settings.bind("shortcut", "shortcut", () => this.bindKey()); this.bindKey();
         this.look = C.frame(this, this.settings, () => WAYS, () => { this.dismiss(); this.view = new Sheet(this); this.sheet = this.view.actor; });
+        this.unwatch = C.watch(C.HORAE, () => { this.settings.setValue("languages", ""); this.stored = ""; this.stamp = ""; C.ask(["now"], r => { if (this.gone) return; this.now = r || this.now; this.draw(); }); });
         // one string comparison a minute; the command runs only when an hour or the day turns
         this.stop = C.everyMinute(() => {
             const n = new Date(), t = `${String(n.getHours()).padStart(2, "0")}:${String(n.getMinutes()).padStart(2, "0")}`;
@@ -119,6 +120,6 @@ class Horae extends Desklet.Desklet {
         const reader = GLib.build_filenamev([GLib.get_home_dir(), ".local", "bin", "horae-reader"]);
         try { Gio.Subprocess.new([reader, key, this.langs.join(","), `${this.tone}-${this.palette}`], Gio.SubprocessFlags.NONE); } catch (e) { global.logError(e); }
     }
-    on_desklet_removed() { this.gone = true; this.dismiss(); Main.keybindingManager.removeHotKey(this.hotkey); this.stop(); this.look.stop(); this.settings.finalize(); }
+    on_desklet_removed() { this.gone = true; this.dismiss(); Main.keybindingManager.removeHotKey(this.hotkey); this.stop(); this.unwatch(); this.look.stop(); this.settings.finalize(); }
 }
 function main(meta, id) { return new Horae(meta, id); }

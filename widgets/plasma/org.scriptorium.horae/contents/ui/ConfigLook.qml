@@ -22,7 +22,7 @@ KCM.SimpleKCM {
         ComboBox {
             Kirigami.FormData.label: "Theme:"
             textRole: "text"; valueRole: "value"
-            model: [{ text: "Follow the desktop", value: "auto" }, { text: "Vellum, black and red", value: "vellum" }, { text: "Marian, blue and gold", value: "marian" }]
+            model: [{ text: "Follow the desktop", value: "auto" }, { text: "Vellum, black and red", value: "vellum" }, { text: "Marian, blue and gold", value: "marian" }, { text: "Lent, violet and ashes", value: "lent" }]
             Component.onCompleted: currentIndex = Math.max(0, indexOfValue(cfg_palette))
             onActivated: cfg_palette = currentValue
         }

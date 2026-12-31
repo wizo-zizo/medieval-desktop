@@ -5,12 +5,13 @@
 #   sudo ./boot/boot.sh               put it on the boot loader you have
 #   sudo ./boot/boot.sh --uninstall   put everything back
 #
-# Add --marian for the blue theme, --dark for the dark side, --show if your GRUB hides its menu and you want to see it for 5 seconds.
+# Add --marian or --lent for the other themes and --dark for the dark side.
+# Many systems (Mint and Ubuntu too) hide the GRUB menu; it is shown for 5 seconds from now on. --keep-hidden leaves that as it was.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; root="$here/.."
-pal=vellum ink="" act=install show=0 res=""; root_dir="${SCRIPTORIUM_ROOT:-}"      # the variable is for testing on a copy
-for a in "$@"; do case "$a" in --preview) act=preview;; --uninstall) act=remove;; --marian) pal=marian;; --vellum) pal=vellum;; --dark) ink=-dark;; --light) ink="";; --show) show=1;; --resolution=*) res="${a#*=}";;
-  -h|--help) sed -n '2,8p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0;; *) echo "Unknown option: $a (try --help)" >&2; exit 2;; esac; done
+pal=vellum ink="" act=install show=1 res=""; root_dir="${SCRIPTORIUM_ROOT:-}"      # the variable is for testing on a copy
+for a in "$@"; do case "$a" in --preview) act=preview;; --uninstall) act=remove;; --marian) pal=marian;; --lent) pal=lent;; --vellum) pal=vellum;; --dark) ink=-dark;; --light) ink="";; --show) show=1;; --keep-hidden) show=0;; --resolution=*) res="${a#*=}";;
+  -h|--help) sed -n '2,9p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0;; *) echo "Unknown option: $a (try --help)" >&2; exit 2;; esac; done
 have() { command -v "$1" >/dev/null 2>&1; }
 first() { local c; for c in "$@"; do have "$c" && { echo "$c"; return; }; done; return 1; }
 colour() { sed -n "s/^$1 = \(#[0-9a-f]*\)$/\1/p" "$here/colours/$pal$ink"; }
@@ -42,13 +43,13 @@ if [[ $act == preview ]]; then
 fi
 
 [[ -n "$root_dir" || $EUID -eq 0 ]] || { echo "This changes the boot menu, so run it with sudo. To see it first: ./boot/boot.sh --preview" >&2; exit 1; }
-gd="$root_dir/etc/default/grub"; done_=0
+gd="$root_dir/etc/default/grub"; late="$root_dir/etc/default/grub.d/zzz-scriptorium.cfg"; done_=0      # files in grub.d are read after the main one, and Mint sets a theme of its own there
 for d in "$root_dir/boot/grub" "$root_dir/boot/grub2"; do [[ -f "$d/grub.cfg" ]] && gb="$d"; done
 refresh() { [[ -n "$root_dir" ]] && return; if have update-grub; then update-grub; else "$(first grub-mkconfig grub2-mkconfig)" -o "$gb/grub.cfg"; fi; }
 limine=""; for f in boot/limine.conf boot/limine/limine.conf boot/EFI/limine/limine.conf boot/efi/limine.conf boot/efi/EFI/limine/limine.conf efi/limine.conf efi/EFI/limine/limine.conf; do [[ -f "$root_dir/$f" ]] && { limine="$root_dir/$f"; break; }; done
 
 if [[ $act == remove ]]; then
-  if [[ -f "$gd" ]] && grep -qF -- "$M" "$gd"; then unblock "$gd"; refresh; rm -rf "${gb:?}/themes/scriptorium"; echo "GRUB is as it was."; done_=1; fi
+  if [[ -f "$gd" ]] && grep -qF -- "$M" "$gd"; then unblock "$gd"; rm -f "$late"; refresh; rm -rf "${gb:?}/themes/scriptorium"; echo "GRUB is as it was."; done_=1; fi
   if [[ -n "$limine" ]] && grep -qF -- "$M" "$limine"; then unblock "$limine"; rm -f "$(dirname "$limine")/scriptorium.jpg"; echo "Limine is as it was."; done_=1; fi
   (( done_ )) || echo "Nothing to put back."; exit 0
 fi
@@ -59,9 +60,13 @@ if [[ -f "$gd" && -n "${gb:-}" ]]; then
   unblock "$gd"; k='GRUB_THEME|GRUB_BACKGROUND|GRUB_TERMINAL|GRUB_TERMINAL_OUTPUT'; (( show )) && k="$k|GRUB_TIMEOUT|GRUB_TIMEOUT_STYLE|GRUB_HIDDEN_TIMEOUT"
   hidden=0; grep -qE '^GRUB_TIMEOUT_STYLE="?hidden|^GRUB_TIMEOUT="?0"?$' "$gd" && hidden=1
   sed -i -E "s/^(export )?($k)=/$OFF&/" "$gd"; [[ -z "$(tail -c1 "$gd")" ]] || echo >> "$gd"
-  { echo "$M"; echo "GRUB_THEME=\"${gb#"$root_dir"}/themes/scriptorium/theme.txt\""; echo 'GRUB_TERMINAL_OUTPUT="gfxterm"'; (( show )) && printf 'GRUB_TIMEOUT_STYLE=menu\nGRUB_TIMEOUT=5\n'; echo "$E"; } >> "$gd"
-  refresh; echo "GRUB: the menu is on. To undo it: sudo $0 --uninstall"; done_=1
-  if (( hidden && ! show )); then echo "Your GRUB hides its menu, so you will only see it if you hold Shift or press Esc at startup. To show it for 5 seconds, run this again with --show."; fi
+  set_lines() { echo "$M"; echo "GRUB_THEME=\"${gb#"$root_dir"}/themes/scriptorium/theme.txt\""; echo 'GRUB_TERMINAL_OUTPUT="gfxterm"'; echo 'GRUB_TERMINAL=""'; (( show )) && printf 'GRUB_TIMEOUT_STYLE=menu\nGRUB_TIMEOUT=5\nunset GRUB_HIDDEN_TIMEOUT GRUB_HIDDEN_TIMEOUT_QUIET\n'; echo "$E"; }
+  set_lines >> "$gd"; if [[ -d "$(dirname "$late")" ]]; then set_lines > "$late"; fi
+  refresh; done_=1
+  if [[ -z "$root_dir" ]] && ! grep -q "themes/scriptorium/theme.txt" "$gb/grub.cfg"; then echo "GRUB: the settings are in, but $gb/grub.cfg doesn't mention the theme. To see why: sudo grub-mkconfig -o /dev/null"; exit 1; fi
+  echo "GRUB: the menu is on, and you will see it at the next start. To undo it: sudo bash $0 --uninstall"
+  if (( hidden && ! show )); then echo "Your GRUB hides its menu, so you will only see it if you hold Shift or press Esc at startup."; fi
+  if [[ -z "$root_dir" ]] && have mokutil && mokutil --sb-state 2>/dev/null | grep -qi enabled; then echo "Secure Boot is on. If the menu comes up with plain letters, that is GRUB refusing fonts that aren't signed; the picture and the colours stay."; fi
 fi
 if [[ -n "$limine" ]]; then
   [[ -f "$limine.before-scriptorium" ]] || cp -p "$limine" "$limine.before-scriptorium"
@@ -71,7 +76,7 @@ if [[ -n "$limine" ]]; then
   c() { local h; h="$(colour "$1")"; echo "${h#\#}"; }; pal8() { local o="" i; for i in $1; do o+="${o:+;}$(c "ansi$i")"; done; echo "$o"; }
   { echo "$M"; echo "interface_branding: In principio creavit Deus caelum et terram"; echo "interface_branding_colour: 1"; echo "wallpaper: boot():$rel/scriptorium.jpg"; echo "wallpaper_style: stretched"
     echo "term_palette: $(pal8 "0 1 2 3 4 5 6 7")"; echo "term_palette_bright: $(pal8 "8 9 10 11 12 13 14 15")"; echo "term_background: 18$(c page)"; echo "term_foreground: $(c ink)"; echo "term_background_bright: 18$(c tint)"; echo "term_foreground_bright: $(c accent)"; echo "term_margin: 110"; echo "term_margin_gradient: 0"; echo "$E"; cat "$limine"; } > "$limine.new"
-  cat "$limine.new" > "$limine"; rm -f "$limine.new"; echo "Limine: the menu is on. To undo it: sudo $0 --uninstall"; done_=1
+  cat "$limine.new" > "$limine"; rm -f "$limine.new"; echo "Limine: the menu is on. To undo it: sudo bash $0 --uninstall"; done_=1
 fi
 if (( ! done_ )); then
   if [[ -d /boot/loader/entries || -d /efi/loader/entries || -d /boot/efi/loader/entries ]]; then echo "You have systemd-boot, which can't be themed. Its menu is plain text."; else echo "No GRUB or Limine found. Nothing was changed."; fi; exit 1

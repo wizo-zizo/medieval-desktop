@@ -6,10 +6,11 @@
 | Engraved foliage in the borders | Frederic Goudy's initials of 1918, digitised by Dieter Steffmann, from the CTAN package [initials](https://ctan.org/pkg/initials) | LPPL 1.3 |
 | Rosettes in the border corners | Ornements ADF by Arkandis Digital Foundry, from the CTAN package [adforn](https://ctan.org/pkg/adforn) | LPPL and GPL, see the package |
 | Scriptorium Textura | [Missaali](https://ctan.org/pkg/missaali) by Tommi Syrjänen, after a missal type of the 1480s, with ç, figures and brackets added | OFL 1.1, see `fonts/OFL.txt` |
+| Scriptorium Titulus (six fonts) | Scriptorium Textura with a painted sign behind each letter, one for each theme | OFL 1.1, see `fonts/OFL.txt` |
 | Scriptorium Garamond | EB Garamond by Georg Duffner, reduced to the letters used here | OFL 1.1, see `fonts/OFL.txt` |
 | Login bell (`sounds/notre-dame-emmanuel.oga`) | [Bells ringing at Notre-Dame](https://freesound.org/people/Mxsmanic/sounds/139103/) by Mxsmanic, cut to three strokes | CC0 1.0 |
 | Engraved capitals (Scriptorium Initials) | The same Goudy initials, made into a font | LPPL 1.3 |
-| Drawings on the icons (`icons/theme`) | [game-icons.net](https://game-icons.net) by Lorc, Delapouite and others, named in `icons/theme/CREDITS.txt`; placed on books, leaves and tiles and coloured | CC BY 3.0 |
+| Drawings on the icons (`icons/theme`) | [game-icons.net](https://game-icons.net) by Lorc, Delapouite and others, named in `icons/theme/CREDITS.txt`; placed on books, leaves and tiles and coloured. The Wi-Fi thurible was put together here from plain shapes | CC BY 3.0 |
 | Latin Bible (`data/biblia.db`) | Clementine Vulgate, from [scrollmapper/bible_databases](https://github.com/scrollmapper/bible_databases) | Public domain |
 | English Bible | Douay-Rheims, Challoner's revision, from the same collection | Public domain |
 | Portuguese Bible | Bíblia Figueiredo, edição Toma e Lê ([tomaele.com.br](https://tomaele.com.br)). Tradução do Pe. António Pereira de Figueiredo, estabelecida pelo Toma e Lê a partir das edições de 1782, 1828, 1885 e 1950. Packed without changes to the text. | CC BY 4.0 |

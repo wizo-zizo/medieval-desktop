@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A quiet reading window for the canonical hours (GTK 3). Usage: horae-reader HOUR [la,pt] [light|dark][-vellum|-marian]
+"""A quiet reading window for the canonical hours (GTK 3). Usage: horae-reader HOUR [la,pt] [light|dark][-vellum|-marian|-lent]
 Follows the desktop's light or dark theme unless told otherwise."""
 import json, os, subprocess, sys
 import gi
@@ -10,12 +10,12 @@ r = subprocess.run([os.path.join(os.path.dirname(os.path.realpath(__file__)), "h
 d = json.loads(r.stdout) if r.returncode == 0 else {"title": "Horae", "feast": r.stderr.strip(), "rows": []}
 n = len(d["rows"][0]) if d["rows"] else 1; size = [14]
 GLib.set_prgname("horae-reader"); css = Gtk.CssProvider(); look = Gtk.Settings.get_default(); tone = (sys.argv + [""] * 4)[3]; marked = []
-LIGHT, DARK = ("#efe7d4", "#1d1714", "#8e2a1e", "#6d6152"), ("#1b1714", "#e6dac2", "#d8755f", "#a3957c"); BLUE, NIGHT = ("#eef2f8", "#14234a", "#1f4fa8", "#56658a"), ("#0f1a33", "#ebe6d6", "#d9b65e", "#9fabc4")
+LIGHT, DARK = ("#efe7d4", "#1d1714", "#8e2a1e", "#6d6152"), ("#1b1714", "#e6dac2", "#d8755f", "#a3957c"); MORE = {"marian": (("#eef2f8", "#14234a", "#1f4fa8", "#56658a"), ("#11234f", "#ebe6d6", "#d9b65e", "#a8b8dd")), "lent": (("#e9e5e4", "#221b27", "#653076", "#675e6c"), ("#17131a", "#dfd8d7", "#b98acb", "#a095a4"))}
 portal = Gio.SettingsSchemaSource.get_default().lookup("org.x.apps.portal", True) and Gio.Settings(schema_id="org.x.apps.portal")
 def night(): return tone.startswith("dark") or not tone.startswith("light") and ("dark" in (look.props.gtk_theme_name or "").lower() or look.props.gtk_application_prefer_dark_theme or bool(portal) and portal.get_string("color-scheme") == "prefer-dark")
 def inks():
-    blue = "marian" in tone or "vellum" not in tone and "marian" in (look.props.gtk_theme_name or "").lower()
-    return (NIGHT if blue else DARK) if night() else BLUE if blue else LIGHT
+    where = tone if any(k in tone for k in ("vellum", "marian", "lent")) else (look.props.gtk_theme_name or "").lower()
+    return next((v for k, v in MORE.items() if "-" + k in where), (LIGHT, DARK))[night()]
 def tint(t):                                  # the texts arrive with the light inks written into them
     for a, b in zip(LIGHT[2:], inks()[2:]): t = t.replace(a, b)
     return t

@@ -1,6 +1,6 @@
 [General]
-ActiveTextColor=235,230,214,255
-InactiveTextColor=130,145,178,255
+ActiveTextColor=241,234,212,255
+InactiveTextColor=147,166,210,255
 UseTextShadow=false
 TitleAlignment=Center
 TitleVerticalAlignment=Center
@@ -11,8 +11,8 @@ Shadow=true
 BorderLeft=16
 BorderRight=16
 BorderBottom=16
-TitleEdgeTop=18
-TitleEdgeBottom=2
+TitleEdgeTop=3
+TitleEdgeBottom=4
 TitleEdgeLeft=24
 TitleEdgeRight=21
 TitleEdgeTopMaximized=3

@@ -1,0 +1,33 @@
+/* Scriptorium Lent Dark: put it in the vault's .obsidian/snippets folder and switch it on under Appearance */
+.theme-dark {
+  --background-primary: #17131a;
+  --background-primary-alt: #261f2b;
+  --background-secondary: #261f2b;
+  --background-secondary-alt: #17131a;
+  --background-modifier-border: #463a4d;
+  --background-modifier-hover: #43324d66;
+  --background-modifier-form-field: #110e14;
+  --text-normal: #dfd8d7;
+  --text-muted: #a095a4;
+  --text-faint: #a095a4;
+  --text-accent: #b98acb;
+  --text-accent-hover: #b98acb;
+  --text-selection: #43324d;
+  --text-on-accent: #17131a;
+  --interactive-accent: #b98acb;
+  --interactive-accent-hover: #b98acb;
+  --titlebar-background: #261f2b;
+  --titlebar-background-focused: #261f2b;
+  --code-background: #261f2b;
+  --h1-color: #b98acb;
+  --h2-color: #b98acb;
+  --link-color: #b98acb;
+  --tag-color: #b98acb;
+  --font-text-theme: 'Scriptorium Garamond', 'EB Garamond', serif;
+  --color-red: #c96b77;
+  --color-green: #8ea38f;
+  --color-yellow: #bda06a;
+  --color-blue: #8a93c0;
+  --color-purple: #b98acb;
+  --color-cyan: #88a5ab;
+}

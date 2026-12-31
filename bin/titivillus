@@ -65,7 +65,7 @@ def main(a):
     js = a[:1] == ["json"]; a = a[1:] if js else a; about = a[1] if a[:1] == ["about"] and a[1:] else None; h = {} if about else horae()
     if lang not in ("en", "pt"):
         c = load(os.path.join(xdg("XDG_CONFIG_HOME", ".config"), "scriptorium", "horae.json")) or {}
-        lang = next((x for x in c.get("languages", []) if x in ("en", "pt")), None) or ("pt" if (os.environ.get("LC_ALL") or os.environ.get("LANG") or "").startswith("pt") else "en")
+        lang = c.get("interface") if c.get("interface") in ("en", "pt") else next((x for x in c.get("languages", []) if x in ("en", "pt")), None) or ("pt" if (os.environ.get("LC_ALL") or os.environ.get("LANG") or "").startswith("pt") else "en")
     q = (load(os.path.join(xdg("XDG_DATA_HOME", ".local/share"), "scriptorium", "quips.json"), os.path.join(HERE, "..", "data", "quips.json")) or {}).get(lang, {})
     page = a[:1] == ["page"]
     seen = [(about, {}, 1)] if about else [x for s in ([calendar(h)] if page else [calendar(h), weather(), machine()]) for x in s]

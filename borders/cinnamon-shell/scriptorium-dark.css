@@ -32,11 +32,11 @@ stage { font-family: "Scriptorium Garamond", serif; font-size: 11.5pt; }
 .notification-button:active, .notification-icon-button:active, .modal-dialog-button:active { background-color: #d8755f; background-gradient-direction: none; border-color: #d8755f; color: #1b1714; }
 #notification StEntry { background-color: #15110e; background-gradient-direction: none; border: 1px solid #51483b; border-radius: 0; color: #e6dac2; box-shadow: none; caret-color: #d8755f; }
 /* the lock screen of Cinnamon 6.6 and later */
-.screen-shield .clock-widget { background-color: #1b1714; border: 1px solid #7d6f55; padding: 18px 40px; spacing: 2px; box-shadow: inset 0px 0px 0px 3px #51483b; }
+.screen-shield .clock-widget { border-image: url("lock-panel.png") 44; padding: 56px 74px; spacing: 2px; }
 .screen-shield .clock-widget .clock-time-label { font-family: "Scriptorium Garamond"; font-size: 66pt; font-weight: normal; color: #e6dac2; }
 .screen-shield .clock-widget .clock-date-label { font-family: "Scriptorium Garamond"; font-size: 17pt; font-weight: normal; color: #d8755f; }
 .screen-shield .clock-widget .clock-message-label, .screen-shield .clock-widget .clock-message-author { font-family: "Scriptorium Garamond"; font-size: 14pt; color: #a3957c; }
-.screen-shield .prompt-dialog { background-color: #1b1714; border: 1px solid #7d6f55; border-radius: 0; padding: 26px 34px; box-shadow: inset 0px 0px 0px 3px #51483b; color: #e6dac2; }
+.screen-shield .prompt-dialog { background-color: transparent; border: 0; border-image: url("lock-panel.png") 44; padding: 58px 70px; color: #e6dac2; }
 .screen-shield .prompt-dialog .user-widget-label { font-family: "Scriptorium Textura"; font-size: 19pt; font-weight: normal; color: #e6dac2; }
 .screen-shield .prompt-dialog .user-icon { border: 1px solid #7d6f55; border-radius: 0; color: #e6dac2; }
 .screen-shield .prompt-dialog .prompt-dialog-password-entry { background-color: #15110e; border: 1px solid #51483b; border-radius: 0; color: #e6dac2; caret-color: #d8755f; box-shadow: none; }
@@ -46,3 +46,9 @@ stage { font-family: "Scriptorium Garamond", serif; font-size: 11.5pt; }
 .screen-shield .icon-button:hover, .screen-shield .icon-button:focus { color: #d8755f; border-color: #d8755f; }
 .screen-shield .albumart-widget, .screen-shield .info-panel { background-color: #1b1714; border: 1px solid #7d6f55; border-radius: 0; color: #e6dac2; }
 .screen-shield .albumart-title, .screen-shield .albumart-artist, .screen-shield .albumart-album, .screen-shield .notification-widget-label, .screen-shield .notification-widget-icon, .screen-shield .power-widget-icon { color: #e6dac2; text-shadow: none; }
+
+/* toggles in the menus */
+.toggle-switch, .toggle-switch-us, .toggle-switch-intl { width: 40px; height: 18px; background-size: 40px 18px; background-image: url("toggle-off.svg"); }
+.toggle-switch:checked, .toggle-switch-us:checked, .toggle-switch-intl:checked { background-image: url("toggle-on.svg"); }
+.popup-slider-menu-item, .slider { -slider-height: 6px; -slider-background-color: #2b241e; -slider-border-color: #51483b; -slider-active-background-color: #d8755f; -slider-active-border-color: #d8755f; -slider-border-width: 1px; -slider-handle-radius: 6px; -barlevel-height: 6px; -barlevel-background-color: #2b241e; -barlevel-border-color: #51483b; -barlevel-active-background-color: #d8755f; -barlevel-active-border-color: #d8755f; color: #e6dac2; }
+.check-box StBin, .check-box:focus StBin { background-image: none; background-color: #1b1714; border: 1px solid #51483b; width: 14px; height: 14px; } .check-box:checked StBin, .check-box:focus:checked StBin { background-image: none; background-color: #d8755f; border: 1px solid #d8755f; }

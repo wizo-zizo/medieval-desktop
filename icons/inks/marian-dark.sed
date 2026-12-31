@@ -1,6 +1,6 @@
 s/{ink}/#a58b4e/g
 s/{page}/#ebe6d6/g
-s/{thin}/#9fabc4/g
+s/{thin}/#a8b8dd/g
 s/{leather}/#2a54a6/g
 s/{spine}/#1d3c7c/g
 s/{gold}/#ecd08a/g

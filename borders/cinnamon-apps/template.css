@@ -1,3 +1,18 @@
+/* toggles, ticks, sliders, selections and buttons in every program */
+switch, switch:backdrop { background-color: $tint; background-image: none; border: 1px solid $thin; border-radius: 0; color: $dim; box-shadow: none; text-shadow: none; }
+switch:checked, switch:checked:backdrop { background-color: $accent; background-image: none; border-color: $accent; color: $on; }
+switch slider, switch slider:backdrop, switch:checked slider { background-color: $ink; background-image: none; border: 1px solid $page; border-radius: 0; box-shadow: none; } switch:checked slider { background-color: $on; }
+switch:disabled { opacity: .5; }
+check, radio, check:backdrop, radio:backdrop, treeview check, treeview radio { background-color: $field; background-image: none; border: 1px solid $thin; color: $accent; box-shadow: none; } check { border-radius: 0; }
+check:hover, radio:hover { border-color: $accent; }
+check:checked, radio:checked, check:indeterminate, radio:indeterminate, check:checked:backdrop, radio:checked:backdrop, treeview check:checked, treeview radio:checked { background-color: $accent; border-color: $accent; color: $on; }
+scale trough { background-color: $tint; background-image: none; border: 1px solid $thin; } scale highlight, scale highlight:backdrop, progressbar progress, levelbar block.filled { background-color: $accent; background-image: none; border-color: $accent; box-shadow: none; }
+scale slider, scale slider:hover { background-color: $ink; background-image: none; border: 1px solid $page; border-radius: 0; box-shadow: none; }
+selection, *:selected, row:selected, .view:selected, treeview.view:selected, iconview:selected, menuitem:hover, menu menuitem:hover { background-color: $accent; background-image: none; color: $on; }
+row:selected label, row:selected image, menuitem:hover label { color: $on; }
+button.suggested-action, button.suggested-action:backdrop { background-color: $accent; background-image: none; border-color: $accent; color: $on; text-shadow: none; box-shadow: none; } button.suggested-action label { color: $on; }
+button:checked:not(.titlebutton) { border-color: $accent; } entry:focus, spinbutton:focus { border-color: $accent; box-shadow: inset 0 0 0 1px $accent; } *:link, button.link { color: $accent; }
+notebook > header tab:checked, stackswitcher button:checked { box-shadow: inset 0 -2px $accent; }
 /* Nemo */
 .nemo-window:not(.nemo-desktop-window), .nemo-window:not(.nemo-desktop-window) grid, .nemo-window:not(.nemo-desktop-window) paned, .nemo-window:not(.nemo-desktop-window) .view, .nemo-window:not(.nemo-desktop-window) iconview, .nemo-window:not(.nemo-desktop-window) treeview, .nemo-window:not(.nemo-desktop-window) scrolledwindow, .nemo-window:not(.nemo-desktop-window) viewport { background-color: $page; background-image: none; color: $ink; }
 .nemo-window:not(.nemo-desktop-window) toolbar, .nemo-window:not(.nemo-desktop-window) .toolbar, .nemo-window:not(.nemo-desktop-window) .primary-toolbar, .nemo-window:not(.nemo-desktop-window) menubar, .nemo-window:not(.nemo-desktop-window) statusbar, .nemo-window:not(.nemo-desktop-window) .statusbar, .nemo-window:not(.nemo-desktop-window) .nemo-inactive-pane { background-color: $tint; background-image: none; color: $ink; box-shadow: none; }
@@ -21,8 +36,8 @@
 .nemo-window:not(.nemo-desktop-window) .floating-bar { background-color: $tint; background-image: none; color: $ink; border: 1px solid $thin; border-radius: 0; box-shadow: none; text-shadow: none; }
 .nemo-window:not(.nemo-desktop-window) separator { background-color: $thin; }
 /* the lock screen up to Cinnamon 6.4 */
-.csstage .unlockbox { background-color: $page; background-image: none; color: $ink; text-shadow: none; border: 1px solid $rule; padding: 22px 44px; box-shadow: inset 0 0 0 3px $page, inset 0 0 0 4px $thin; font-family: "Scriptorium Garamond", serif; }
-.csstage .clock { font-family: "Scriptorium Garamond", serif; text-shadow: 0 1px 4px black; }      /* its letters are always white, so no paper under them */
+.csstage .unlockbox { background-color: $page; background-image: none; color: $ink; text-shadow: none; border: 44px solid transparent; border-image: url("assets/lock-panel.png") 88 fill / 44px stretch; padding: 14px 30px; box-shadow: 0 6px 26px rgba(0,0,0,.55); font-family: "Scriptorium Garamond", serif; }
+.csstage .clock > box { background-color: rgba(17,13,11,.94); background-image: none; background-clip: padding-box; font-family: "Scriptorium Garamond", serif; color: white; text-shadow: 0 1px 3px black; border: 44px solid transparent; border-image: url("assets/lock-dial.png") 88 fill / 44px stretch; padding: 10px 34px; box-shadow: 0 6px 26px rgba(0,0,0,.55); }      /* its letters are always white, so the plate is the dark one */
 .csstage .unlockbox label { color: $ink; text-shadow: none; background: none; }
 .csstage .unlockbox { font-size: 21px; } .csstage .unlockbox box { border: 0; padding: 0; box-shadow: none; }
 .csstage .unlockbox .caps-message, .csstage .unlockbox .auth-message { color: $accent; font-size: 16px; }
@@ -31,7 +46,7 @@
 .csstage .transparentbutton, .csstage .osk-button { background-color: $tint; background-image: none; border: 1px solid $thin; border-image: none; border-radius: 0; color: $ink; box-shadow: none; padding: 6px; } .csstage .transparentbutton image, .csstage .osk-button image { color: $ink; }
 .csstage .transparentbutton:hover, .csstage .transparentbutton:focus, .csstage .osk-button:hover, .csstage .osk-button:focus { background-color: $select; border-color: $accent; } .csstage .transparentbutton:hover image, .csstage .transparentbutton:focus image { color: $accent; }
 .csstage .faceimage, .csstage .framedimage, .csstage .albumart { border: 1px solid $rule; border-radius: 0; background-color: $page; box-shadow: none; }
-.csstage .toppanel { background-color: $page; background-image: none; border: 1px solid $rule; border-radius: 0; color: $ink; } .csstage .toppanel label, .csstage .toppanel image, .csstage .notificationwidget, .csstage .powerwidget { color: $ink; text-shadow: none; background: none; font-family: "Scriptorium Garamond", serif; }
+.csstage .toppanel { background-color: $page; background-image: none; border: 23px solid transparent; border-image: url("assets/lock-notice.png") 46 fill / 23px stretch; border-radius: 0; color: $ink; padding: 0 6px; } .csstage .toppanel label, .csstage .toppanel image, .csstage .notificationwidget, .csstage .powerwidget { color: $ink; text-shadow: none; background: none; font-family: "Scriptorium Garamond", serif; }
 .csstage .trackname, .csstage .albumartist { color: $ink; text-shadow: none; font-family: "Scriptorium Garamond", serif; } .csstage .volumeslider { background-color: $tint; color: $accent; } .csstage .osk-popover { background-color: $page; }
 .nemo-window:not(.nemo-desktop-window) toolbar .linked button:not(#a):not(#b), .nemo-window:not(.nemo-desktop-window) .path-bar button:not(#a):not(#b) { background-color: $page; background-image: none; border: 1px solid $thin; border-radius: 0; color: $ink; box-shadow: none; }
 .nemo-window:not(.nemo-desktop-window) toolbar .linked button:checked:not(#a):not(#b), .nemo-window:not(.nemo-desktop-window) .path-bar button:checked:not(#a):not(#b), .nemo-window:not(.nemo-desktop-window) toolbar .linked button:hover:not(#a):not(#b) { background-color: $select; color: $accent; border-color: $accent; }

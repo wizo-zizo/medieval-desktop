@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""scriptorium-window: the themes, borders, widgets and town of Scriptorium in one window (GTK 3)."""
-import ast, json, math, os, re, shutil, subprocess, sys, threading
+"""scriptorium-window: the themes, wallpapers, borders, widgets, languages and town of Scriptorium in one window (GTK 3)."""
+import ast, glob, json, os, re, shutil, subprocess, sys, threading, urllib.parse
 try:
     import gi
     gi.require_version("Gtk", "3.0"); gi.require_version("Gdk", "3.0"); gi.require_version("PangoCairo", "1.0")
-    from gi.repository import Gdk, Gio, GLib, Gtk, Pango, PangoCairo
+    from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango, PangoCairo
     import cairo
 except (ImportError, ValueError):
     m = "The Scriptorium window needs GTK 3 for Python: python-gobject and gtk3 on Arch, python3-gi, python3-gi-cairo and gir1.2-gtk-3.0 on Mint, Debian and Ubuntu."
@@ -13,12 +13,18 @@ except (ImportError, ValueError):
 HERE = os.path.dirname(os.path.realpath(__file__)); xdg = lambda v, d: os.environ.get(v) or os.path.join(os.path.expanduser("~"), d)
 DATA, CONF = os.path.join(xdg("XDG_DATA_HOME", ".local/share"), "scriptorium"), os.path.join(xdg("XDG_CONFIG_HOME", ".config"), "scriptorium")
 STATE = os.path.join(xdg("XDG_STATE_HOME", ".local/state"), "scriptorium")
-PT = (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or "").startswith("pt")
+def conf(n):
+    try:
+        with open(os.path.join(CONF, n), encoding="utf-8") as f: return json.load(f)
+    except (OSError, ValueError): return {}
+def tongue(): c = conf("horae.json").get("interface"); return c if c in ("en", "pt") else "pt" if (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or "").startswith("pt") else "en"
+PT = tongue() == "pt"; ART = os.path.join(xdg("XDG_DATA_HOME", ".local/share"), "wallpapers", "scriptorium"); BOOT = os.path.join(DATA, "boot", "boot.sh")
 _ = lambda en, pt: pt if PT else en
 #        page       ink        red        dim        rule       thin       tint
 INKS = {"vellum light": ("#efe7d4", "#1d1714", "#8e2a1e", "#6d6152", "#1d1714", "#6d6152", "#e6dbc2"), "vellum dark": ("#1b1714", "#e6dac2", "#d8755f", "#a3957c", "#7d6f55", "#51483b", "#2b241e"),
-        "marian light": ("#eef2f8", "#14234a", "#1f4fa8", "#56658a", "#1d3a7a", "#7f90b5", "#dbe4f1"), "marian dark": ("#0f1a33", "#ebe6d6", "#d9b65e", "#9fabc4", "#93804f", "#3a4a70", "#1a294a")}
-LOOKS = [("vellum light", _("Vellum, by day", "Velino, de dia")), ("vellum dark", _("Vellum, by night", "Velino, de noite")), ("marian light", _("Marian, by day", "Mariano, de dia")), ("marian dark", _("Marian, by night", "Mariano, de noite"))]
+        "marian light": ("#eef2f8", "#14234a", "#1f4fa8", "#56658a", "#1d3a7a", "#7f90b5", "#dbe4f1"), "marian dark": ("#11234f", "#ebe6d6", "#d9b65e", "#a8b8dd", "#b0954f", "#3f5fa6", "#1b3369"),
+        "lent light": ("#e9e5e4", "#221b27", "#653076", "#675e6c", "#3f2a4a", "#8d8093", "#dbd5d7"), "lent dark": ("#17131a", "#dfd8d7", "#b98acb", "#a095a4", "#76617f", "#463a4d", "#261f2b")}
+LOOKS = [("vellum light", _("Vellum, by day", "Velino, de dia")), ("marian light", _("Marian, by day", "Mariano, de dia")), ("lent light", _("Lent, by day", "Quaresma, de dia")), ("vellum dark", _("Vellum, by night", "Velino, de noite")), ("marian dark", _("Marian, by night", "Mariano, de noite")), ("lent dark", _("Lent, by night", "Quaresma, de noite"))]
 WIDGETS = [("horae", _("Canonical hours", "Horas canônicas")), ("clock", _("Clock and calendar", "Relógio e calendário")), ("tempestas", _("Weather", "Tempo")), ("biblia", _("Bible", "Bíblia")), ("spotify", _("Music", "Música"))]
 PLATES = {}
 
@@ -54,6 +60,20 @@ def desklets():
     s = run("gsettings", "get", "org.cinnamon", "enabled-desklets")[1]
     try: return ast.literal_eval(re.sub(r"^@as ", "", s))
     except (ValueError, SyntaxError): return []
+MOTUS = "motus@scriptorium"
+def moving():
+    if not cinnamon(): return run(shutil.which("kreadconfig6") or "kreadconfig5", "--file", "kwinrc", "--group", "Plugins", "--key", "scriptorium_leavesEnabled")[1] == "true"
+    return MOTUS in run("gsettings", "get", "org.cinnamon", "enabled-extensions")[1]
+def move(on):
+    if not cinnamon():
+        run(shutil.which("kwriteconfig6") or "kwriteconfig5", "--file", "kwinrc", "--group", "Plugins", "--key", "scriptorium_leavesEnabled", "true" if on else "false"); t = next(filter(None, map(shutil.which, ("qdbus6", "qdbus-qt6", "qdbus"))), None)
+        return run(t, "org.kde.KWin", "/KWin", "reconfigure") if t else (0, "", "")
+    try: l = ast.literal_eval(re.sub(r"^@as ", "", run("gsettings", "get", "org.cinnamon", "enabled-extensions")[1]))
+    except (ValueError, SyntaxError): l = []
+    l = [x for x in l if x != MOTUS] + ([MOTUS] if on else []); return run("gsettings", "set", "org.cinnamon", "enabled-extensions", str(l) if l else "[]")
+def hung():
+    if cinnamon(): return urllib.parse.unquote(run("gsettings", "get", "org.cinnamon.desktop.background", "picture-uri")[1].strip("'").removeprefix("file://"))
+    r = script('const d = desktops()[0]; d.currentConfigGroup = ["Wallpaper", d.wallpaperPlugin, "General"]; print(String(d.readConfig("Image")))'); return urllib.parse.unquote(r.removeprefix("file://"))
 def out():
     if cinnamon(): return {d.split("@")[0] for d in desklets() if "@scriptorium:" in d}
     r = script('print(JSON.stringify(desktops().reduce((a, d) => a.concat(d.widgets().map(w => w.type)), [])))')
@@ -71,65 +91,119 @@ def put(w, on):
     script(f'desktops()[0].addWidget("org.scriptorium.{w}")' if on else f'desktops().forEach(d => d.widgets("org.scriptorium.{w}").forEach(x => x.remove()))'); return 0, "", ""
 
 
+TITLES = {"zurbaran-house-at-nazareth-1640": "Zurbarán, 1640", "bohemian-missal-crucifixion-1330": _("Bohemian missal, 1330", "Missal da Boêmia, 1330"), "belles-heures-saint-jerome-1409": "Belles Heures, 1409", "burne-jones-adoration-of-the-magi-1904": "Burne-Jones, 1904", "codex-aureus-of-saint-emmeram-870": "Codex Aureus, 870",
+          "dore-rosa-celeste-1868": "Doré, 1868", "durer-saint-jerome-1514": "Dürer, 1514", "fra-angelico-coronation-of-the-virgin-1420s": "Fra Angelico, 1420s", "gentile-coronation-of-the-virgin-1420": "Gentile da Fabriano, 1420", "nuremberg-chronicle-nuremberg-1493": "Nürnberg, 1493", "nuremberg-chronicle-regensburg-1493": "Regensburg, 1493",
+          "nuremberg-chronicle-world-map-1493": "Mappa mundi, 1493", "spinola-hours-tree-of-jesse-1520": "Spinola Hours, 1520", "ultrawide-nuremberg-chronicle-regensburg-1493": "Regensburg, ultrawide", "van-eyck-adoration-of-the-lamb-1432": "Van Eyck, 1432"}
 class Window(Gtk.Window):
-    def __init__(s):
-        super().__init__(title="Scriptorium", icon_name="scriptorium", default_width=640, resizable=False)
-        s.look, s.borders, s.busy, s.quiet = "vellum light", "engraved", False, True
+    def __init__(s, page="themes"):
+        super().__init__(title="Scriptorium", icon_name="scriptorium", default_width=700, resizable=False)
+        s.look, s.borders, s.busy, s.quiet, s.hung = "vellum light", "engraved", False, True, ""
         s.css = Gtk.CssProvider(); Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), s.css, 900)
         frame = Gtk.Overlay(name="leaf"); s.add(frame); back = Gtk.DrawingArea(); back.connect("draw", s.paint); frame.add(back)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin=42); frame.add_overlay(box); frame.set_overlay_pass_through(box, False)
         size = Gtk.SizeGroup(mode=Gtk.SizeGroupMode.BOTH)      # the painted sheet is as large as what lies on it
         size.add_widget(box); size.add_widget(back); s.back = back
         box.pack_start(s.text("Scriptorium", "title"), False, False, 0)
-        cards = Gtk.Grid(column_spacing=12, row_spacing=10, column_homogeneous=True); box.pack_start(cards, False, False, 0); s.cards = {}
-        for i, (k, name) in enumerate(LOOKS):
-            b = Gtk.Button(); v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4); a = Gtk.DrawingArea(width_request=262, height_request=112); a.connect("draw", s.card, k)
-            v.add(a); v.add(s.text(name)); b.add(v); b.get_style_context().add_class("card"); b.get_accessible().set_name(name); b.connect("clicked", lambda _, k=k: s.do(lambda: ours("scriptorium", *k.split()), "dark" if k.endswith("dark") else k.split()[0]))
-            cards.attach(b, i % 2, i // 2, 1, 1); s.cards[k] = b
-        b = Gtk.Button(label=_("Turn day into night", "Virar o dia em noite")); b.connect("clicked", lambda _: s.do(lambda: ours("scriptorium", "toggle"), "light" if s.look.endswith("dark") else "dark")); s.turn = b; box.pack_start(b, False, False, 0)
-        s.rows = Gtk.Grid(column_spacing=16, row_spacing=9); box.pack_start(s.rows, False, False, 4)
-        line = Gtk.Box(spacing=6); s.kinds = {}
-        for k, name in (("engraved", _("Engraved", "Gravadas")), ("compact", _("Narrow", "Estreitas")), ("plain", _("Double rule", "Fio duplo"))):
-            t = Gtk.ToggleButton(label=name); t.connect("clicked", lambda t, k=k: s.quiet or s.do(lambda: ours("scriptorium", "borders", k))); line.add(t); s.kinds[k] = t
-        s.row(0, _("Borders", "Bordas"), line)
-        s.season = Gtk.Switch(halign=Gtk.Align.START, valign=Gtk.Align.CENTER); s.season.connect("notify::active", lambda w, _: s.quiet or s.do(lambda on=w.get_active(): ours("scriptorium", "seasons", "on" if on else "off")))
-        l = Gtk.Box(spacing=12); l.add(s.season); l.add(s.text(_("Colours of the liturgical year", "Cores do ano litúrgico"), "dim")); s.row(1, _("Seasons", "Tempos"), l)
-        flow = Gtk.Box(spacing=6); s.out = {}
-        for k, name in WIDGETS:
-            t = Gtk.ToggleButton(label=name); t.connect("toggled", lambda t, k=k: s.quiet or s.do(lambda on=t.get_active(): put(k, on))); flow.add(t); s.out[k] = t
-        s.row(2, "Widgets", flow)
-        l = Gtk.Box(spacing=6); s.town = Gtk.Entry(placeholder_text=_("Porto, Portugal", "Betim, Brasil"), width_chars=24); ok = Gtk.Button(label=_("Set", "Usar")); s.town.connect("activate", s.name_town); ok.connect("clicked", s.name_town); l.add(s.town); l.add(ok)
-        s.town.set_tooltip_text(_("Asked of open-meteo.com. Leave it empty to stop asking.", "Consulta o open-meteo.com. Deixe vazio para parar.")); s.row(3, _("Weather in", "Tempo em"), l)
-        s.word = s.text("", "word"); s.word.set_line_wrap(True); s.word.set_max_width_chars(60); s.word.set_size_request(-1, 48); box.pack_start(s.word, False, False, 0)
+        s.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=160); tabs = Gtk.StackSwitcher(stack=s.stack, halign=Gtk.Align.CENTER); tabs.get_style_context().add_class("tabs"); box.pack_start(tabs, False, False, 0); box.pack_start(s.stack, False, False, 4)
+        for n, t, make in (("themes", _("Themes", "Temas"), s.themes), ("pictures", _("Wallpapers", "Papéis de parede"), s.pictures), ("desk", _("Desk", "Mesa"), s.desk)): p = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10); make(p); s.stack.add_titled(p, n, t)
+        s.word = s.text("", "word"); s.word.set_line_wrap(True); s.word.set_max_width_chars(64); s.word.set_size_request(-1, 48); box.pack_start(s.word, False, False, 0)
         s.connect("destroy", Gtk.main_quit); s.connect("key-press-event", lambda w, e: e.keyval == Gdk.KEY_Escape and w.destroy())
-        s.style(); s.do(lambda: (0, "", ""), first=True)
+        s.style(); s.do(lambda: (0, "", ""), first=True); s.first = page
     def text(s, t, cls=None):
         l = Gtk.Label(label=t); l.set_justify(Gtk.Justification.CENTER); cls and l.get_style_context().add_class(cls); return l
-    def row(s, n, name, w): l = s.text(name, "head"); l.set_halign(Gtk.Align.END); s.rows.attach(l, 0, n, 1, 1); s.rows.attach(w, 1, n, 1, 1)
+    def row(s, g, n, name, w, note=None):
+        l = s.text(name, "head"); l.set_halign(Gtk.Align.END); l.set_valign(Gtk.Align.START); l.set_margin_top(3); g.attach(l, 0, n, 1, 1); b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2); b.add(w); g.attach(b, 1, n, 1, 1)
+        if note: k = s.text(note, "dim"); k.set_halign(Gtk.Align.START); k.set_justify(Gtk.Justification.LEFT); k.set_line_wrap(True); k.set_max_width_chars(58); k.set_xalign(0); b.add(k)
+    def choices(s, items, act):
+        line = Gtk.Box(spacing=6); d = {}
+        for k, name in items: t = Gtk.ToggleButton(label=name); t.connect("clicked", lambda t, k=k: s.quiet or act(k, t.get_active())); line.add(t); d[k] = t
+        return line, d
+    def switch(s, act):
+        w = Gtk.Switch(halign=Gtk.Align.START, valign=Gtk.Align.CENTER); w.connect("notify::active", lambda w, _p: s.quiet or act(w.get_active())); return w
+    def themes(s, box):
+        cards = Gtk.Grid(column_spacing=10, row_spacing=10, column_homogeneous=True); box.pack_start(cards, False, False, 0); s.cards = {}
+        for i, (k, name) in enumerate(LOOKS):
+            b = Gtk.Button(); v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4); a = Gtk.DrawingArea(width_request=212, height_request=112); a.connect("draw", s.card, k)
+            v.add(a); v.add(s.text(name)); b.add(v); b.get_style_context().add_class("card"); b.get_accessible().set_name(name); b.connect("clicked", lambda _b, k=k: s.do(lambda: ours("scriptorium", *k.split()), "lent" if k.startswith("lent") else "dark" if k.endswith("dark") else k.split()[0]))
+            cards.attach(b, i % 3, i // 3, 1, 1); s.cards[k] = b
+        b = Gtk.Button(label=_("Turn day into night", "Virar o dia em noite")); b.connect("clicked", lambda _b: s.do(lambda: ours("scriptorium", "toggle"), "light" if s.look.endswith("dark") else "dark")); s.turn = b; box.pack_start(b, False, False, 0)
+        g = Gtk.Grid(column_spacing=16, row_spacing=10); box.pack_start(g, False, False, 4)
+        line, s.kinds = s.choices((("engraved", _("Engraved", "Gravadas")), ("compact", _("Narrow", "Estreitas")), ("plain", _("Double rule", "Fio duplo"))), lambda k, on: s.do(lambda: ours("scriptorium", "borders", k))); s.row(g, 0, _("Borders", "Bordas"), line)
+        s.season = s.switch(lambda on: s.do(lambda: ours("scriptorium", "seasons", "on" if on else "off"))); s.row(g, 1, _("Seasons", "Tempos"), s.season, _("Borders and wallpaper follow the liturgical year.", "As bordas e o papel de parede seguem o ano litúrgico."))
+        s.motion = s.switch(lambda on: s.do(lambda: move(on))); s.row(g, 2, _("Movement", "Movimento"), s.motion, _("Windows open as a book, menus unroll as a scroll.", "As janelas abrem como livro, os menus se desenrolam."))
+    def pictures(s, box):
+        sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, height_request=430); s.flow = Gtk.FlowBox(max_children_per_line=3, min_children_per_line=3, column_spacing=8, row_spacing=8, selection_mode=Gtk.SelectionMode.NONE, homogeneous=True); sc.add(s.flow); box.pack_start(sc, True, True, 0); s.shown = {}
+        for f in sorted(glob.glob(os.path.join(ART, "*.jpg"))): s.picture(f, len(s.shown))
+        if not s.shown: box.pack_start(s.text(_("The wallpapers haven't been installed. Run scriptorium-update.", "Os papéis de parede não foram instalados. Rode scriptorium-update."), "dim"), False, False, 0)
+        b = Gtk.Button(label=_("Another picture …", "Outra imagem …")); b.connect("clicked", s.other); box.pack_start(b, False, False, 0)
+    def picture(s, f, at):
+        n = os.path.basename(f)[:-4]; b = Gtk.Button(); v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3); small = os.path.join(ART, "small", n + ".jpg"); im = Gtk.Image(); im.set_size_request(192, 108)
+        try: im.set_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(small if os.path.exists(small) else f, 192, 108, False))
+        except GLib.Error: return
+        l = s.text(TITLES.get(n, n.replace("-", " ").replace("_", " "))); l.set_ellipsize(Pango.EllipsizeMode.END); l.set_max_width_chars(20)
+        v.add(im); v.add(l); b.add(v); b.get_style_context().add_class("card"); b.connect("clicked", lambda _b: s.do(lambda: ours("scriptorium", "wallpaper", f))); s.flow.insert(b, at); s.shown[f] = b; b.show_all()
+    def other(s, *_a):
+        d = Gtk.FileChooserNative(title=_("A picture for the desktop", "Uma imagem para a área de trabalho"), transient_for=s, action=Gtk.FileChooserAction.OPEN); k = Gtk.FileFilter(); k.set_name(_("Pictures", "Imagens")); k.add_mime_type("image/*"); d.add_filter(k)
+        if d.run() == Gtk.ResponseType.ACCEPT: f = d.get_filename(); f in s.shown or s.picture(f, 0); s.do(lambda: ours("scriptorium", "wallpaper", f))
+        d.destroy()
+    def desk(s, box):
+        g = Gtk.Grid(column_spacing=16, row_spacing=14); box.pack_start(g, False, False, 4)
+        line, s.out = s.choices(WIDGETS, lambda k, on: s.do(lambda: put(k, on))); s.row(g, 0, "Widgets", line)
+        line, s.langs = s.choices((("la", "Latine"), ("en", "English"), ("pt", "Português")), s.speak); s.row(g, 1, _("Texts in", "Textos em"), line, _("For the hours, the readings, the calendar, the weather and the Bible.", "Para as horas, as leituras, o calendário, o tempo e a Bíblia."))
+        line, s.ui = s.choices((("en", "English"), ("pt", "Português")), lambda k, on: s.do(lambda: ours("scriptorium", "languages", "", "--interface=" + k), after=s.again)); s.row(g, 2, _("This window", "Esta janela"), line, _("And the remarks.", "E os comentários."))
+        l = Gtk.Box(spacing=6); s.town = Gtk.Entry(placeholder_text=_("Porto, Portugal", "Betim, Brasil"), width_chars=26); ok = Gtk.Button(label=_("Set", "Usar")); s.town.connect("activate", s.name_town); ok.connect("clicked", s.name_town); l.add(s.town); l.add(ok)
+        s.row(g, 3, _("Weather in", "Tempo em"), l, _("Asked of open-meteo.com. Leave it empty to stop asking.", "Consulta o open-meteo.com. Deixe vazio para parar."))
+        l = Gtk.Box(spacing=6); b = Gtk.Button(label=_("Look at it", "Ver como fica")); b.connect("clicked", lambda _b: s.lock()); l.add(b); s.row(g, 4, _("Lock screen", "Bloqueio"), l, _("Locks the screen now. Your password opens it.", "Bloqueia a tela agora. A sua senha abre."))
+        if os.path.exists(BOOT):
+            l = Gtk.Box(spacing=6); a = Gtk.Button(label=_("Put it on", "Instalar")); a.connect("clicked", lambda _b: s.boot()); z = Gtk.Button(label=_("Take it off", "Remover")); z.connect("clicked", lambda _b: s.boot(True)); l.add(a); l.add(z)
+            s.row(g, 5, _("Boot menu", "Menu de boot"), l, _("For GRUB or Limine, in the theme you have on now. It asks for your password, because it changes files of the system.", "Para GRUB ou Limine, no tema que está ligado agora. Pede a sua senha, porque muda arquivos do sistema."))
+    def speak(s, k, on):
+        ls = [x for x in s.speaking if x != k] + ([k] if on else [])
+        if not ls: s.quiet = True; s.langs[k].set_active(True); s.quiet = False; return
+        s.do(lambda: ours("scriptorium", "languages", ",".join(ls)))
+    def again(s):      # in the other language
+        os.execv(sys.executable, [sys.executable, os.path.realpath(__file__), "desk"])
+    def lock(s):
+        subprocess.Popen(["cinnamon-screensaver-command", "--lock"] if cinnamon() and shutil.which("cinnamon-screensaver-command") else ["loginctl", "lock-session"], start_new_session=True)
+    def boot(s, away=False):
+        a = ["pkexec", "bash", BOOT] + (["--uninstall"] if away else ["--" + s.look.split()[0], "--" + s.look.split()[1]])
+        if not away: m = Gdk.Display.get_default().get_primary_monitor() or Gdk.Display.get_default().get_monitor(0); q = m.get_geometry(); k = m.get_scale_factor(); a.append(f"--resolution={q.width * k}x{q.height * k}")
+        def act():
+            if not shutil.which("pkexec"): return 1, "", "pkexec: " + _("not installed", "não instalado")
+            try: r = subprocess.run(a, capture_output=True, text=True, timeout=400)
+            except (OSError, subprocess.TimeoutExpired) as e: return 1, "", str(e)
+            t = [x for x in (r.stdout + "\n" + (r.stderr if r.returncode else "")).split("\n") if x.strip()]; return 1, "", _("Nothing was changed.", "Nada foi mudado.") if r.returncode in (126, 127) else " ".join(x for x in t if x.startswith(("GRUB", "Limine", "Your", "You ", "Nothing", "No ", "Secure"))) or (t[-1] if t else "")
+        s.do(act)
     def name_town(s, *_a):
         t = s.town.get_text().strip(); s.do(lambda: ours("tempestas", "place", t) if t else ours("tempestas", "off"))
 
     # every change runs beside the window, which then reads again how things stand
-    def do(s, act, about=None, first=False):
+    def do(s, act, about=None, first=False, after=None):
         if s.busy: return
-        s.busy = True; s.rows.set_sensitive(first); s.word.set_text("" if first else _("The scribe is at work …", "O copista está trabalhando …"))
+        s.busy = True; s.stack.set_sensitive(first); s.word.set_text("" if first else _("The scribe is at work …", "O copista está trabalhando …"))
         def work():
-            code, _o, err = act(); st = ours("scriptorium", "status")[1]
             try:
-                with open(os.path.join(CONF, "weather.json"), encoding="utf-8") as f: town = json.load(f)["name"]
-            except (OSError, ValueError, KeyError): town = ""
-            on = "" if first else err if code else ""; deco = run("gsettings", "get", "org.cinnamon.desktop.interface", "gtk-theme")[1] if cinnamon() else run(shutil.which("kreadconfig6") or "kreadconfig5", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "theme")[1]
-            q = "" if on else ours("titivillus", "-l", "pt" if PT else "en", *(["about", about] if about else []))[1]
-            GLib.idle_add(s.settle, st, deco, town, out(), os.path.exists(os.path.join(STATE, "seasons.json")), on or q)
+                code, _o, err = act(); st = ours("scriptorium", "status")[1]; town = conf("weather.json").get("name", "")
+                on = "" if first else err if code else ""; deco = run("gsettings", "get", "org.cinnamon.desktop.interface", "gtk-theme")[1] if cinnamon() else run(shutil.which("kreadconfig6") or "kreadconfig5", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "theme")[1]
+                q = "" if on else ours("titivillus", "-l", "pt" if PT else "en", *(["about", about] if about else []))[1]; ls = conf("horae.json").get("languages") or ["la", "pt"]
+                now = dict(st=st, deco=deco, town=town, lie=out(), seasons=os.path.exists(os.path.join(STATE, "seasons.json")), word=on or q, ls=ls, pic=hung(), moves=moving())
+            except Exception as e: now = {"word": str(e)}      # the window must come back, whatever went wrong
+            GLib.idle_add(s.settle, now, None if now.get("st") is None else after)
         threading.Thread(target=work, daemon=True).start()
-    def settle(s, st, deco, town, lie, seasons, word):
-        s.quiet = True; s.look = st if st in INKS else "vellum light"; s.borders = "compact" if "-Compact" in deco else "engraved" if "-Engraved" in deco else "plain" if "Scriptorium" in deco else ""
-        for k, t in s.kinds.items(): t.set_active(k == s.borders)
-        for k, t in s.out.items(): t.set_active(k in lie)
-        s.season.set_active(seasons); s.town.has_focus() or s.town.set_text(town); s.word.set_text(word); s.rows.set_sensitive(True)
-        s.turn.set_label(_("Turn night into day", "Virar a noite em dia") if s.look.endswith("dark") else _("Turn day into night", "Virar o dia em noite"))
-        for k, b in s.cards.items(): c = b.get_style_context(); (c.add_class if k == s.look and s.borders else c.remove_class)("here")
-        s.style(); s.quiet = s.busy = False
+    def settle(s, n, after=None):
+        if after: return after()
+        s.word.set_text(n["word"]); s.stack.set_sensitive(True)
+        if "st" in n:
+            deco = n["deco"]; s.quiet = True; s.look = n["st"] if n["st"] in INKS else "vellum light"; s.borders = "compact" if "-Compact" in deco else "engraved" if "-Engraved" in deco else "plain" if "Scriptorium" in deco else ""; s.speaking = n["ls"]
+            for d, on in ((s.kinds, {s.borders}), (s.out, n["lie"]), (s.langs, set(n["ls"])), (s.ui, {"pt" if PT else "en"})):
+                for k, t in d.items(): t.set_active(k in on)
+            s.season.set_active(n["seasons"]); s.motion.set_active(n["moves"]); s.town.has_focus() or s.town.set_text(n["town"])
+            s.turn.set_label(_("Turn night into day", "Virar a noite em dia") if s.look.endswith("dark") else _("Turn day into night", "Virar o dia em noite"))
+            for k, b in s.cards.items(): c = b.get_style_context(); (c.add_class if k == s.look and s.borders else c.remove_class)("here")
+            for f, b in s.shown.items(): c = b.get_style_context(); (c.add_class if f == n["pic"] else c.remove_class)("here")
+            if s.first: s.stack.set_visible_child_name(s.first); s.first = None
+            s.style()
+        s.quiet = s.busy = False
 
     def style(s):
         page, ink, red, dim, rule, thin, tint = INKS[s.look]; on = page
@@ -139,10 +213,11 @@ class Window(Gtk.Window):
         #leaf label.head {{ font-family: 'Scriptorium Textura', serif; font-size: 19px; font-weight: normal; }} #leaf label.dim {{ color: {dim}; }} #leaf label.word {{ font-style: italic; font-size: 17px; }}
         #leaf button {{ background: {page}; border: 1px solid {thin}; border-radius: 0; box-shadow: none; padding: 4px 10px; text-shadow: none; }}
         #leaf button:hover {{ background: {tint}; border-color: {red}; }} #leaf button:focus {{ outline: 1px solid {red}; outline-offset: -4px; }}
-        #leaf button:checked {{ background: {red}; border-color: {red}; }} #leaf button:checked label {{ color: {on}; }}
+        #leaf button:checked {{ background: {red}; border-color: {red}; }} #leaf button:checked label {{ color: {on}; }} #leaf .tabs button {{ border: 0; border-bottom: 2px solid {thin}; background: transparent; padding: 2px 18px; box-shadow: none; }} #leaf .tabs button label {{ font-family: 'Scriptorium Textura', serif; font-size: 20px; font-weight: normal; }} #leaf .tabs button:checked {{ background: transparent; border-color: {red}; }} #leaf .tabs button:checked label {{ color: {red}; }}
+        #leaf scrolledwindow, #leaf viewport, #leaf flowbox, #leaf flowboxchild {{ background: transparent; border: 0; padding: 0; }} #leaf scrollbar {{ background: {tint}; border: 0; }} #leaf scrollbar slider {{ background: {thin}; border-radius: 0; min-width: 7px; }}
         #leaf button.card {{ padding: 6px; }} #leaf button.card.here {{ border: 3px solid {red}; padding: 4px; }} #leaf button.card.here label {{ color: {red}; }}
         #leaf entry {{ background: {tint}; color: {ink}; border: 1px solid {thin}; border-radius: 0; box-shadow: none; caret-color: {red}; font-family: 'Scriptorium Garamond', serif; font-size: 16px; }} #leaf entry:focus {{ border-color: {red}; }}
-        #leaf switch {{ background: {tint}; border: 1px solid {thin}; border-radius: 0; }} #leaf switch:checked {{ background: {red}; }} #leaf switch slider {{ background: {ink}; border: 1px solid {page}; border-radius: 0; box-shadow: none; }}
+        #leaf switch {{ background: {tint}; background-image: none; border: 1px solid {thin}; border-radius: 0; }} #leaf switch:checked {{ background: {red}; }} #leaf switch slider {{ background: {ink}; border: 1px solid {page}; border-radius: 0; box-shadow: none; }}
         """.encode()); s.back.queue_draw()
     def paint(s, a, c):
         w, h = a.get_allocated_width(), a.get_allocated_height(); I = INKS[s.look]; c.set_source_rgb(*rgb(I[0])); c.paint(); border(c, s.look, 5, 5, w - 10, h - 10, 22); c.set_source_rgb(*rgb(I[4])); c.set_line_width(1); c.rectangle(30.5, 30.5, w - 61, h - 61); c.stroke()
@@ -151,9 +226,10 @@ class Window(Gtk.Window):
         c.set_source_rgb(*rgb(page)); c.paint(); border(c, look, 0, 0, w, h, 13); c.set_source_rgb(*rgb(rule)); c.set_line_width(1); c.rectangle(16.5, 16.5, w - 33, h - 33); c.stroke()
         def say(t, font, size, col, x, y):
             l = PangoCairo.create_layout(c); o = cairo.FontOptions(); o.set_antialias(cairo.ANTIALIAS_GRAY); PangoCairo.context_set_font_options(l.get_context(), o); f = Pango.FontDescription(font); f.set_absolute_size(size * Pango.SCALE); l.set_font_description(f); l.set_text(t, -1); c.set_source_rgb(*rgb(col)); c.move_to(x, y); PangoCairo.show_layout(c, l)
-        night = look.endswith("dark"); c.set_source_rgb(*rgb(rule if night else page)); c.rectangle(26, 27, 58, 58); c.fill(); letter = "D" if "vellum" in look else "A"
-        say(letter, "Scriptorium Initials", 58, page if night else rule, 26, 27)
-        for i, (t, col) in enumerate((("omine, labia mea", red), ("aperies: et os meum", ink), ("annuntiabit laudem", ink)) if letter == "D" else (("ve Maria, gratia", red), ("plena, Dominus", ink), ("tecum: benedicta tu", ink))): say(t, "Scriptorium Textura", 18, col, 92, 25 + i * 20)
+        night = look.endswith("dark"); c.set_source_rgb(*rgb(rule if night else page)); c.rectangle(24, 27, 52, 52); c.fill(); letter = {"v": "D", "m": "A", "l": "M"}[look[0]]
+        say(letter, "Scriptorium Initials", 52, page if night else rule, 24, 27)
+        words = {"D": ("omine, labia", "mea aperies:", "et os meum"), "A": ("ve Maria,", "gratia plena,", "Dominus"), "M": ("emento homo", "quia pulvis", "es, et in …")}[letter]
+        for i, t in enumerate(words): say(t, "Scriptorium Textura", 17, red if not i else ink, 83, 25 + i * 20)
 if __name__ == "__main__":
     if sys.argv[1:2] in (["-h"], ["--help"]): print(__doc__); sys.exit()
-    GLib.set_prgname("scriptorium"); w = Window(); w.show_all(); Gtk.main()
+    GLib.set_prgname("scriptorium"); w = Window(sys.argv[1] if sys.argv[1:2] and sys.argv[1] in ("themes", "pictures", "desk") else "themes"); w.show_all(); Gtk.main()

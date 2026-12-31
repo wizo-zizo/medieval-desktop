@@ -1,0 +1,14 @@
+{
+ "KPlugin": {
+  "Id": "Scriptorium-Lent", "Name": "Scriptorium Lent",
+  "Description": "Ruled paper for the panel, notifications and pop-ups",
+  "Authors": [
+   {
+    "Name": "Scriptorium"
+   }
+  ],
+  "License": "MIT",
+  "Version": "1.0"
+ },
+ "X-Plasma-API": "5.0"
+}

@@ -79,11 +79,19 @@ PlasmoidItem {
             RowLayout {
                 Layout.fillWidth: true
                 Turn { text: "‹"; by: -1; Accessible.name: "Previous chapter" }
-                Say {
-                    Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; color: head.containsMouse || sheet.choosing ? root.inks.rub : root.inks.ink; font { family: "Scriptorium Textura"; pixelSize: 25 }
-                    text: root.page ? root.page.la + (root.page.chapters > 1 ? " " + root.page.chapter : "") : root.error ? "" : "Biblia Sacra"; Accessible.role: Accessible.Button; Accessible.name: "Choose a book"
-                    MouseArea { id: head; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { sheet.choosing = !sheet.choosing; sheet.chosen = ""; } }
+                Item { Layout.fillWidth: true }
+                component Open: Rectangle {      // the book and the chapter are two things to press, each opening its own table
+                    id: open
+                    property alias label: name.text
+                    property bool on: false
+                    signal pressed()
+                    implicitWidth: name.implicitWidth + 20; implicitHeight: name.implicitHeight + 4; color: on || over.hovered ? root.inks.tint : "transparent"; border { width: 1; color: on || over.hovered ? root.inks.rub : root.inks.thin }
+                    Say { id: name; anchors.centerIn: parent; color: open.on || over.hovered ? root.inks.rub : root.inks.ink; font { family: "Scriptorium Textura"; pixelSize: 21 } }
+                    HoverHandler { id: over; cursorShape: Qt.PointingHandCursor } TapHandler { onTapped: open.pressed() } Accessible.role: Accessible.Button; Accessible.name: label
                 }
+                Open { label: (root.page ? root.page.la : "Biblia Sacra") + " ▾"; on: sheet.choosing && !sheet.chosen; onPressed: { sheet.choosing = !on; sheet.chosen = ""; } }
+                Open { visible: (root.page?.chapters ?? 1) > 1; label: (root.page?.chapter ?? "") + " ▾"; on: sheet.choosing && !!sheet.chosen; onPressed: { if (on) { sheet.choosing = false; return; } many.model = root.page.chapters; sheet.chosen = root.page.book; sheet.choosing = true; } }
+                Item { Layout.fillWidth: true }
                 Turn { text: "›"; by: 1; Accessible.name: "Next chapter" }
             }
             Plate { Layout.fillWidth: true; implicitHeight: w; inks: root.inks; rows: false; w: 11; visible: sheet.body > 0 }

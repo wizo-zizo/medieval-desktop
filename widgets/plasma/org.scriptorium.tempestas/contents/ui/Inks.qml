@@ -1,13 +1,14 @@
-// The theme's inks. Follows the desktop's colours, light or dark and red or blue, unless this widget is told otherwise.
+// The theme's inks. Follows the desktop's colours, light or dark and in which of the three themes, unless this widget is told otherwise.
 import QtQuick
 QtObject {
     id: inks
     property string mode: "auto"        // light, dark or auto
-    property string palette: "auto"     // vellum, marian or auto
+    property string palette: "auto"     // vellum, marian, lent or auto
     property bool clear: false          // over a picture, the paler ink is made stronger
     property SystemPalette desktop: SystemPalette { }
     readonly property bool dark: mode === "dark" || (mode !== "light" && desktop.window.hslLightness < .5)
-    readonly property bool blue: palette === "marian" || (palette !== "vellum" && desktop.window.hslHue > .54 && desktop.window.hslHue < .7 && desktop.window.hslSaturation > .24)
+    function near(a, b) { const c = Qt.color(b); return Math.abs(a.r - c.r) + Math.abs(a.g - c.g) + Math.abs(a.b - c.b) < .03; }
+    readonly property string hue: all[palette] ? palette : near(desktop.window, "#e1dddd") || near(desktop.window, "#1a161d") ? "lent" : desktop.window.hslHue > .54 && desktop.window.hslHue < .7 && desktop.window.hslSaturation > .24 ? "marian" : "vellum"
     readonly property var all: ({
         "vellum": {
                 "page": "#efe7d4",
@@ -43,18 +44,20 @@ QtObject {
                 "strong": "#2f4170"
         },
         "marian-dark": {
-                "page": "#0f1a33",
-                "tint": "#1a294a",
+                "page": "#11234f",
+                "tint": "#1b3369",
                 "ink": "#ebe6d6",
-                "dim": "#9fabc4",
+                "dim": "#a8b8dd",
                 "accent": "#d9b65e",
-                "on": "#0f1a33",
-                "rule": "#93804f",
-                "thin": "#3a4a70",
-                "strong": "#c9d2e4"
-        }
+                "on": "#11234f",
+                "rule": "#b0954f",
+                "thin": "#3f5fa6",
+                "strong": "#ccd8f0"
+        },
+        "lent": { "page": "#e9e5e4", "tint": "#dbd5d7", "ink": "#221b27", "dim": "#675e6c", "accent": "#653076", "on": "#f4f1f0", "rule": "#3f2a4a", "thin": "#8d8093", "strong": "#463a4e" },
+        "lent-dark": { "page": "#17131a", "tint": "#261f2b", "ink": "#dfd8d7", "dim": "#a095a4", "accent": "#b98acb", "on": "#17131a", "rule": "#76617f", "thin": "#463a4d", "strong": "#c9bfcb" }
     })
-    readonly property string look: (blue ? "marian" : "vellum") + (dark ? "-dark" : "")
+    readonly property string look: hue + (dark ? "-dark" : "")
     readonly property var p: all[look]
     readonly property color page: p.page
     readonly property color tint: p.tint

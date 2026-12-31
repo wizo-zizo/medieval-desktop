@@ -4,10 +4,14 @@ const Cairo = imports.cairo;
 const Main = imports.ui.main;
 const PopupMenu = imports.ui.popupMenu;
 // one constant per line: Cinnamon exports only the first name of a list
-const LIGHT = { INK: "#1d1714", DIM: "#6d6152", OFF: "#a3977f", RUB: "#8e2a1e", PAGE: "#efe7d4", TINT: "#e6dbc2", RULE: "#1d1714", THIN: "#6d6152", STRONG: "#40362e", dark: false, blue: false };
-const DARK = { INK: "#e6dac2", DIM: "#a3957c", OFF: "#8a7d68", RUB: "#d8755f", PAGE: "#1b1714", TINT: "#2b241e", RULE: "#7d6f55", THIN: "#51483b", STRONG: "#cfc2a8", dark: true, blue: false };
-const BLUE = { INK: "#14234a", DIM: "#56658a", OFF: "#8fa0c2", RUB: "#1f4fa8", PAGE: "#eef2f8", TINT: "#dbe4f1", RULE: "#1d3a7a", THIN: "#7f90b5", STRONG: "#2f4170", dark: false, blue: true };
-const NIGHT = { INK: "#ebe6d6", DIM: "#9fabc4", OFF: "#6d7ca0", RUB: "#d9b65e", PAGE: "#0f1a33", TINT: "#1a294a", RULE: "#93804f", THIN: "#3a4a70", STRONG: "#c9d2e4", dark: true, blue: true };
+const LIGHT = { INK: "#1d1714", DIM: "#6d6152", OFF: "#a3977f", RUB: "#8e2a1e", PAGE: "#efe7d4", TINT: "#e6dbc2", RULE: "#1d1714", THIN: "#6d6152", STRONG: "#40362e", dark: false, hue: "vellum" };
+const DARK = { INK: "#e6dac2", DIM: "#a3957c", OFF: "#8a7d68", RUB: "#d8755f", PAGE: "#1b1714", TINT: "#2b241e", RULE: "#7d6f55", THIN: "#51483b", STRONG: "#cfc2a8", dark: true, hue: "vellum" };
+const BLUE = { INK: "#14234a", DIM: "#56658a", OFF: "#8fa0c2", RUB: "#1f4fa8", PAGE: "#eef2f8", TINT: "#dbe4f1", RULE: "#1d3a7a", THIN: "#7f90b5", STRONG: "#2f4170", dark: false, hue: "marian" };
+const NIGHT = { INK: "#ebe6d6", DIM: "#a8b8dd", OFF: "#7489bd", RUB: "#d9b65e", PAGE: "#11234f", TINT: "#1b3369", RULE: "#b0954f", THIN: "#3f5fa6", STRONG: "#ccd8f0", dark: true, hue: "marian" };
+const ASHES = { INK: "#221b27", DIM: "#675e6c", OFF: "#a89cab", RUB: "#653076", PAGE: "#e9e5e4", TINT: "#dbd5d7", RULE: "#3f2a4a", THIN: "#8d8093", STRONG: "#463a4e", dark: false, hue: "lent" };
+const VEIL = { INK: "#dfd8d7", DIM: "#a095a4", OFF: "#7b6f81", RUB: "#b98acb", PAGE: "#17131a", TINT: "#261f2b", RULE: "#76617f", THIN: "#463a4d", STRONG: "#c9bfcb", dark: true, hue: "lent" };
+const SETS = { vellum: [LIGHT, DARK], marian: [BLUE, NIGHT], lent: [ASHES, VEIL] };
+const lookOf = P => P.hue + (P.dark ? "-dark" : "");
 const mix = (P, hex, a) => `rgba(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(",")},${a})`;
 // see-through paper: the paler inks are made stronger, and the letters get a soft edge in the colour of the paper
 function sheer(P, body) {
@@ -29,8 +33,8 @@ function frame(desklet, settings, ways, build, free) {
     const fit = (w, h) => { if (free) return [1, 0]; const f = ways().map(q => Math.min(w / (q[0] + RIM), h / (q[1] + RIM))), k = Math.max(...f); return [k, f.indexOf(k)]; };
     let was = "";
     const set = (force) => {
-        const dark = desklet.tone === "dark" || (desklet.tone !== "light" && night()), blue = desklet.palette === "marian" || (desklet.palette !== "vellum" && /marian/i.test(desk.get_string("gtk-theme")));
-        const base = blue ? (dark ? NIGHT : BLUE) : dark ? DARK : LIGHT, [w, h] = size(), now = [dark, blue, desklet.clear, desklet.paper, w, h].join();
+        const dark = desklet.tone === "dark" || (desklet.tone !== "light" && night()), hue = SETS[desklet.palette] ? desklet.palette : (/-(marian|lent)/i.exec(desk.get_string("gtk-theme")) || ["", "vellum"])[1].toLowerCase();
+        const base = SETS[hue][dark ? 1 : 0], [w, h] = size(), now = [dark, hue, desklet.clear, desklet.paper, w, h].join();
         if (force !== true && now === was) return;
         was = now; desklet.solid = base; desklet.P = desklet.clear ? sheer(base, desklet.paper / 100) : base; [desklet.k, desklet.way] = fit(w, h); desklet.oW = w; desklet.oH = h; desklet.W = w - RIM * desklet.k; desklet.H = h - RIM * desklet.k;      // W and H: what is left inside the border
         if (item) item.setToggleState(!!desklet.clear);
@@ -100,7 +104,7 @@ function run(c, look, part, x, y, w, h, wide) {
     const p = new Cairo.SurfacePattern(s); p.setExtend(Cairo.Extend.REPEAT); p.setFilter(Cairo.Filter.BEST); c.setSource(p); c.paint(); c.restore();
 }
 function sheet(d, P, w, h, pad) {
-    const S = global.ui_scale, solid = d.solid, look = (solid.blue ? "marian" : "vellum") + (solid.dark ? "-dark" : ""), e = 13 * d.k * S, m = 2 * S, bare = P.RULE === "transparent";
+    const S = global.ui_scale, solid = d.solid, look = lookOf(solid), e = 13 * d.k * S, m = 2 * S, bare = P.RULE === "transparent";
     const outer = new St.Widget({ layout_manager: new Clutter.BinLayout(), reactive: true, style: `background-color: ${P.PAGE}; border: ${bare ? 0 : 1}px solid ${P.RULE};` });
     outer.set_size(Math.round((w + RIM * d.k) * S), Math.round((h + RIM * d.k) * S));
     if (!bare) {
@@ -121,7 +125,7 @@ function sheet(d, P, w, h, pad) {
 // a band of the same foliage, to part one thing from another
 function band(d, height) {
     const S = global.ui_scale, a = new St.DrawingArea({ height: Math.round(height * d.k * S), reactive: false }), P = d.solid;
-    a.connect("repaint", () => { const c = a.get_context(), [w, h] = a.get_surface_size(); run(c, (P.blue ? "marian" : "vellum") + (P.dark ? "-dark" : ""), "band", 0, 0, w, h, h); c.$dispose(); });
+    a.connect("repaint", () => { const c = a.get_context(), [w, h] = a.get_surface_size(); run(c, lookOf(P), "band", 0, 0, w, h, h); c.$dispose(); });
     return a;
 }
 const px = (d, n) => `${Math.round(n * d.k * 10) / 10}px`;
@@ -170,6 +174,13 @@ function tell(argv, done) {
 function ask(args, done, tool) {
     tell([tool || "horae", "json"].concat(args), (text, err) => { let out = null; try { out = JSON.parse(text); } catch (e) { err = err || String(e.message); } done(out, err); });
 }
+// Calls back when a file is written anew; returns a function that stops it. Used for the languages chosen in the Scriptorium window.
+const HORAE = GLib.build_filenamev([GLib.get_user_config_dir(), "scriptorium", "horae.json"]);
+function watch(path, act) {
+    const m = Gio.File.new_for_path(path).monitor_file(Gio.FileMonitorFlags.NONE, null); let id = 0;
+    m.connect("changed", () => { if (id) GLib.source_remove(id); id = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 400, () => { id = 0; act(); return GLib.SOURCE_REMOVE; }); });
+    return () => { if (id) GLib.source_remove(id); id = 0; m.cancel(); };
+}
 // Calls back at the start of every minute; returns a function that stops it.
 function everyMinute(act) {
     let id = 0;
@@ -181,7 +192,7 @@ const day = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0
 // The first letter of a title as one of Goudy's engraved capitals: the font holds the dark ground, the letter is the paper.
 function initial(d, word, size) {
     const w = (word || "").replace(/^[^\p{L}]+/u, ""), letter = /^[A-Za-z\u00c0-\u017f]/.test(w) ? w.normalize("NFD")[0].toUpperCase() : "", P = d.solid, S = global.ui_scale;
-    const ground = P.dark ? P.PAGE : P.blue ? P.RULE : P.INK;      // on the dark side the leaves are printed, not the ground
+    const ground = P.dark ? P.PAGE : P.hue === "vellum" ? P.INK : P.RULE;      // on the dark side the leaves are printed, not the ground
     const l = new St.Label({ text: letter || "❧", style: letter ? `font-family: 'Scriptorium Initials'; font-size: ${size}px; color: ${ground};` : `${TEXT} font-size: ${size * .6}px; color: ${P.RUB};` });
     return new St.Bin({ width: size * S, height: size * S, style: `background-color: ${letter && P.dark ? P.RULE : P.PAGE};`, child: l, x_align: St.Align.MIDDLE, y_align: St.Align.MIDDLE });
 }

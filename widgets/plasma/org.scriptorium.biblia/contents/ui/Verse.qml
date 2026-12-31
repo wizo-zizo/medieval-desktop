@@ -77,7 +77,7 @@ Item {
                 Words { width: col.width - great.width - 8; text: win.said.la.replace(/^[^A-Za-zÀ-žǼ-ǿ]*[A-Za-zÀ-žǼ-ǿ]/u, ""); to: win.said.quip ? .95 : .62; tone: win.inks.dark ? "#fbf5e6" : win.inks.ink; face: Qt.font({ family: win.said.quip ? "Scriptorium Garamond" : "Scriptorium Textura", pixelSize: 19, italic: !!win.said.quip }) }
             }
             Words { visible: !!win.said.text; text: win.said.text; from: .62; to: .95; tone: win.inks.dark ? "#f4ead2" : win.inks.ink; face: Qt.font({ family: "Scriptorium Garamond", pixelSize: 16, italic: true }) }
-            Words { visible: !!win.said.ref; text: "✠ " + win.said.ref; from: .95; to: 1; tone: win.inks.dark ? (win.inks.blue ? "#e8cf86" : "#ffa68f") : win.inks.rub; face: Qt.font({ family: "Scriptorium Garamond", pixelSize: 15 }) }
+            Words { visible: !!win.said.ref; text: "✠ " + win.said.ref; from: .95; to: 1; tone: win.inks.dark ? ({ vellum: "#ffa68f", marian: "#e8cf86", lent: "#dcb6ea" })[win.inks.hue] : win.inks.rub; face: Qt.font({ family: "Scriptorium Garamond", pixelSize: 15 }) }
         }
     }
 }

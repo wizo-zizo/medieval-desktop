@@ -2,7 +2,7 @@
 
 Real works of art, cropped for a desktop screen and kept at the full resolution of the best scan found. Nothing is drawn, retouched or enlarged. The files are in [`wallpapers/`](../wallpapers).
 
-![All twelve wallpapers](wallpapers.jpg)
+![All the wallpapers](wallpapers.jpg)
 
 ## Included
 
@@ -17,6 +17,8 @@ Every file is 16:9 except the one marked ultrawide.
 | [Virgin and Child, and the Tree of Jesse](../wallpapers/spinola-hours-tree-of-jesse-1520.jpg), Spinola Hours, about 1510-1520 | 7680 x 4320 | [Getty](https://www.getty.edu/art/collection/object/103RVJ), fols. 64v and 65. CC0 |
 | [The life of Saint Jerome](../wallpapers/belles-heures-saint-jerome-1409.jpg), Belles Heures of the Duke of Berry, 1405-1409 | 3816 x 2146 | [The Met](https://www.metmuseum.org/art/collection/search/470306). Open Access |
 | [Charles the Bald and the Adoration of the Lamb](../wallpapers/codex-aureus-of-saint-emmeram-870.jpg), Codex Aureus of Saint Emmeram, 870 | 5230 x 2942 | [Bavarian State Library](https://www.digitale-sammlungen.de/en/view/bsb00096095?page=10). Public domain |
+| [The Crucifixion, and a page of the Canon](../wallpapers/bohemian-missal-crucifixion-1330.jpg), leaf from a Bohemian missal, about 1330-1340. For Lent | 7680 x 4320 | [Cleveland Museum of Art](https://clevelandart.org/art/1949.204). CC0 |
+| [Christ and the Virgin in the House at Nazareth](../wallpapers/zurbaran-house-at-nazareth-1640.jpg), Francisco de Zurbarán, about 1640. For Lent by night | 7680 x 4320 | [Cleveland Museum of Art](https://clevelandart.org/art/1960.117). CC0 |
 | [Coronation of the Virgin](../wallpapers/gentile-coronation-of-the-virgin-1420.jpg), Gentile da Fabriano, about 1420 | 6182 x 3477 | [Getty](https://data.getty.edu/museum/collection/object/c29432b8-58c8-41b7-84b3-8c4e5bca0d63), 77.PB.92 |
 | [Coronation of the Virgin](../wallpapers/fra-angelico-coronation-of-the-virgin-1420s.jpg), Fra Angelico, 1420s | 5400 x 3037 | [Cleveland Museum of Art](https://clevelandart.org/art/1944.79). CC0 |
 | [Adoration of the Mystic Lamb](../wallpapers/van-eyck-adoration-of-the-lamb-1432.jpg), Ghent Altarpiece, Van Eyck, 1432 | 2690 x 1513 | [Wikimedia Commons file](https://commons.wikimedia.org/wiki/File:Lamgods_open.jpg), by way of the Internet Archive. Detail of the lower panel |

@@ -42,7 +42,7 @@ PlasmoidItem {
                 RowLayout {
                     spacing: sheet.px(12); Layout.fillWidth: true
                     Rectangle {      // the woodcut of the day's sky
-                        Layout.preferredWidth: sheet.px(92); Layout.preferredHeight: sheet.px(92); color: root.inks.dark ? root.inks.page : root.inks.blue ? root.inks.rule : root.inks.ink; border { width: 1; color: root.inks.rule }
+                        Layout.preferredWidth: sheet.px(92); Layout.preferredHeight: sheet.px(92); color: root.inks.dark ? root.inks.page : root.inks.hue === "vellum" ? root.inks.ink : root.inks.rule; border { width: 1; color: root.inks.rule }
                         Rectangle { anchors { fill: parent; margins: 3 } color: "transparent"; border { width: 1; color: root.inks.dark ? root.inks.rule : root.inks.page } }
                         Sky { kind: root.sky?.kind ?? "clear"; color: root.inks.dark ? root.inks.rub : root.inks.page; anchors { fill: parent; margins: sheet.px(11) } }
                     }

@@ -1,7 +1,7 @@
 -- Scriptorium Marian Dark
 vim.cmd("highlight clear"); vim.o.background = "dark"; vim.o.termguicolors = true; vim.g.colors_name = "scriptorium-marian-dark"
-local c = { page = "#0f1a33", tint = "#1a294a", field = "#0a1326", ink = "#ebe6d6", dim = "#9fabc4", accent = "#d9b65e", on = "#0f1a33", rule = "#93804f", thin = "#3a4a70", strong = "#c9d2e4", select = "#2f4576" }
-local a = { "#1a294a", "#d97a82", "#8fb8a0", "#d9b65e", "#7fa6e0", "#b99ad0", "#82bccb", "#c9cfdd", "#7383a6", "#eb98a0", "#abd0b9", "#ecd08a", "#a4c2f0", "#d0b6e2", "#a4d3df", "#f5f1e4" }      -- a[1] is terminal colour 0
+local c = { page = "#11234f", tint = "#1b3369", field = "#0c1a3e", ink = "#ebe6d6", dim = "#a8b8dd", accent = "#d9b65e", on = "#11234f", rule = "#b0954f", thin = "#3f5fa6", strong = "#ccd8f0", select = "#2d57ab" }
+local a = { "#1b3369", "#d97a82", "#8fb8a0", "#d9b65e", "#7fa6e0", "#b99ad0", "#82bccb", "#c9cfdd", "#7383a6", "#eb98a0", "#abd0b9", "#ecd08a", "#a4c2f0", "#d0b6e2", "#a4d3df", "#f5f1e4" }      -- a[1] is terminal colour 0
 local function h(g, fg, bg, o) o = o or {}; o.fg = fg; o.bg = bg; vim.api.nvim_set_hl(0, g, o) end
 for i = 1, 16 do vim.g["terminal_color_" .. (i - 1)] = a[i] end
 h("Normal", c.ink, c.page); h("NormalFloat", c.ink, c.page); h("FloatBorder", c.rule, c.page); h("NormalNC", c.ink, c.page); h("SignColumn", c.dim, c.page); h("EndOfBuffer", c.thin)

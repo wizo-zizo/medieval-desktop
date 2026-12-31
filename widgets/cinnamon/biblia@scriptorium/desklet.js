@@ -15,6 +15,7 @@ class Biblia extends Desklet.Desklet {
         this.look = C.frame(this, this.settings, () => [[540, 420]], () => this.build(), true);
         const now = new PopupMenu.PopupMenuItem("Show a verse now"); now.connect("activate", () => this.pass(false, true)); this._menu.addMenuItem(now);
         this.passes = new PopupMenu.PopupSwitchMenuItem("Passing verses", !!this.passing); this.passes.connect("toggled", (i, on) => { this.settings.setValue("passing", on); this.passing = on; this.plan(true); }); this._menu.addMenuItem(this.passes);
+        this.unwatch = C.watch(C.HORAE, () => this.load());
         this.load(); this.plan(true);
     }
     ask(args, done) { C.ask(args.concat(this.translation ? ["-l", this.translation] : []), (r, e) => { if (!this.gone) done(r, e); }, "biblia"); }
@@ -36,8 +37,11 @@ class Biblia extends Desklet.Desklet {
         [this.sheet, box] = C.sheet(this, P, this.W, this.H, "8px 10px"); box.style += " spacing: 5px;";
         const head = new St.BoxLayout(), p = this.page, hover = (b, l, style) => { const set = () => l.style = `${style} color: ${b.hover ? P.RUB : P.INK};${H}`; b.connect("notify::hover", set); set(); return b; };
         const arrow = (t, by, name) => { const l = C.label(t); return hover(C.button(l, name, () => this.turn(by)), l, `${C.TEXT} font-size: 24px; padding: 0 8px;`); };
-        const title = C.label(p ? p.la + (p.chapters > 1 ? " " + p.chapter : "") : "Biblia Sacra");
-        head.add(arrow("‹", -1, "Previous chapter"), { y_fill: false }); head.add(hover(C.button(title, "Choose a book", () => { this.choosing = this.choosing ? null : "books"; this.look.redo(); }), title, `${C.HEAD} font-size: 25px; text-align: center;`), { expand: true, x_fill: false, x_align: St.Align.MIDDLE }); head.add(arrow("›", 1, "Next chapter"), { y_fill: false });
+        // the book and the chapter are two things to press, each opening its own table
+        const pick = (t, name, what, size) => { const l = C.label(t + " ▾"), b = C.button(l, name, () => { this.choosing = this.choosing === what || (what !== "books" && this.choosing && this.choosing !== "books") ? null : what; this.look.redo(); });
+            const set = () => { const on = b.hover || (what === "books" ? this.choosing === "books" : this.choosing && this.choosing !== "books"); b.style = `border: 1px solid ${on ? P.RUB : P.THIN}; background-color: ${on ? P.TINT : "transparent"}; padding: 1px 10px;`; l.style = `${C.HEAD} font-size: ${size}px; color: ${on ? P.RUB : P.INK};${H}`; }; b.connect("notify::hover", set); set(); return b; };
+        const mid = new St.BoxLayout({ style: "spacing: 6px;" }); mid.add(pick(p ? p.la : "Biblia Sacra", "Choose a book", "books", 22), { y_fill: false }); if (p && p.chapters > 1) mid.add(pick(String(p.chapter), "Choose a chapter", p, 20), { y_fill: false });
+        head.add(arrow("‹", -1, "Previous chapter"), { y_fill: false }); head.add(mid, { expand: true, x_fill: false, x_align: St.Align.MIDDLE, y_fill: false }); head.add(arrow("›", 1, "Next chapter"), { y_fill: false });
         box.add(head, { x_fill: true }); if (P.RULE !== "transparent") box.add(C.band(this, 11), { x_fill: true });
         const view = new St.ScrollView({ hscrollbar_policy: St.PolicyType.NEVER, vscrollbar_policy: St.PolicyType.AUTOMATIC, enable_mouse_scrolling: true, x_fill: true, y_fill: true });
         for (const part of view.get_vscroll_bar().get_children()) part.style = part.name === "vhandle" || part instanceof St.Button ? `background-image: none; background-color: ${P.THIN}; border: 0; border-radius: 0; min-width: 7px;` : `background-image: none; background-color: transparent; border: 1px solid ${P.THIN}; border-radius: 0;`;
@@ -108,7 +112,7 @@ class Biblia extends Desklet.Desklet {
             const w = text.split(" "); parts.push({ lay, w, y: h, colour, from: words }); words += w.length; h += lay.get_pixel_size()[1] + 2 * S;
         };
         // by day in dark ink with a light edge, by night the other way round
-        const D = this.solid, [ink, second, red, glow] = D.dark ? ["#fbf5e6", "#f4ead2", D.blue ? "#e8cf86" : "#ffa68f", [.05, .03, .02]] : [D.INK, D.STRONG, D.RUB, [.98, .96, .9]];
+        const D = this.solid, [ink, second, red, glow] = D.dark ? ["#fbf5e6", "#f4ead2", { vellum: "#ffa68f", marian: "#e8cf86", lent: "#dcb6ea" }[D.hue], [.05, .03, .02]] : [D.INK, D.STRONG, D.RUB, [.98, .96, .9]];
         add(v.la, v.quip ? G + " Italic" : "Scriptorium Textura", 20, ink);
         if (v.text) add(v.text, G + " Italic", 17, second);
         if (v.ref) add("✠ " + v.ref, G, 16, red);
@@ -131,6 +135,6 @@ class Biblia extends Desklet.Desklet {
         this.pen = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 110, () => { n++; a.queue_repaint(); if (n < words) return GLib.SOURCE_CONTINUE; end(); return GLib.SOURCE_REMOVE; });
     }
     wipe() { if (this.pen) GLib.source_remove(this.pen); this.pen = 0; const o = this.over; this.over = null; if (o) o.destroy(); }
-    on_desklet_removed() { this.gone = true; this.plan(); this.wipe(); this.look.stop(); this.settings.finalize(); }
+    on_desklet_removed() { this.gone = true; this.unwatch(); this.plan(); this.wipe(); this.look.stop(); this.settings.finalize(); }
 }
 function main(meta, id) { return new Biblia(meta, id); }

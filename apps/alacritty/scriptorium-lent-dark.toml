@@ -1,0 +1,28 @@
+# Scriptorium Lent Dark
+[colors.primary]
+background = "#17131a"
+foreground = "#dfd8d7"
+[colors.cursor]
+text = "#17131a"
+cursor = "#b98acb"
+[colors.selection]
+text = "#dfd8d7"
+background = "#43324d"
+[colors.normal]
+black = "#241d28"
+red = "#c96b77"
+green = "#8ea38f"
+yellow = "#bda06a"
+blue = "#8a93c0"
+magenta = "#b98acb"
+cyan = "#88a5ab"
+white = "#c9c0c5"
+[colors.bright]
+black = "#8b7f90"
+red = "#dc8691"
+green = "#a9bca9"
+yellow = "#d3b988"
+blue = "#a6aed4"
+magenta = "#cda6db"
+cyan = "#a5c0c5"
+white = "#efe9e8"

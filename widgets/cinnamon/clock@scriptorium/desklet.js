@@ -20,6 +20,7 @@ class Clock extends Desklet.Desklet {
             this.today = t; this.picked = null; this.load();
             C.ask(["now"], r => { if (!r || this.gone) return; this.info = r; this.fill(); });
         });
+        this.unwatch = C.watch(C.HORAE, () => C.ask(["now"], r => { if (!r || this.gone) return; this.info = r; this.load(); this.fill(); }));
     }
     build() {
         const z = v => C.px(this, v), H = this.P.HALO || "", flat = this.way === 1, all = {};
@@ -99,6 +100,6 @@ class Clock extends Desklet.Desklet {
         while (row.get_n_children() < 7) put(cell("", P.INK, 15));
         this.mark();
     }
-    on_desklet_removed() { this.gone = true; this.stop(); this.look.stop(); this.settings.finalize(); this.tips.forEach(t => t.destroy()); }
+    on_desklet_removed() { this.gone = true; this.stop(); this.unwatch(); this.look.stop(); this.settings.finalize(); this.tips.forEach(t => t.destroy()); }
 }
 function main(meta, id) { return new Clock(meta, id); }
