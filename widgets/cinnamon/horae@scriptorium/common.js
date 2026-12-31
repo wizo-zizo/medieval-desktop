@@ -42,24 +42,38 @@ function frame(desklet, settings, ways, build) {
     const show = () => { grip.opacity = pull || holder.hover || grip.hover ? 255 : 0; }; holder.connect("notify::hover", show); grip.connect("notify::hover", show);
     grip.connect("enter-event", () => { global.set_cursor(Cinnamon.Cursor.RESIZE_BOTTOM_RIGHT); return Clutter.EVENT_PROPAGATE; });
     grip.connect("leave-event", () => { if (!pull) global.unset_cursor(); return Clutter.EVENT_PROPAGATE; });
-    const drop = () => { if (!pull) return; pull.dev.ungrab(); pull.box.destroy(); pull = null; global.unset_cursor(); show(); };
+    // While the corner is pulled, the whole screen's pointer comes to Cinnamon (as when a desklet is dragged): without that,
+    // the pull was lost as soon as the pointer left the desklet, and its outline stayed behind.
+    let watch = 0;
+    const drop = () => {
+        if (!pull) return;
+        if (watch) { global.stage.disconnect(watch); watch = 0; }
+        try { Main.popModal(grip); } catch (e) { }
+        pull.box.destroy(); pull = null; global.unset_cursor(); show();
+    };
+    const end = (keep) => {
+        const to = keep && pull && pull.to; drop();
+        if (to) { settings.setValue("size", to); desklet.size = to; GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { if (!desklet.gone) set(); return GLib.SOURCE_REMOVE; }); }
+    };
     grip.connect("button-press-event", (a, e) => {
         if (e.get_button() !== 1) return Clutter.EVENT_PROPAGATE;
-        const [x, y] = e.get_coords(), [ox, oy] = holder.get_transformed_position(), box = new St.Widget({ style: `border: 2px solid ${desklet.solid.RUB};` });
+        drop();
+        const [x, y] = e.get_coords(), [ox, oy] = holder.get_transformed_position();
+        if (!Main.pushModal(grip)) return Clutter.EVENT_STOP;
+        const box = new St.Widget({ style: `border: 2px solid ${desklet.solid.RUB};`, reactive: false });
         Main.uiGroup.add_actor(box); box.set_position(Math.round(ox), Math.round(oy)); box.set_size(desklet.W * S, desklet.H * S);
-        pull = { x, y, w: desklet.W, h: desklet.H, box, dev: e.get_device() }; pull.dev.grab(grip);
-        return Clutter.EVENT_STOP;
-    });
-    grip.connect("motion-event", (a, e) => {
-        if (!pull) return Clutter.EVENT_PROPAGATE;
-        const [x, y] = e.get_coords(); let w = Math.max(60, pull.w + (x - pull.x) / S), h = Math.max(40, pull.h + (y - pull.y) / S); const [k] = fit(w, h);
-        if (k < .5) { w *= .5 / k; h *= .5 / k; }          // smaller than half size it can't be read
-        pull.to = [Math.round(w), Math.round(h)]; pull.box.set_size(pull.to[0] * S, pull.to[1] * S);
-        return Clutter.EVENT_STOP;
-    });
-    grip.connect("button-release-event", () => {
-        if (!pull) return Clutter.EVENT_PROPAGATE;
-        const to = pull.to; drop(); if (to) { settings.setValue("size", to); desklet.size = to; GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { if (!desklet.gone) set(); return GLib.SOURCE_REMOVE; }); }
+        pull = { x, y, w: desklet.W, h: desklet.H, box };
+        watch = global.stage.connect("captured-event", (stage, ev) => {
+            const t = ev.type();
+            if (t === Clutter.EventType.MOTION) {
+                const [mx, my] = ev.get_coords(); let w = Math.max(60, pull.w + (mx - pull.x) / S), h = Math.max(40, pull.h + (my - pull.y) / S); const [k] = fit(w, h);
+                if (k < .5) { w *= .5 / k; h *= .5 / k; }          // smaller than half size it can't be read
+                pull.to = [Math.round(w), Math.round(h)]; pull.box.set_size(pull.to[0] * S, pull.to[1] * S);
+            } else if (t === Clutter.EventType.BUTTON_RELEASE) end(true);
+            else if (t === Clutter.EventType.BUTTON_PRESS || (t === Clutter.EventType.KEY_PRESS && ev.get_key_symbol() === Clutter.KEY_Escape)) end(false);      // Esc gives it up
+            else return Clutter.EVENT_PROPAGATE;
+            return Clutter.EVENT_STOP;
+        });
         return Clutter.EVENT_STOP;
     });
     // the same switches in the menu of the right button

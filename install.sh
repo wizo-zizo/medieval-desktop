@@ -201,6 +201,8 @@ if (( cinnamon )); then
   if (( apply )) && have gsettings; then
     if [[ ! -f "$state/cinnamon" ]]; then
       printf '%s\t%s\t%s\n' $CI gtk-theme "${cur:-Adwaita}" $CI cursor-theme "$(gget $CI cursor-theme)" $CW titlebar-font "$(gget $CW titlebar-font)" $CT name "$(gget $CT name)" org.cinnamon app-menu-icon-name "$(gget org.cinnamon app-menu-icon-name)" > "$state/cinnamon"; fi
+    # programs that are open keep the theme they read when they started (the desktop's own window too): switching away and back makes them read the new files
+    if [[ "$(gget $CI gtk-theme)" == "$name" ]]; then gsettings set $CI gtk-theme Adwaita; sleep 1; fi
     gsettings set $CI gtk-theme "$name"; gsettings set $CI cursor-theme Scriptorium-Quill; gsettings set $CW titlebar-font "Scriptorium Textura $fs"; gsettings set $CT name "$name"; gsettings set org.cinnamon app-menu-icon-name scriptorium-symbolic || true
     CL=org.cinnamon.desktop.screensaver
     if [[ ! -f "$state/cinnamon-extra" ]]; then printf '%s\t%s\t%s\n' $CI icon-theme "$(cat "$state/gicons")" $CL font-time "$(gget $CL font-time)" $CL font-date "$(gget $CL font-date)" $CL font-message "$(gget $CL font-message)" > "$state/cinnamon-extra"; fi

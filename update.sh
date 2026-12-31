@@ -14,6 +14,8 @@ src="${SCRIPTORIUM_SRC:-$HOME/.local/src}"; from="${SCRIPTORIUM_FROM:-https://gi
 restart=1 pass=()
 for a in "$@"; do case "$a" in --no-restart) restart=0;; -h|--help) sed -n '2,11p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0;; *) pass+=("$a");; esac; done
 command -v git >/dev/null 2>&1 || { echo "git is needed." >&2; exit 1; }
+# read to the end before anything runs: the installer replaces this very file
+{
 mkdir -p "$src"
 # this repository always; the other one only if you have it
 for repo in medieval-desktop canonical-hours; do
@@ -32,5 +34,10 @@ if pgrep -x plasmashell >/dev/null 2>&1; then
   if systemctl --user is-active --quiet plasma-plasmashell.service 2>/dev/null; then systemctl --user restart plasma-plasmashell.service
   else (kquitapp6 plasmashell >/dev/null 2>&1 || pkill -x plasmashell || true; sleep 1; setsid plasmashell >/dev/null 2>&1 &) fi
   echo "Done. Plasma has been reloaded."
-elif pgrep -x cinnamon >/dev/null 2>&1; then (setsid cinnamon --replace >/dev/null 2>&1 &); echo "Done. Cinnamon has been reloaded."
+elif pgrep -x cinnamon >/dev/null 2>&1; then
+  # the same restart as Alt+F2, r: Cinnamon starts itself again in place
+  gdbus call --session --dest org.Cinnamon --object-path /org/Cinnamon --method org.Cinnamon.RestartCinnamon false >/dev/null 2>&1 || (setsid cinnamon --replace >/dev/null 2>&1 &)
+  echo "Done. Cinnamon has been reloaded."
 else echo "Done."; fi
+exit 0
+}
