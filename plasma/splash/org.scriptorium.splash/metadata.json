@@ -1,0 +1,1 @@
+{ "KPackageStructure": "Plasma/LookAndFeel", "KPlugin": { "Id": "org.scriptorium.splash", "Name": "Scriptorium", "Description": "A book that opens at the Creation", "License": "MIT" }, "X-Plasma-APIVersion": "2" }

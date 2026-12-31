@@ -1,5 +1,5 @@
 """Incunabula window frames. Foliage is cut from Goudy's engraved initials (1918), not redrawn."""
-import base64, io, json, tempfile, os, shutil, subprocess, math
+import base64, io, json, tempfile, os, re, shutil, subprocess, sys, math
 from PIL import Image
 from type1 import F1
 from render import render, f
@@ -9,7 +9,12 @@ OFF = dict(ink="#9a8d76", bar="#e3dac6", page="#e9e1cf", ground="#a99c84", leaf=
 # the same plates printed in bone on black
 DARK_ON = dict(ink="#b5a582", bar="#26201b", page="#1b1714", ground="#15110e", leaf="#a8976f", mark="#e6dac2", rub="#c8604c", title="#e6dac2")
 DARK_OFF = dict(ink="#51483b", bar="#1f1a16", page="#1b1714", ground="#15110e", leaf="#4a4236", mark="#7d725f", rub="#7d725f", title="#8d816c")
-INK = {"": (ON, OFF), "-Dark": (DARK_ON, DARK_OFF)}
+# Marian: lapis on white with gold corners, and gold on midnight blue
+MARIAN_ON = dict(ink="#1d3a7a", bar="#dbe4f1", page="#eef2f8", ground="#1d3a7a", leaf="#f1f4fa", mark="#14234a", rub="#1f4fa8", title="#14234a", dye="#ad8630", dyed="#fdf9ee")
+MARIAN_OFF = dict(ink="#94a5c6", bar="#e2e9f3", page="#eef2f8", ground="#9fb0cf", leaf="#eef2f8", mark="#7f90b5", rub="#7f90b5", title="#7083a8")
+MARIAN_DARK_ON = dict(ink="#b59a58", bar="#17243f", page="#0f1a33", ground="#0b1429", leaf="#b3985a", mark="#ebe6d6", rub="#b08a3a", title="#ebe6d6")
+MARIAN_DARK_OFF = dict(ink="#3a4a70", bar="#131f3a", page="#0f1a33", ground="#0b1429", leaf="#3d4c70", mark="#7383a6", rub="#7383a6", title="#8291b2")
+INK = {"": (ON, OFF), "-Dark": (DARK_ON, DARK_OFF), "-Marian": (MARIAN_ON, MARIAN_OFF), "-Marian-Dark": (MARIAN_DARK_ON, MARIAN_DARK_OFF)}
 L = 270
 def R(x, y, w, h, c): return f'<rect x="{f(x)}" y="{f(y)}" width="{f(w)}" height="{f(h)}" fill="{c}"/>'
 def cut(P, w, h, x0, x1, flip):
@@ -75,6 +80,7 @@ def draw(mode):
     render(j)
 # the corner rosettes in the colour of the day; black is the plate as it stands
 DYES = {"": dict(white="#b98a2b", red="#a8321f", green="#3f6b4a", purple="#5f3a78", rose="#b9677c"), "-Dark": dict(white="#c79a3c", red="#a63a29", green="#466f50", purple="#694388", rose="#b9677c")}
+DYES["-Marian"] = dict(DYES[""], black="#1d1a1c"); DYES["-Marian-Dark"] = dict(DYES["-Dark"], black="#050a16")      # their corners are gold already, so black needs a plate too
 def dyes(root, name, K, G, k, mode):
     """only the four corners change, so they are kept as patches: {colour: {file or element: png}}"""
     ON = INK[mode][0]; out = {}; jobs = []
@@ -191,8 +197,11 @@ def cin(root, name, K, k, mode):
     open(f"{d}/scriptorium.css", "w").write(css)
 if __name__ == "__main__":
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "borders")
-    for d in ("kde", "cinnamon"): shutil.rmtree(f"{out}/{d}", ignore_errors=True)
+    for d in ("kde", "cinnamon"):
+        for n in os.listdir(f"{out}/{d}") if os.path.isdir(f"{out}/{d}") else []:
+            if len(sys.argv) == 1 or re.sub("^Scriptorium(-Engraved(-Compact)?)?", "", n) in sys.argv[1:]: shutil.rmtree(f"{out}/{d}/{n}")
     for mode in INK:
+        if len(sys.argv) > 1 and mode not in sys.argv[1:]: continue
         draw(mode)
         for n, t, K, k in (("Scriptorium", "Scriptorium", Plain, 1), ("Scriptorium-Engraved", "Scriptorium Engraved", Dense, 1), ("Scriptorium-Engraved-Compact", "Scriptorium Engraved Compact", Dense, 2 / 3)):
             if K is Dense: dyes(out + "/dyes", n + mode, K, Column, k, mode)

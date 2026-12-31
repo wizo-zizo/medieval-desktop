@@ -1,0 +1,40 @@
+/* Nemo */
+.nemo-window, .nemo-window grid, .nemo-window paned, .nemo-window .view, .nemo-window iconview, .nemo-window treeview, .nemo-window scrolledwindow, .nemo-window viewport { background-color: #1b1714; background-image: none; color: #e6dac2; }
+.nemo-window toolbar, .nemo-window .toolbar, .nemo-window .primary-toolbar, .nemo-window menubar, .nemo-window statusbar, .nemo-window .statusbar, .nemo-window .nemo-inactive-pane { background-color: #2b241e; background-image: none; color: #e6dac2; box-shadow: none; }
+.nemo-window .primary-toolbar { border-bottom: 1px solid #51483b; }
+.nemo-window .sidebar, .nemo-window .sidebar treeview, .nemo-window .sidebar .view, .nemo-window .sidebar viewport, .nemo-window placessidebar, .nemo-window placessidebar .view { background-color: #2b241e; background-image: none; color: #e6dac2; }
+.nemo-window .sidebar { border-right: 1px solid #51483b; }
+.nemo-window .sidebar .cell:selected, .nemo-window .sidebar .view:selected, .nemo-window .sidebar treeview:selected { background-color: #d8755f; color: #1b1714; }
+.nemo-window .view:selected, .nemo-window treeview.view:selected, .nemo-window iconview:selected, .nemo-window iconview:selected:focus { background-color: #d8755f; color: #1b1714; border-radius: 0; }
+.nemo-window treeview.view:hover { background-color: #4a3d31; }
+.nemo-window treeview.view header button { background-color: #2b241e; background-image: none; color: #a3957c; border-color: #51483b; border-radius: 0; box-shadow: none; text-shadow: none; }
+.nemo-window button, .nemo-window .path-bar button, .nemo-window .linked button { background-color: transparent; background-image: none; color: #e6dac2; border: 1px solid transparent; border-radius: 0; box-shadow: none; text-shadow: none; -gtk-icon-shadow: none; }
+.nemo-window button:hover { background-color: #4a3d31; border-color: #51483b; color: #d8755f; }
+.nemo-window button:checked, .nemo-window button:active { background-color: #4a3d31; border-color: #d8755f; color: #d8755f; }
+.nemo-window button:disabled { color: #51483b; }
+.nemo-window entry { background-color: #15110e; background-image: none; color: #e6dac2; border: 1px solid #51483b; border-radius: 0; box-shadow: none; caret-color: #d8755f; }
+.nemo-window entry:focus { border-color: #d8755f; }
+.nemo-window entry selection, .nemo-window *:selected { background-color: #d8755f; color: #1b1714; }
+.nemo-window notebook, .nemo-window notebook header { background-color: #2b241e; border-color: #51483b; }
+.nemo-window notebook tab { color: #a3957c; border-radius: 0; } .nemo-window notebook tab:checked { background-color: #1b1714; color: #d8755f; box-shadow: inset 0 2px #d8755f; }
+.nemo-window scrollbar, .nemo-window scrollbar trough { background-color: #1b1714; border-color: #2b241e; } .nemo-window scrollbar slider { background-color: #51483b; border-radius: 0; } .nemo-window scrollbar slider:hover { background-color: #d8755f; }
+.nemo-window .floating-bar { background-color: #2b241e; background-image: none; color: #e6dac2; border: 1px solid #51483b; border-radius: 0; box-shadow: none; text-shadow: none; }
+.nemo-window separator { background-color: #51483b; }
+/* the lock screen up to Cinnamon 6.4 */
+.csstage .unlockbox { background-color: #1b1714; background-image: none; color: #e6dac2; text-shadow: none; border: 1px solid #7d6f55; padding: 22px 44px; box-shadow: inset 0 0 0 3px #1b1714, inset 0 0 0 4px #51483b; font-family: "Scriptorium Garamond", serif; }
+.csstage .clock { font-family: "Scriptorium Garamond", serif; text-shadow: 0 1px 4px black; }      /* its letters are always white, so no paper under them */
+.csstage .unlockbox label { color: #e6dac2; text-shadow: none; background: none; }
+.csstage .unlockbox { font-size: 21px; } .csstage .unlockbox box { border: 0; padding: 0; box-shadow: none; }
+.csstage .unlockbox .caps-message, .csstage .unlockbox .auth-message { color: #d8755f; font-size: 16px; }
+.csstage .passwordentry { background-color: #15110e; background-image: none; color: #e6dac2; border: 1px solid #51483b; border-image: none; border-radius: 0; box-shadow: none; font-size: 17px; caret-color: #d8755f; } .csstage .passwordentry:focus, .csstage .passwordentry:hover:focus { background-color: #15110e; border-color: #d8755f; box-shadow: none; }
+.csstage .passwordentry image { color: #a3957c; } .csstage .passwordentry progress { border-color: #d8755f; }
+.csstage .transparentbutton, .csstage .osk-button { background-color: #2b241e; background-image: none; border: 1px solid #51483b; border-image: none; border-radius: 0; color: #e6dac2; box-shadow: none; padding: 6px; } .csstage .transparentbutton image, .csstage .osk-button image { color: #e6dac2; }
+.csstage .transparentbutton:hover, .csstage .transparentbutton:focus, .csstage .osk-button:hover, .csstage .osk-button:focus { background-color: #4a3d31; border-color: #d8755f; } .csstage .transparentbutton:hover image, .csstage .transparentbutton:focus image { color: #d8755f; }
+.csstage .faceimage, .csstage .framedimage, .csstage .albumart { border: 1px solid #7d6f55; border-radius: 0; background-color: #1b1714; box-shadow: none; }
+.csstage .toppanel { background-color: #1b1714; background-image: none; border: 1px solid #7d6f55; border-radius: 0; color: #e6dac2; } .csstage .toppanel label, .csstage .toppanel image, .csstage .notificationwidget, .csstage .powerwidget { color: #e6dac2; text-shadow: none; background: none; font-family: "Scriptorium Garamond", serif; }
+.csstage .trackname, .csstage .albumartist { color: #e6dac2; text-shadow: none; font-family: "Scriptorium Garamond", serif; } .csstage .volumeslider { background-color: #2b241e; color: #d8755f; } .csstage .osk-popover { background-color: #1b1714; }
+.nemo-window toolbar .linked button:not(#a):not(#b), .nemo-window .path-bar button:not(#a):not(#b) { background-color: #1b1714; background-image: none; border: 1px solid #51483b; border-radius: 0; color: #e6dac2; box-shadow: none; }
+.nemo-window toolbar .linked button:checked:not(#a):not(#b), .nemo-window .path-bar button:checked:not(#a):not(#b), .nemo-window toolbar .linked button:hover:not(#a):not(#b) { background-color: #4a3d31; color: #d8755f; border-color: #d8755f; }
+.nemo-window scale trough { background-color: #1b1714; border: 1px solid #51483b; } .nemo-window scale highlight { background-color: #d8755f; background-image: none; border-color: #d8755f; } .nemo-window scale slider { background-color: #1b1714; background-image: none; border: 1px solid #7d6f55; border-radius: 0; box-shadow: none; }
+.nemo-window .sidebar progressbar trough, .nemo-window progressbar trough { background-color: #51483b; border: 0; } .nemo-window progressbar progress { background-color: #d8755f; background-image: none; border: 0; }
+window.background.nemo-search-window entry, window.popup entry { background-color: #15110e; color: #e6dac2; border: 1px solid #d8755f; border-radius: 0; box-shadow: none; }

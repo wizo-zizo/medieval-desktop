@@ -1,0 +1,28 @@
+# Scriptorium Marian
+[colors.primary]
+background = "#eef2f8"
+foreground = "#14234a"
+[colors.cursor]
+text = "#eef2f8"
+cursor = "#1f4fa8"
+[colors.selection]
+text = "#14234a"
+background = "#c3d3ec"
+[colors.normal]
+black = "#14234a"
+red = "#a02c41"
+green = "#2b6350"
+yellow = "#84600f"
+blue = "#1f4fa8"
+magenta = "#6d3f8c"
+cyan = "#1c667c"
+white = "#56658a"
+[colors.bright]
+black = "#3f4f78"
+red = "#bb3b50"
+green = "#357660"
+yellow = "#96701a"
+blue = "#2f64c6"
+magenta = "#8351a3"
+cyan = "#2a7c94"
+white = "#26365f"

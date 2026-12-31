@@ -1,0 +1,5 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": { "Id": "org.scriptorium.lock", "Name": "Scriptorium lock screen", "Description": "A picture with the time, the hour and the feast of the day", "Icon": "scriptorium", "License": "MIT", "Version": "1.0", "Authors": [{ "Name": "Scriptorium" }] },
+    "X-KDE-ParentApp": "org.kde.plasmashell"
+}

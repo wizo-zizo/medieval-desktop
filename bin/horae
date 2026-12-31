@@ -331,6 +331,14 @@ def cmd_json(b, c, d, langs, a, now):
     if what == "now":
         day = b.day(d); i = current(c, now); o = {"index": i, "languages": langs, "date": {l: date_text(d, l) for l in LANGS}, "hours": [{"key": h[0], "la": h[1], "en": h[2], "pt": h[3], "start": c["starts"].get(h[0], "")} for h in HOURS]}
         o.update(b.head(day, i) if day else {"title": "", "rank": "", "note": f"{b.meta['first']} – {b.meta['last']}", "color": "white"}); o.update(shades(o["color"]))
+        try:
+            with open(data("quips.json"), encoding="utf-8") as f: q = json.load(f)
+            l = q[next((x for x in langs if x != "la"), "la")]; o["quip"] = l[(d.toordinal() * 7 + i) % len(l)]
+        except (OSError, SystemExit): pass
+    elif what == "quip":
+        import random
+        with open(data("quips.json"), encoding="utf-8") as f: q = json.load(f)
+        o = {"quip": random.choice(q[next((x for x in langs if x != "la"), "en")])}
     elif what == "month":
         y, m = map(int, a[1].split("-")); e = dt.date(y, m, 1); o = {"first": e.weekday(), "names": {l: f"{MONTH[l][m-1]} {y}" for l in LANGS}, "days": []}
         while e.month == m:

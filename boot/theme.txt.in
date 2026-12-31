@@ -1,0 +1,30 @@
+# Scriptorium for GRUB. The @words@ are filled in by boot.sh. The picture is an open book: a page set with old plates and type, facing a woodcut of 1493.
+title-text: ""
+desktop-image: "page.jpg"
+desktop-image-scale-method: "stretch"
+desktop-color: "@page@"
+terminal-font: "@mono@"
+terminal-left: "4%"
+terminal-top: "6%"
+terminal-width: "46%"
+terminal-height: "88%"
+terminal-border: "0"
+
++ boot_menu {
+	left = @in@
+	top = 51%
+	width = @menu_w@
+	height = 29%
+	item_font = "@item@"
+	selected_item_font = "@chosen@"
+	item_color = "@ink@"
+	selected_item_color = "@accent@"
+	item_height = @h@
+	item_padding = 0
+	item_spacing = @s@
+	item_icon_space = 0
+	icon_width = 0
+	icon_height = 0
+	scrollbar = false
+}
++ label { id = "__timeout__" left = @in@ top = 81% width = @menu_w@ align = "center" text = "Incipit in %d" font = "@verse@" color = "@accent@" }

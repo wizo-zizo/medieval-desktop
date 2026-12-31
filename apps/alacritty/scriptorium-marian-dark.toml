@@ -1,0 +1,28 @@
+# Scriptorium Marian Dark
+[colors.primary]
+background = "#0f1a33"
+foreground = "#ebe6d6"
+[colors.cursor]
+text = "#0f1a33"
+cursor = "#d9b65e"
+[colors.selection]
+text = "#ebe6d6"
+background = "#2f4576"
+[colors.normal]
+black = "#1a294a"
+red = "#d97a82"
+green = "#8fb8a0"
+yellow = "#d9b65e"
+blue = "#7fa6e0"
+magenta = "#b99ad0"
+cyan = "#82bccb"
+white = "#c9cfdd"
+[colors.bright]
+black = "#7383a6"
+red = "#eb98a0"
+green = "#abd0b9"
+yellow = "#ecd08a"
+blue = "#a4c2f0"
+magenta = "#d0b6e2"
+cyan = "#a4d3df"
+white = "#f5f1e4"

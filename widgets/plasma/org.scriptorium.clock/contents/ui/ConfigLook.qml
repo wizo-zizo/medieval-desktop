@@ -5,6 +5,8 @@ import org.kde.kirigami as Kirigami
 KCM.SimpleKCM {
     property string cfg_theme
     property string cfg_themeDefault
+    property string cfg_palette
+    property string cfg_paletteDefault
     property alias cfg_clear: clear.checked
     property bool cfg_clearDefault
     property alias cfg_paper: paper.value
@@ -18,6 +20,13 @@ KCM.SimpleKCM {
             model: [{ text: "Follow the desktop", value: "auto" }, { text: "Light", value: "light" }, { text: "Dark", value: "dark" }]
             Component.onCompleted: currentIndex = Math.max(0, indexOfValue(cfg_theme))
             onActivated: cfg_theme = currentValue
+        }
+        ComboBox {
+            Kirigami.FormData.label: "Theme:"
+            textRole: "text"; valueRole: "value"
+            model: [{ text: "Follow the desktop", value: "auto" }, { text: "Vellum, black and red", value: "vellum" }, { text: "Marian, blue and gold", value: "marian" }]
+            Component.onCompleted: currentIndex = Math.max(0, indexOfValue(cfg_palette))
+            onActivated: cfg_palette = currentValue
         }
         CheckBox { id: clear; Kirigami.FormData.label: "Paper:"; text: "Transparent" }
         Slider { id: paper; enabled: clear.checked; from: 0; to: 95; stepSize: 5; Kirigami.FormData.label: "Paper left: " + value + "%" }

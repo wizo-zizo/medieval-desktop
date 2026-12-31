@@ -1,0 +1,1 @@
+{ "KPackageStructure": "KWin/WindowSwitcher", "KPlugin": { "Id": "scriptorium_codex", "Name": "Scriptorium: leaves of a book", "Description": "Every window is a leaf; the ribbon marks the one you go to", "License": "MIT" }, "X-Plasma-API": "declarativeappletscript" }

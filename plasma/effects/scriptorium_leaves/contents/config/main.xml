@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"><kcfgfile name=""/><group name=""><entry name="Open" type="UInt"><default>260</default></entry><entry name="Close" type="UInt"><default>170</default></entry><entry name="Paper" type="String"><default>#efe7d4</default></entry></group></kcfg>

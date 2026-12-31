@@ -1,0 +1,18 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Scriptorium"
+      }
+    ],
+    "Category": "Fun and Games",
+    "Description": "Figures from the margins of 14th-century books, alive: they stand in this widget and now and then visit the screen",
+    "Icon": "scriptorium",
+    "Id": "org.scriptorium.marginalia",
+    "License": "MIT",
+    "Name": "Marginalia (Scriptorium)",
+    "Version": "1.0"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

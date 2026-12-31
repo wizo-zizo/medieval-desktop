@@ -6,7 +6,7 @@ import org.kde.plasma.core as PlasmaCore
 
 PlasmoidItem {
     id: root
-    readonly property var inks: Inks { mode: Plasmoid.configuration.theme; clear: Plasmoid.configuration.clear }
+    readonly property var inks: Inks { mode: Plasmoid.configuration.theme; palette: Plasmoid.configuration.palette; clear: Plasmoid.configuration.clear }
     readonly property color ink: inks.ink
     readonly property color dim: inks.dim
     readonly property color rub: inks.rub
@@ -48,8 +48,8 @@ PlasmoidItem {
         ways: root.dialed ? [[290, 584], [580, 328]] : [[290, 328]]      // the dial above the calendar, or beside it
         readonly property bool flat: way === 1
         readonly property bool loose: flat || !root.dialed      // the calendar has the height to itself
-        implicitWidth: 290; implicitHeight: root.dialed ? 584 : 328
-        Layout.minimumWidth: 140; Layout.minimumHeight: 150; Layout.preferredWidth: 290; Layout.preferredHeight: implicitHeight
+        implicitWidth: 290 + rim; implicitHeight: (root.dialed ? 584 : 328) + rim
+        Layout.minimumWidth: 140; Layout.minimumHeight: 150; Layout.preferredWidth: implicitWidth; Layout.preferredHeight: implicitHeight
         GridLayout {
             anchors { fill: parent; margins: sheet.px(14) }
             columns: sheet.flat ? 2 : 1; rowSpacing: sheet.px(4); columnSpacing: sheet.px(18)

@@ -1,0 +1,22 @@
+# Scriptorium Marian Dark
+background = #0f1a33
+foreground = #ebe6d6
+cursor-color = #d9b65e
+selection-background = #2f4576
+selection-foreground = #ebe6d6
+palette = 0=#1a294a
+palette = 1=#d97a82
+palette = 2=#8fb8a0
+palette = 3=#d9b65e
+palette = 4=#7fa6e0
+palette = 5=#b99ad0
+palette = 6=#82bccb
+palette = 7=#c9cfdd
+palette = 8=#7383a6
+palette = 9=#eb98a0
+palette = 10=#abd0b9
+palette = 11=#ecd08a
+palette = 12=#a4c2f0
+palette = 13=#d0b6e2
+palette = 14=#a4d3df
+palette = 15=#f5f1e4

@@ -5,7 +5,7 @@ Window {
     id: win
     property var inks: Inks { }
     // the texts arrive with the light inks written into them
-    function tint(t) { return inks.dark ? t.replace(/#8e2a1e/g, inks.rub).replace(/#6d6152/g, inks.dim) : t; }
+    function tint(t) { return t.replace(/#8e2a1e/g, inks.rub).replace(/#6d6152/g, inks.dim); }
     property var rows: []
     property int cols: rows.length ? rows[0].length : 1
     property string heading: ""

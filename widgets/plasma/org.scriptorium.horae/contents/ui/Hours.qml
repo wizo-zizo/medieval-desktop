@@ -25,8 +25,8 @@ Leaf {
     TapHandler { onTapped: sheet.start() }      // click the paper, then use the arrows
     ways: [[270, 372], [600, 176]]          // one column, or three when it lies flat
     readonly property bool flat: way === 1
-    implicitWidth: 270; implicitHeight: 372
-    Layout.minimumWidth: 130; Layout.minimumHeight: 100; Layout.preferredWidth: 270; Layout.preferredHeight: 372
+    implicitWidth: 270 + rim; implicitHeight: 372 + rim
+    Layout.minimumWidth: 130; Layout.minimumHeight: 100; Layout.preferredWidth: implicitWidth; Layout.preferredHeight: implicitHeight
     Ribbon { day: host.now; inks: host.inks; anchors { right: parent.right; rightMargin: sheet.px(4) } y: -4; width: sheet.px(7); height: sheet.height * .46 }
     ColumnLayout {
         anchors { fill: parent; leftMargin: sheet.px(18); rightMargin: sheet.px(18); topMargin: sheet.px(12); bottomMargin: sheet.px(10) }

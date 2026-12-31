@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""tempestas: the weather, as the chronicler of the abbey would set it down.
+
+  tempestas                    the report
+  tempestas place NAME         the town to report on (asks open-meteo.com where it is)
+  tempestas place              the town in use
+  tempestas off                forget the town and ask nothing more of the Internet
+  tempestas json [-l LANGS]    for the widgets
+
+The weather comes from https://open-meteo.com (CC BY 4.0). Nothing is sent until you name a town, and then only where it is."""
+import datetime, json, os, sys, time, urllib.parse, urllib.request
+
+xdg = lambda v, d: os.environ.get(v) or os.path.join(os.path.expanduser("~"), d)
+CONF = os.path.join(xdg("XDG_CONFIG_HOME", ".config"), "scriptorium", "weather.json"); CACHE = os.path.join(xdg("XDG_CACHE_HOME", ".cache"), "scriptorium", "weather.json")
+KEEP = 1800      # a report is good for half an hour
+SKY = {"la": {"clear": "Cælum serenum", "night": "Nox serena", "partly": "Nubes raræ", "cloud": "Cælum nubilum", "fog": "Nebula", "drizzle": "Pluvia tenuis", "rain": "Pluvia", "heavy": "Imber magnus", "snow": "Nix", "storm": "Tempestas et tonitrua"},
+       "en": {"clear": "A clear sky", "night": "A clear night", "partly": "A few clouds", "cloud": "The sky is covered", "fog": "Fog", "drizzle": "A thin rain", "rain": "Rain", "heavy": "Great rain", "snow": "Snow", "storm": "Storm and thunder"},
+       "pt": {"clear": "Céu limpo", "night": "Noite limpa", "partly": "Poucas nuvens", "cloud": "Céu encoberto", "fog": "Nevoeiro", "drizzle": "Chuva fina", "rain": "Chuva", "heavy": "Chuva grossa", "snow": "Neve", "storm": "Tempestade e trovões"}}
+TALE = {"en": {
+  "clear": ["The sun shone on the just and on the unjust, and both forgot their hats.", "The brethren took the fair weather for a reward, and the abbot let them.", "No cloud was seen, and the gardener found something else to complain of."],
+  "night": ["The stars were out, and Brother Astronomer was late for Lauds again.", "A clear night. The owl kept the vigil, and so did the cat.", "The moon was good enough to read by, so the candles were saved for Sunday."],
+  "partly": ["Some clouds passed over, and one had the look of a bishop.", "The sun came and went like a novice at Matins.", "A few clouds, which the cellarer called an omen and the cook called clouds."],
+  "cloud": ["Heaven kept its own counsel today, and the washing did not dry.", "A grey sky from Prime to Compline. The scriptorium lit the good candles.", "The sun was believed in, though no one saw it."],
+  "fog": ["The fog was so thick that two processions met and neither gave way.", "We could hear the bell and could not find the church.", "Brother Porter bade good morning to a gatepost."],
+  "drizzle": ["A thin rain, enough to excuse the lazy and wet the faithful.", "It rained like holy water from a stingy sacristan.", "The rain was small, and the complaints were not."],
+  "rain": ["It rained, and the roof of the chapter house confessed its faults.", "The fields gave thanks. The laundry did not.", "Rain. The procession went out in faith and came back in haste."],
+  "heavy": ["Brother Carpenter has been asked, in jest, about an ark.", "So much water fell that the fishpond visited the kitchen.", "The rain came down like the sermon on the fourth Sunday, and for as long."],
+  "snow": ["Snow fell, and the novices were found to be very young after all.", "The cloister was white as an alb, until the dog came through it.", "Snow. The wine froze in the cellar, and prayers were redoubled."],
+  "storm": ["Thunder. The blessed candle was lit, and Brother Sceptic asked for one too.", "Lightning was seen, and many short confessions were heard.", "Saint Barbara was called upon by name, loudly and by everyone."]},
+ "pt": {
+  "clear": ["O sol brilhou sobre justos e injustos, e os dois esqueceram o chapéu.", "Os irmãos tomaram o tempo bom por recompensa, e o abade deixou.", "Nenhuma nuvem no céu, e o hortelão achou outra coisa para reclamar."],
+  "night": ["Noite estrelada, e o irmão astrônomo perdeu as Laudes outra vez.", "Noite limpa. A coruja fez a vigília, e o gato também.", "A lua deu para ler, e as velas ficaram guardadas para domingo."],
+  "partly": ["Passaram umas nuvens, e uma tinha cara de bispo.", "O sol veio e foi, feito noviço nas Matinas.", "Poucas nuvens. O despenseiro chamou de presságio, a cozinha chamou de nuvem."],
+  "cloud": ["O céu guardou segredo o dia inteiro, e a roupa não secou.", "Tudo cinza da Prima às Completas. O scriptorium acendeu as velas boas.", "No sol todos acreditaram, mas ninguém viu."],
+  "fog": ["O nevoeiro era tanto que duas procissões se encontraram e nenhuma cedeu.", "Ouvia-se o sino e não se achava a igreja.", "O irmão porteiro deu bom-dia a um poste."],
+  "drizzle": ["Chuva fina, bastante para desculpar o preguiçoso e molhar o fiel.", "Choveu feito água benta de sacristão pão-duro.", "A chuva foi pouca, e a reclamação foi muita."],
+  "rain": ["Choveu, e o telhado da sala do capítulo confessou os seus pecados.", "A lavoura deu graças. A roupa no varal, não.", "Chuva. A procissão saiu com fé e voltou com pressa."],
+  "heavy": ["Já perguntaram ao irmão carpinteiro, de brincadeira, sobre uma arca.", "Caiu tanta água que o tanque dos peixes visitou a cozinha.", "A chuva caiu feito o sermão do quarto domingo, e durou o mesmo tanto."],
+  "snow": ["Nevou, e descobriu-se que os noviços são bem novos mesmo.", "O claustro ficou branco feito alva, até o cachorro passar.", "Neve. O vinho congelou na adega, e dobraram as orações."],
+  "storm": ["Trovoada. Acenderam a vela benta, e o irmão incrédulo pediu uma também.", "Viram-se relâmpagos, e ouviram-se muitas confissões curtas.", "Santa Bárbara foi chamada pelo nome, em voz alta e por todo mundo."]}}
+WORD = {"la": dict(wind="Ventus", rain="Pluvia", sun="Sol", ask="Dic oppidum: tempestas place Roma", gone="Nuntius e cælo non pervenit"), "en": dict(wind="Wind", rain="Rain", sun="Sun", ask="Name a town: tempestas place Rome", gone="No messenger has come from heaven"), "pt": dict(wind="Vento", rain="Chuva", sun="Sol", ask="Diga a cidade: tempestas place Roma", gone="Nenhum mensageiro chegou do céu")}
+WINDS = {"la": ["Septentrio", "Aquilo", "Subsolanus", "Vulturnus", "Auster", "Africus", "Favonius", "Corus"], "en": ["from the north", "from the north-east", "from the east", "from the south-east", "from the south", "from the south-west", "from the west", "from the north-west"], "pt": ["do norte", "do nordeste", "do leste", "do sudeste", "do sul", "do sudoeste", "do oeste", "do noroeste"]}
+DAYS = {"la": ["Fer. II", "Fer. III", "Fer. IV", "Fer. V", "Fer. VI", "Sabb.", "Dom."], "en": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], "pt": ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"]}
+
+def load(p):
+    try:
+        with open(p, encoding="utf-8") as f: return json.load(f)
+    except (OSError, ValueError): return None
+def save(p, o):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p + ".new", "w", encoding="utf-8") as f: json.dump(o, f, ensure_ascii=False)
+    os.replace(p + ".new", p)
+def fetch(host, path, **q):
+    with urllib.request.urlopen(urllib.request.Request(f"https://{host}/v1/{path}?" + urllib.parse.urlencode(q), headers={"User-Agent": "scriptorium"}), timeout=12) as r: return json.load(r)
+def kind(code, day=1):
+    if code in (0, 1): return "clear" if day else "night"
+    return "partly" if code == 2 else "cloud" if code == 3 else "fog" if code in (45, 48) else "drizzle" if code in (51, 53, 55, 56, 57, 61, 80) else "rain" if code in (63, 66, 81) else "heavy" if code in (65, 67, 82) else "snow" if code in (71, 73, 75, 77, 85, 86) else "storm" if code >= 95 else "cloud"
+def languages(args):
+    """as asked, or the same as horae's; the chronicler writes no Latin, so his tale takes the next language"""
+    if "-l" in args[:-1]: l = args[args.index("-l") + 1].split(",")
+    else:
+        try:
+            with open(os.path.join(xdg("XDG_CONFIG_HOME", ".config"), "scriptorium", "horae.json"), encoding="utf-8") as f: l = json.load(f).get("languages", [])
+        except (OSError, ValueError): l = []
+        if not l: l = ["la", "pt" if (os.environ.get("LC_ALL") or os.environ.get("LC_TIME") or os.environ.get("LANG") or "").startswith("pt") else "en"]
+    l = [x for x in l if x in SKY] or ["en"]; return l[0], next((x for x in l if x in TALE), "en")
+def report(args):
+    a, b = languages(args); w = WORD[a]; place = load(CONF)
+    if not place: return {"error": w["ask"], "unset": True, "lang": a}
+    now = time.time(); c = load(CACHE)
+    if not c or c.get("place") != place or now - c["at"] > KEEP or now < c["at"]:
+        try: c = {"place": place, "at": now, "sky": fetch("api.open-meteo.com", "forecast", latitude=place["lat"], longitude=place["lon"], timezone="auto", forecast_days=5, current="temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,is_day", daily="weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset")}; save(CACHE, c)
+        except (OSError, ValueError, KeyError):
+            if not c or c.get("place") != place or now - c["at"] > 6 * 3600: return {"error": w["gone"], "place": place["name"], "lang": a}
+    s = c["sky"]; n, d = s["current"], s["daily"]; k = kind(n["weather_code"], n["is_day"]); t = TALE[b][k]
+    turn = (datetime.date.today().toordinal() * 3 + time.localtime().tm_hour // 6) % len(t); wind = round(n["wind_speed_10m"])
+    return {"place": place["name"], "lang": a, "kind": k, "sky": SKY[a][k], "temp": round(n["temperature_2m"]), "feels": round(n["apparent_temperature"]), "high": round(d["temperature_2m_max"][0]), "low": round(d["temperature_2m_min"][0]), "tale": t[turn],
+            "wind": f"{w['wind']}: {WINDS[a][round(n['wind_direction_10m'] / 45) % 8]}, {wind} km/h", "rain": f"{w['rain']}: {d['precipitation_probability_max'][0] or 0} %", "sun": f"{w['sun']}: {d['sunrise'][0][11:]} – {d['sunset'][0][11:]}",
+            "days": [{"day": DAYS[a][datetime.date.fromisoformat(d["time"][i]).weekday()], "kind": kind(d["weather_code"][i]), "sky": SKY[a][kind(d["weather_code"][i])], "high": round(d["temperature_2m_max"][i]), "low": round(d["temperature_2m_min"][i])} for i in range(1, 5)]}
+def main(a):
+    if a[:1] in (["-h"], ["--help"]): print(__doc__); return
+    if a[:1] == ["off"]:
+        for p in (CONF, CACHE):
+            if os.path.exists(p): os.remove(p)
+        print("The chronicler has closed his window."); return
+    if a[:1] == ["place"]:
+        if not a[1:]: p = load(CONF); print(p["name"] if p else "no town set"); return
+        try: r = fetch("geocoding-api.open-meteo.com", "search", name=" ".join(a[1:]).split(",")[0].strip(), count=10, language=languages([])[1]).get("results") or []
+        except (OSError, ValueError): sys.exit("tempestas: no answer from open-meteo.com. Try again when the Internet is back.")
+        rest = [x.strip().lower() for x in " ".join(a[1:]).split(",")[1:]]      # "Porto, Portugal" picks among towns of one name
+        r = [x for x in r if all(any(q in str(x.get(k, "")).lower() for k in ("country", "admin1", "country_code")) for q in rest)] or ([] if rest else r)
+        if not r: sys.exit("tempestas: no such town on the map.")
+        x = r[0]; save(CONF, {"name": x["name"], "lat": round(x["latitude"], 2), "lon": round(x["longitude"], 2)}); print(", ".join(v for v in (x["name"], x.get("admin1"), x.get("country")) if v)); return
+    r = report(a)
+    if a[:1] == ["json"]: print(json.dumps(r, ensure_ascii=False)); return
+    if "error" in r: sys.exit(r["error"])
+    red, dim, off = ("\033[31m", "\033[2m", "\033[0m") if sys.stdout.isatty() else ("", "", "")
+    print(f"{red}✠ {r['place']}{off}  {r['sky']}, {r['temp']}°  {dim}({r['low']}° – {r['high']}°){off}\n  {r['tale']}\n  {dim}{r['wind']}   {r['rain']}   {r['sun']}{off}\n  " + "   ".join(f"{d['day']} {d['low']}°–{d['high']}° {d['sky'].lower()}" for d in r["days"]))
+if __name__ == "__main__": main(sys.argv[1:])

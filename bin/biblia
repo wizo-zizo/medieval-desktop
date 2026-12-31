@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""biblia: the Clementine Vulgate with a Catholic translation beside it. All of it is on this computer; nothing is fetched.
+
+  biblia                     a verse to think about
+  biblia Jo 3:16             one verse (names in Latin, English or Portuguese; short forms work)
+  biblia Ps 22               a chapter
+  biblia 1 Cor 13:4-7        some verses
+  biblia search WORDS        verses with all of these words, in any of the three languages
+  biblia books               the seventy-three books
+
+Options: -l en | pt | la     the translation to show (la: the Latin alone)
+The numbering is the Vulgate's: "The Lord is my shepherd" is Psalm 22.
+English: Douay-Rheims, Challoner's revision. Portuguese: Father António Pereira de Figueiredo, Toma e Lê edition (tomaele.com.br), CC BY 4.0."""
+import json, lzma, os, random, re, shutil, sqlite3, sys, textwrap, unicodedata
+HERE = os.path.dirname(os.path.realpath(__file__)); xdg = lambda v, d: os.environ.get(v) or os.path.join(os.path.expanduser("~"), d)
+def data(n):
+    for d in (os.path.join(xdg("XDG_DATA_HOME", ".local/share"), "scriptorium"), os.path.join(HERE, "..", "data")):
+        if os.path.exists(os.path.join(d, n)): return os.path.join(d, n)
+    sys.exit(f"biblia: {n} not found. Run the installer first.")
+def flat(s): return "".join(c for c in unicodedata.normalize("NFD", s.lower().replace("æ", "ae").replace("œ", "oe").replace("ǽ", "ae")) if not unicodedata.combining(c))
+with open(data("biblia-books.json"), encoding="utf-8") as f: BOOKS = json.load(f)
+NAME = {"la": 1, "en": 2, "pt": 3}; AT = {b[0]: b for b in BOOKS}; _db = None
+def book(code, lang):
+    global _db
+    if _db is None: _db = sqlite3.connect("file:" + data("biblia.db").replace("?", "%3f").replace("#", "%23") + "?mode=ro", uri=True)
+    return json.loads(lzma.decompress(_db.execute("SELECT body FROM book WHERE code=? AND lang=?", (code, lang)).fetchone()[0]))
+def translation(asked=None):
+    if asked in NAME: return asked
+    try:
+        with open(os.path.join(xdg("XDG_CONFIG_HOME", ".config"), "scriptorium", "horae.json"), encoding="utf-8") as f: l = json.load(f).get("languages", [])
+    except (OSError, ValueError): l = []
+    return next((x for x in l if x in ("en", "pt")), None) or ("pt" if (os.environ.get("LC_ALL") or os.environ.get("LANG") or "").startswith("pt") else "en")
+def find(name):
+    def short(x):      # "II Machabæorum" and "2 Machabæorum" are the same
+        m = re.match(r"^(i{1,3}|iv)\s+(?=\D)", flat(x).strip()); x = flat(x).strip()
+        return re.sub(r"[\s.()]", "", str(["i", "ii", "iii", "iv"].index(m[1]) + 1) + x[m.end():] if m else x)
+    k = short(name)
+    if name.strip().lower() == "jó": return "JOB"
+    names = [(b[0], [short(x) for x in (b[0], b[1], b[2], b[3], b[2].split(" (")[0])]) for b in BOOKS]
+    for test, among in ((lambda x: x == k, [(b[0], b[4]) for b in BOOKS]), (lambda x: x == k, names), (lambda x: x.startswith(k), names), (lambda x: k in x, names)):
+        for c, n in among:
+            if any(test(x) for x in n): return c
+def place(s):
+    m = re.match(r"^\s*((?:[1-4]|I{1,3}|IV)?\s*[^\d]+?)\s*(\d+)?(?:\s*[:,.]\s*(\d+)(?:\s*[-–]\s*(\d+))?)?\s*$", s); c = m and find(m[1])
+    if not c: sys.exit(f"biblia: there is no book called {s!r}. Try: biblia books")
+    return c, int(m[2] or 1), int(m[3]) if m[3] else None, int(m[4]) if m[4] else None
+def ref(c, k, v, lang): return f"{AT[c][NAME[lang]].split(' (')[0]} {k}{':' if lang == 'en' else ','} {v}".replace(": ", ":").replace(", ", ",") if v else f"{AT[c][NAME[lang]].split(' (')[0]} {k}"
+def chapter(c, k, t):
+    la = book(c, "la")
+    if not 1 <= k <= len(la): sys.exit(f"biblia: {AT[c][1]} has {len(la)} chapters.")
+    tr = book(c, t)[k - 1] if t != "la" else []; L = la[k - 1]
+    return [[v + 1, L[v] if v < len(L) else "", tr[v] if v < len(tr) else ""] for v in range(max(len(L), len(tr))) if (v < len(L) and L[v]) or (v < len(tr) and tr[v])], len(la)
+HEAD = re.compile(r"^(?:(?:In finem|Psalm|Cantic|Laus|Allelu[ij]a|A gradual|A psalm|The psalm|The praise|Alleluia|Unto the end|Salmo|Cântico|Louvor|Aleluia|Para o fim|Heth|Teth|HETH|TETH)[^.]*\.\s*)+")      # titles of psalms, letters of the Lamentations
+def passing(t):
+    with open(data("versiculi.txt")) as f: x = f.read().split()
+    while True:      # long ones are for reading, and these stay for some seconds only
+        i = random.randrange(len(x) // 2); c = x[2 * i]; k, v = map(int, x[2 * i + 1].split(":")); r = next((r for r in chapter(c, k, t)[0] if r[0] == v), None)
+        if r and len(r[1]) < 230: break
+    clean = lambda s: re.sub(r"\s*[,;:]$", ".", HEAD.sub("", s))
+    return {"la": clean(r[1]), "text": clean(r[2]), "ref": ref(c, k, v, "la"), "refText": ref(c, k, v, t), "book": c, "chapter": k, "verse": v}
+def search(words, t):
+    w = [flat(x) for x in words]; out = []
+    for b in BOOKS:
+        B = {l: book(b[0], l) for l in dict.fromkeys(("la", t))}
+        for k, ch in enumerate(B["la"]):
+            for v, s in enumerate(ch):
+                o = B[t][k][v] if t != "la" and k < len(B[t]) and v < len(B[t][k]) else ""
+                if all(x in flat(s) for x in w) or o and all(x in flat(o) for x in w): out.append([b[0], k + 1, v + 1, s, o])
+    return out
+def main(a):
+    if a[:1] in (["-h"], ["--help"]): print(__doc__); return
+    t = None
+    if "-l" in a[:-1]: i = a.index("-l"); t = a[i + 1]; del a[i:i + 2]
+    t = translation(t)
+    if a[:1] == ["json"]:
+        do = a[1] if a[1:] else "verse"
+        if do == "books": o = {"translation": t, "books": [[b[0], b[1], b[NAME[t]].split(" (")[0]] for b in BOOKS]}
+        elif do == "chapter": c = a[2]; k = int(a[3]); r, n = chapter(c, k, t); o = {"book": c, "chapter": k, "chapters": n, "la": AT[c][1], "name": AT[c][NAME[t]].split(" (")[0], "translation": t, "verses": r}
+        elif do == "verse": o = passing(t)
+        else: sys.exit("biblia: json books | chapter BOOK N | verse")
+        print(json.dumps(o, ensure_ascii=False)); return
+    if a[:1] == ["books"]: print("\n".join(f"{b[1]:<28} {b[NAME[t]]}" for b in BOOKS)); return
+    tty = sys.stdout.isatty(); red, dim, off = ("\033[31m", "\033[2m", "\033[0m") if tty else ("", "", ""); W = min(shutil.get_terminal_size().columns, 150)
+    if a[:1] == ["search"] and a[1:]:
+        r = search(a[1:], t)
+        for c, k, v, s, o in r[:60]: print(f"{red}{ref(c, k, v, 'la')}{off}  {s}\n{dim}{o}{off}\n")
+        print(f"{len(r)} verses" + (", the first 60 shown" if len(r) > 60 else "")); return
+    if not a: r = passing(t); print(textwrap.fill(r["la"], W) + (f"\n{dim}{textwrap.fill(r['text'], W)}{off}" if r["text"] else "") + f"\n{red}{r['ref']}{off}"); return
+    c, k, v, z = place(" ".join(a)); r, n = chapter(c, k, t); r = [x for x in r if v is None or v <= x[0] <= (z or v)]
+    if not r: sys.exit(f"biblia: {ref(c, k, None, 'la')} has no such verse.")
+    print(f"{red}{ref(c, k, None, 'la')}{off}" + (f"  {dim}{ref(c, k, None, t)}{off}" if t != "la" else "")); w = (W - 10) // 2 if t != "la" and W >= 90 else 0
+    for x in r:
+        if w:
+            A, B = textwrap.wrap(x[1], w) or [""], textwrap.wrap(x[2], w) or [""]
+            for i in range(max(len(A), len(B))): print(f"{red}{x[0] if not i else '':>3}{off} {A[i] if i < len(A) else '':<{w}}   {dim}{B[i] if i < len(B) else ''}{off}")
+        else: print(textwrap.fill(f"{x[0]:>3} {x[1]}", W, subsequent_indent="    ") + (f"\n{dim}{textwrap.fill('    ' + x[2], W, subsequent_indent='    ')}{off}" if x[2] else ""))
+if __name__ == "__main__":
+    try: main(sys.argv[1:])
+    except BrokenPipeError: sys.stdout = None

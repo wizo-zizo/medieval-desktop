@@ -1,0 +1,33 @@
+/* Scriptorium Marian: put it in the vault's .obsidian/snippets folder and switch it on under Appearance */
+.theme-light {
+  --background-primary: #eef2f8;
+  --background-primary-alt: #dbe4f1;
+  --background-secondary: #dbe4f1;
+  --background-secondary-alt: #eef2f8;
+  --background-modifier-border: #7f90b5;
+  --background-modifier-hover: #c3d3ec66;
+  --background-modifier-form-field: #f9fbfe;
+  --text-normal: #14234a;
+  --text-muted: #56658a;
+  --text-faint: #56658a;
+  --text-accent: #1f4fa8;
+  --text-accent-hover: #1f4fa8;
+  --text-selection: #c3d3ec;
+  --text-on-accent: #f9fbfe;
+  --interactive-accent: #1f4fa8;
+  --interactive-accent-hover: #1f4fa8;
+  --titlebar-background: #dbe4f1;
+  --titlebar-background-focused: #dbe4f1;
+  --code-background: #dbe4f1;
+  --h1-color: #1f4fa8;
+  --h2-color: #1f4fa8;
+  --link-color: #1f4fa8;
+  --tag-color: #1f4fa8;
+  --font-text-theme: 'Scriptorium Garamond', 'EB Garamond', serif;
+  --color-red: #a02c41;
+  --color-green: #2b6350;
+  --color-yellow: #84600f;
+  --color-blue: #1f4fa8;
+  --color-purple: #6d3f8c;
+  --color-cyan: #1c667c;
+}

@@ -1,0 +1,29 @@
+/* Scriptorium Marian */
+@define-color window_bg_color #eef2f8;
+@define-color window_fg_color #14234a;
+@define-color view_bg_color #f9fbfe;
+@define-color view_fg_color #14234a;
+@define-color headerbar_bg_color #dbe4f1;
+@define-color headerbar_fg_color #14234a;
+@define-color headerbar_border_color #14234a;
+@define-color headerbar_backdrop_color #eef2f8;
+@define-color sidebar_bg_color #dbe4f1;
+@define-color sidebar_fg_color #14234a;
+@define-color sidebar_backdrop_color #dbe4f1;
+@define-color secondary_sidebar_bg_color #dbe4f1;
+@define-color card_bg_color #f9fbfe;
+@define-color card_fg_color #14234a;
+@define-color dialog_bg_color #eef2f8;
+@define-color dialog_fg_color #14234a;
+@define-color popover_bg_color #eef2f8;
+@define-color popover_fg_color #14234a;
+@define-color accent_bg_color #1f4fa8;
+@define-color accent_fg_color #f9fbfe;
+@define-color accent_color #1f4fa8;
+@define-color destructive_bg_color #a02c41;
+@define-color destructive_fg_color #f9fbfe;
+@define-color destructive_color #a02c41;
+@define-color success_color #2b6350;
+@define-color warning_color #84600f;
+@define-color error_color #a02c41;
+:root { --window-radius: 0px; }

@@ -92,7 +92,7 @@ class Clock extends Desklet.Desklet {
             c.set_size(w, h); c.x_fill = false; c.y_fill = false; put(c); this.cells.push([d.n, c]);
             if (d.title) {      // the colour of the day
                 const hollow = C.isDark(P) && d.color === "black", l = c.get_child(), v = new St.BoxLayout({ vertical: true }); c.set_child(null); v.add(l, { x_fill: false, x_align: St.Align.MIDDLE });
-                v.add(new St.Bin({ width: C.dot(this, 12), height: C.dot(this, hollow ? 3 : 2), style: `background-color: ${C.shade(P, d)};${hollow ? ` border: 1px solid ${C.DARK.RULE};` : ""}` }), { x_fill: false, x_align: St.Align.MIDDLE }); c.set_child(v);
+                v.add(new St.Bin({ width: C.dot(this, 12), height: C.dot(this, hollow ? 3 : 2), style: `background-color: ${C.shade(P, d)};${hollow ? ` border: 1px solid ${this.solid.RULE};` : ""}` }), { x_fill: false, x_align: St.Align.MIDDLE }); c.set_child(v);
             }
             if (d.title) this.tips.push(new Tooltips.Tooltip(c, d.title + (d.rank ? "\n" + d.rank : "")));
         }

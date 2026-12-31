@@ -5,7 +5,7 @@ import org.kde.plasma.core as PlasmaCore
 
 PlasmoidItem {
     id: root
-    readonly property var inks: Inks { mode: Plasmoid.configuration.theme; clear: Plasmoid.configuration.clear }
+    readonly property var inks: Inks { mode: Plasmoid.configuration.theme; palette: Plasmoid.configuration.palette; clear: Plasmoid.configuration.clear }
     readonly property color ink: inks.ink
     readonly property color dim: inks.dim
     readonly property color rub: inks.rub

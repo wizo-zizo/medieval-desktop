@@ -1,0 +1,9 @@
+The drawings on these icons are from https://game-icons.net, licence CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
+They were placed on books, leaves and tiles and coloured for this theme.
+
+delapouite: abacus, abbot-meeple, barrel, bear-head, book-pile, bookshelf, candles, castle, church, drakkar, drawbridge, exit-door, film-projector, film-strip, fleur-de-lys, fog, harp, jester-hat, jewel-crown, mona-lisa, monk-face, paint-brush, palette, peace-dove, photo-camera, public-speaker, rooster, rope-coil, scroll-quill, silenced, sun-cloud, sun-priest, torch, video-camera, viking-helmet, wax-tablet, whale-tail
+lorc: angel-wings, bee, bookmarklet, candle-flame, candle-light, clockwork, compass, conversation, cowled, crown-of-thorns, crystal-growth, drop, eagle-emblem, eclipse-flare, feather, feathered-wing, gear-hammer, gears, globe, heavy-rain, hourglass, hunting-horn, knapsack, lantern-flame, lightning-storm, lion, locked-chest, lotus, lyre, night-sky, open-book, ouroboros, owl, padlock, prayer, quill, quill-ink, raining, raven, scroll-unfurled, sing, skeleton-key, sleepy, snowing, spyglass, stone-block, sundial, umbrella, wax-seal, wind-slap, windy-stripes, wolf-head
+caro-asercion: astrolabe, fox
+skoll: chess-knight, open-chest
+zajkonur: violin
+willdabeast: white-book

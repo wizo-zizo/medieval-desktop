@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""scriptorium: turn the whole desktop light or dark, and let it follow the liturgical year.
+"""scriptorium: turn the whole desktop light or dark, red or blue, and let it follow the liturgical year.
 It only touches the parts where Scriptorium is switched on.
 
-  scriptorium dark           bone ink on black
-  scriptorium light          black ink on paper
+  scriptorium dark           the dark side
+  scriptorium light          the light side
   scriptorium toggle         the other one
-  scriptorium status         print light or dark
+  scriptorium vellum         black and red on paper, or bone and red on black
+  scriptorium marian         lapis and gold on white, or gold on midnight blue
+  scriptorium status         print the theme in use
   scriptorium seasons on     borders, panel, accent and wallpaper follow the liturgical colour and season
   scriptorium seasons off    put them back as they were
   scriptorium seasons now    bring them up to date (the timer does this when an hour begins)
 """
-import base64, json, os, re, shutil, subprocess, sys, time
+import base64, glob, json, os, re, shutil, subprocess, sys, time
 
 HOME = os.path.expanduser("~")
 xdg = lambda v, d: os.environ.get(v) or os.path.join(HOME, d)
@@ -20,7 +22,9 @@ SEASONS = os.path.join(STATE, "seasons.json"); ACCENT = os.path.join(STATE, "kde
 ART = os.path.join(DATA, "wallpapers", "scriptorium")
 CI, CT, XP, BG = "org.cinnamon.desktop.interface", "org.cinnamon.theme", "org.x.apps.portal", "org.cinnamon.desktop.background"
 DECO = ["--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "theme"]; AURORAE = "__aurorae__svg__"
-NAME = re.compile(r"(Scriptorium(?:-Engraved(?:-Compact)?)?)(?:-(White|Red|Green|Purple|Rose))?(-Dark)?$")
+NAME = re.compile(r"(Scriptorium(?:-Engraved(?:-Compact)?)?(?:-Marian)?)(?:-(White|Red|Green|Purple|Rose|Black))?(-Dark)?$")
+LEAF = ["--file", "kwinrc", "--group", "Effect-scriptorium_leaves", "--key", "Paper"]
+LOCK = ["--file", "kscreenlockerrc", "--group", "Greeter"]; HERE = os.path.join(DATA, "scriptorium")
 WALLS = {"advent": "spinola-hours-tree-of-jesse-1520", "christmas": "burne-jones-adoration-of-the-magi-1904", "epiphany": "nuremberg-chronicle-world-map-1493",
          "septuagesima": "nuremberg-chronicle-nuremberg-1493", "lent": "belles-heures-saint-jerome-1409", "passion": "durer-saint-jerome-1514", "easter": "dore-rosa-celeste-1868",
          "pentecost": "nuremberg-chronicle-world-map-1493", "assumption": "gentile-coronation-of-the-virgin-1420", "saints": "van-eyck-adoration-of-the-lamb-1432"}
@@ -49,9 +53,12 @@ def edit(p, act): s = read(p); s is not None and write(p, act(s))
 # ---------------------------------------------------------------- what is switched on
 def parts():
     p = {"kde": kread(*DECO).removeprefix(AURORAE), "scheme": kread("--file", "kdeglobals", "--group", "General", "--key", "ColorScheme")}
-    p.update({"gtk": gget(CI, "gtk-theme").rstrip("/"), "shell": gget(CT, "name")} if tool("gsettings") else {})
+    p["style"] = kread("--file", "plasmarc", "--group", "Theme", "--key", "name")
+    p["icons"] = kread("--file", "kdeglobals", "--group", "Icons", "--key", "Theme")
+    p.update({"gtk": gget(CI, "gtk-theme").rstrip("/"), "shell": gget(CT, "name"), "gicons": gget(CI, "icon-theme")} if tool("gsettings") else {})
     return {k: v for k, v in p.items() if v and NAME.match(v)}
 def is_dark(p): return any(v.endswith("-Dark") for v in p.values())
+def is_blue(p): return any("-Marian" in v for v in p.values())
 
 
 # ---------------------------------------------------------------- themes in the colour of the day, made from the plain ones when first needed
@@ -84,15 +91,24 @@ def undye():
             if m and m[2]: shutil.rmtree(os.path.join(folder, n), ignore_errors=True)
 
 
-def dress(p, dark, day, sure=False):
+def dress(p, dark, day, sure=False, blue=None):
     """put every part that is switched on into light or dark, and into the colour of the day if there is one"""
-    c = day["color"] if day and day["color"] != "black" else None      # black is the plain engraving
+    blue = is_blue(p) if blue is None else blue; hue = "-Marian" if blue else ""
+    c = day["color"] if day and (blue or day["color"] != "black") else None      # black is the plain engraving, except on Marian, whose corners are gold
     line = day and day["hexDark" if dark else "hex"]
     def name(now, folder, patch):
-        base = NAME.match(now)[1]; tail = "-Dark" if dark else ""
+        base = NAME.match(now)[1].replace("-Marian", "") + hue; tail = "-Dark" if dark else ""
         return dyed(folder, base + tail, f"{base}-{c.capitalize()}{tail}", c, line, patch) if c else base + tail
-    if "scheme" in p: set_scheme("Scriptorium" + ("-Dark" if dark else ""), p["scheme"], accent_of(day, dark))
+    if "scheme" in p: set_scheme("Scriptorium" + hue + ("-Dark" if dark else ""), p["scheme"], accent_of(day, dark))
+    icons = "Scriptorium" + hue + ("-Dark" if dark else "")
+    if p.get("icons", icons) != icons: kde_icons(icons)
+    if p.get("gicons", icons) != icons: gset(CI, "icon-theme", icons)
+    if p.get("style", icons) != icons and os.path.isdir(os.path.join(DATA, "plasma", "desktoptheme", icons)):
+        t = tool("plasma-apply-desktoptheme")
+        if not (t and run(t, icons) is not None): kwrite("--file", "plasmarc", "--group", "Theme", "--key", "name", icons)
     if "kde" in p:
+        paper = {("", False): "#efe7d4", ("", True): "#1b1714", ("-Marian", False): "#eef2f8", ("-Marian", True): "#0f1a33"}[hue, bool(dark)]      # the blank leaf in the animations
+        if kread(*LEAF) != paper: kwrite(*LEAF, paper); qdbus("org.kde.KWin", "/Effects", "org.kde.kwin.Effects.reconfigureEffect", "scriptorium_leaves")
         n = name(p["kde"], os.path.join(DATA, "aurorae", "themes"), dye_kde)
         if n != p["kde"]: kwrite(*DECO, AURORAE + n); qdbus("org.kde.KWin", "/KWin", "reconfigure")
     if "gtk" in p or "shell" in p:
@@ -107,9 +123,15 @@ def dress(p, dark, day, sure=False):
             if k == "gtk" and (sure or n != p[k]): again = n
         if "gtk" in p and again:      # Cinnamon often redraws the frames before GTK has the new theme and then stays one behind, so tell it once more ("name/" is the same folder)
             time.sleep(1); gset(CI, "gtk-theme", again + "/"); time.sleep(.3); gset(CI, "gtk-theme", again)
-    # kitty, for those who include kitty.conf from here; the signal makes open windows read it again
-    pal = os.path.join(DATA, "scriptorium", f"kitty-{'tenebrae' if dark else 'vellum'}.conf"); live = os.path.join(DATA, "scriptorium", "kitty.conf")
-    if os.path.exists(pal) and read(pal) != read(live): shutil.copy(pal, live); run("pkill", "-USR1", "-x", "-u", str(os.getuid()), "kitty")
+    look = ("marian" if blue else "vellum") + ("-dark" if dark else "")
+    for f, live in (("kitty-%s.conf", "kitty.conf"), ("apps/alacritty/scriptorium-%s.toml", "alacritty.toml"), ("apps/foot/scriptorium-%s.ini", "foot.ini"), ("apps/ghostty/scriptorium-%s", "ghostty.conf"), ("apps/gtk4/scriptorium-%s.css", "gtk4.css")):
+        f, live = os.path.join(HERE, f % look), os.path.join(HERE, live)      # an app that includes the short name follows along
+        if os.path.exists(f) and read(f) != read(live): shutil.copy(f, live)
+    if read(os.path.join(HERE, "look")) != look:
+        write(os.path.join(HERE, "look"), look); me = str(os.getuid()); run("pkill", "-USR1", "-x", "-u", me, "kitty"); run("pkill", "-USR2", "-x", "-u", me, "ghostty")      # read your settings again
+def kde_icons(name):
+    t = next(filter(os.path.exists, glob.glob("/usr/lib*/plasma-changeicons") + glob.glob("/usr/lib*/*/plasma-changeicons") + glob.glob("/usr/lib/*/libexec/plasma-changeicons")), None)
+    if not (t and run(t, name) is not None): kwrite("--file", "kdeglobals", "--group", "Icons", "--key", "Theme", name)
 
 
 # ---------------------------------------------------------------- KDE colours
@@ -131,7 +153,7 @@ def drop_accent():
     os.remove(ACCENT); g = ["--file", "kdeglobals", "--group", "General", "--key"]
     if old.strip() and t: run(t, "--accent-color", old.strip()); return
     for k in ("AccentColor", "LastUsedCustomAccentColor"): kwrite(*g, k, "--delete", "")
-    now = kread(*g, "ColorScheme"); other = "Scriptorium" if now.endswith("-Dark") else "Scriptorium-Dark"
+    now = kread(*g, "ColorScheme"); other = now[:-5] if now.endswith("-Dark") else now + "-Dark"
     if t and NAME.match(now): run(t, other); run(t, now)       # a scheme is only applied afresh when it changes
 
 
@@ -146,6 +168,8 @@ def wall_get(p):
 def wall_set(p, f):
     if "gtk" in p or "shell" in p: gset(BG, "picture-options", "zoom"); return gset(BG, "picture-uri", "file://" + f) is not None
     t = tool("plasma-apply-wallpaperimage"); return bool(t) and run(t, f) is not None
+def lock_picture(f):
+    if kread(*LOCK, "--key", "WallpaperPlugin") == "org.scriptorium.lock" and os.path.exists(f): kwrite(*LOCK, "--group", "Wallpaper", "--group", "org.scriptorium.lock", "--group", "General", "--key", "Image", "file://" + f)
 def wall_back(w):
     if "cinnamon" in w: gset(BG, "picture-uri", w["cinnamon"][0]); gset(BG, "picture-options", w["cinnamon"][1])
     if "kde" in w: qdbus(*PLASMA, f'const w = {json.dumps(w["kde"])}; desktops().forEach((d, i) => {{ const o = w[i] || w[0]; if (!o) return; d.wallpaperPlugin = o[0]; {KEYS} d.writeConfig("Image", o[1]); }});')
@@ -163,6 +187,7 @@ def seasons_now(p, date=None):
     if day["season"] != s.get("season") and os.path.exists(f):         # the wallpaper changes with the season only, so one you choose in between stays
         if "wall" not in s: s["wall"] = wall_get(p)
         if s["wall"] and wall_set(p, f): s["season"] = day["season"]
+        lock_picture(f)
         write(SEASONS, json.dumps(s))
     return day
 UNITS = os.path.join(CONF, "systemd", "user", "scriptorium-seasons"); LOGIN = os.path.join(CONF, "autostart", "scriptorium-seasons.desktop")
@@ -191,20 +216,21 @@ def seasons_off(p):
     if p: dress(p, is_dark(p), None)
     drop_accent(); w = json.loads(s).get("wall")
     if w: wall_back(w)
+    lock_picture(os.path.join(HERE, "lock.jpg"))
     undye(); print("seasons off")
 
 
 def main(a):
     if a[:1] in (["-h"], ["--help"]): print(__doc__.strip()); return
     do = a[0] if a else "status"; p = parts()
-    if do == "status": print("dark" if is_dark(p) else "light"); return
-    if do not in ("light", "dark", "toggle", "seasons") or do == "seasons" and a[1:2] not in (["on"], ["off"], ["now"]):
-        print("scriptorium: use light, dark, toggle, status, or seasons on|off|now", file=sys.stderr); sys.exit(2)
+    if do == "status": print(("marian " if is_blue(p) else "vellum ") + ("dark" if is_dark(p) else "light")); return
+    if do not in ("light", "dark", "toggle", "vellum", "marian", "seasons") or do == "seasons" and a[1:2] not in (["on"], ["off"], ["now"]):
+        print("scriptorium: use light, dark, toggle, vellum, marian, status, or seasons on|off|now", file=sys.stderr); sys.exit(2)
     if do == "seasons" and a[1] == "off": return seasons_off(p)
     if not p: sys.exit("scriptorium: the look isn't switched on yet. Run ./install.sh --apply first.")
     if do == "seasons": return seasons_on(p) if a[1] == "on" else print(seasons_now(p, *a[2:3])["color"])
-    dark = not is_dark(p) if do == "toggle" else do == "dark"
-    dress(p, dark, today(), True); print("dark" if dark else "light")
+    dark = not is_dark(p) if do == "toggle" else is_dark(p) if do in ("vellum", "marian") else do == "dark"; blue = do == "marian" or do != "vellum" and is_blue(p)
+    dress(p, dark, today(), True, blue); print(("marian " if blue else "vellum ") + ("dark" if dark else "light"))
 
 
 if __name__ == "__main__": main(sys.argv[1:])

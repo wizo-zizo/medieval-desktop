@@ -1,0 +1,22 @@
+# Scriptorium
+background = #efe7d4
+foreground = #1d1714
+cursor-color = #8e2a1e
+selection-background = #dccfb0
+selection-foreground = #1d1714
+palette = 0=#1d1714
+palette = 1=#8e2a1e
+palette = 2=#2f5a40
+palette = 3=#7a5610
+palette = 4=#2f4470
+palette = 5=#7d2a4c
+palette = 6=#1f5f66
+palette = 7=#6d6152
+palette = 8=#5b4f41
+palette = 9=#a8382a
+palette = 10=#35684a
+palette = 11=#875f12
+palette = 12=#3b558c
+palette = 13=#94335b
+palette = 14=#28717a
+palette = 15=#3a302a

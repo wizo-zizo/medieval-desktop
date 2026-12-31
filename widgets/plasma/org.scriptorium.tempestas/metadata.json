@@ -1,0 +1,18 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Scriptorium"
+      }
+    ],
+    "Category": "Environment and Weather",
+    "Description": "The weather as the chronicler of the abbey would set it down",
+    "Icon": "weather-few-clouds",
+    "Id": "org.scriptorium.tempestas",
+    "License": "MIT",
+    "Name": "Tempestas (Scriptorium)",
+    "Version": "1.0"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

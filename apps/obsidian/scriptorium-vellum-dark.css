@@ -1,0 +1,33 @@
+/* Scriptorium Dark: put it in the vault's .obsidian/snippets folder and switch it on under Appearance */
+.theme-dark {
+  --background-primary: #1b1714;
+  --background-primary-alt: #2b241e;
+  --background-secondary: #2b241e;
+  --background-secondary-alt: #1b1714;
+  --background-modifier-border: #51483b;
+  --background-modifier-hover: #4a3d3166;
+  --background-modifier-form-field: #15110e;
+  --text-normal: #e6dac2;
+  --text-muted: #a3957c;
+  --text-faint: #a3957c;
+  --text-accent: #d8755f;
+  --text-accent-hover: #d8755f;
+  --text-selection: #4a3d31;
+  --text-on-accent: #1b1714;
+  --interactive-accent: #d8755f;
+  --interactive-accent-hover: #d8755f;
+  --titlebar-background: #2b241e;
+  --titlebar-background-focused: #2b241e;
+  --code-background: #2b241e;
+  --h1-color: #d8755f;
+  --h2-color: #d8755f;
+  --link-color: #d8755f;
+  --tag-color: #d8755f;
+  --font-text-theme: 'Scriptorium Garamond', 'EB Garamond', serif;
+  --color-red: #d2685a;
+  --color-green: #8fa582;
+  --color-yellow: #c9a35c;
+  --color-blue: #8299bd;
+  --color-purple: #b5839a;
+  --color-cyan: #86a8a6;
+}

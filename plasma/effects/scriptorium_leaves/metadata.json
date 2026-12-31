@@ -1,0 +1,7 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": { "Id": "scriptorium_leaves", "Name": "Scriptorium: books, scrolls and letters", "Description": "Windows open like a book, menus unroll, notifications unfold, and changing desktops turns the leaf", "Category": "Window Open/Close Animation", "EnabledByDefault": false, "License": "MIT", "Version": "1.0", "Authors": [{ "Name": "Scriptorium" }] },
+    "X-KDE-Ordering": 60,
+    "X-KWin-Exclusive-Category": "toplevel-open-close-animation",
+    "X-Plasma-API": "javascript"
+}

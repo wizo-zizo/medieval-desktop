@@ -1,0 +1,18 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Scriptorium"
+      }
+    ],
+    "Category": "Language",
+    "Description": "The Vulgate with an English or Portuguese translation beside it, and verses that pass over the desktop",
+    "Icon": "accessories-dictionary",
+    "Id": "org.scriptorium.biblia",
+    "License": "MIT",
+    "Name": "Biblia Sacra (Scriptorium)",
+    "Version": "1.0"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

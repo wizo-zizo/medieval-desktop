@@ -1,0 +1,28 @@
+# Scriptorium
+[colors.primary]
+background = "#efe7d4"
+foreground = "#1d1714"
+[colors.cursor]
+text = "#efe7d4"
+cursor = "#8e2a1e"
+[colors.selection]
+text = "#1d1714"
+background = "#dccfb0"
+[colors.normal]
+black = "#1d1714"
+red = "#8e2a1e"
+green = "#2f5a40"
+yellow = "#7a5610"
+blue = "#2f4470"
+magenta = "#7d2a4c"
+cyan = "#1f5f66"
+white = "#6d6152"
+[colors.bright]
+black = "#5b4f41"
+red = "#a8382a"
+green = "#35684a"
+yellow = "#875f12"
+blue = "#3b558c"
+magenta = "#94335b"
+cyan = "#28717a"
+white = "#3a302a"

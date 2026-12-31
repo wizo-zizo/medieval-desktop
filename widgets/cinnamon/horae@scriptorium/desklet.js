@@ -117,7 +117,7 @@ class Horae extends Desklet.Desklet {
     read(key) {
         this.dismiss();
         const reader = GLib.build_filenamev([GLib.get_home_dir(), ".local", "bin", "horae-reader"]);
-        try { Gio.Subprocess.new([reader, key, this.langs.join(","), this.tone], Gio.SubprocessFlags.NONE); } catch (e) { global.logError(e); }
+        try { Gio.Subprocess.new([reader, key, this.langs.join(","), `${this.tone}-${this.palette}`], Gio.SubprocessFlags.NONE); } catch (e) { global.logError(e); }
     }
     on_desklet_removed() { this.gone = true; this.dismiss(); Main.keybindingManager.removeHotKey(this.hotkey); this.stop(); this.look.stop(); this.settings.finalize(); }
 }

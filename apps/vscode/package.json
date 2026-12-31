@@ -1,0 +1,38 @@
+{
+ "name": "scriptorium",
+ "displayName": "Scriptorium",
+ "description": "Black and red on paper, and lapis and gold",
+ "version": "1.0.0",
+ "publisher": "scriptorium",
+ "license": "MIT",
+ "engines": {
+  "vscode": "^1.70.0"
+ },
+ "categories": [
+  "Color Themes"
+ ],
+ "contributes": {
+  "themes": [
+   {
+    "label": "Scriptorium",
+    "uiTheme": "vs",
+    "path": "./themes/scriptorium-vellum.json"
+   },
+   {
+    "label": "Scriptorium Dark",
+    "uiTheme": "vs-dark",
+    "path": "./themes/scriptorium-vellum-dark.json"
+   },
+   {
+    "label": "Scriptorium Marian",
+    "uiTheme": "vs",
+    "path": "./themes/scriptorium-marian.json"
+   },
+   {
+    "label": "Scriptorium Marian Dark",
+    "uiTheme": "vs-dark",
+    "path": "./themes/scriptorium-marian-dark.json"
+   }
+  ]
+ }
+}
