@@ -9,19 +9,36 @@ const HEAD = "font-family: 'Scriptorium Textura', serif; font-weight: normal;";
 // Gives the desklet its inks in P and calls build(); again whenever the desktop, or the desklet's own setting, turns light or dark.
 function inks(desklet, settings, build) {
     const desk = new Gio.Settings({ schema_id: "org.cinnamon.desktop.interface" });
+    // where the system has it, the "prefer dark" switch counts too: not every dark theme has "dark" in its name
+    const portal = Gio.SettingsSchemaSource.get_default().lookup("org.x.apps.portal", true) ? new Gio.Settings({ schema_id: "org.x.apps.portal" }) : null;
+    const night = () => /dark/i.test(desk.get_string("gtk-theme")) || !!(portal && portal.get_string("color-scheme") === "prefer-dark");
     const set = () => {
-        const p = desklet.tone === "dark" || (desklet.tone !== "light" && /dark/i.test(desk.get_string("gtk-theme"))) ? DARK : LIGHT;
+        const p = desklet.tone === "dark" || (desklet.tone !== "light" && night()) ? DARK : LIGHT;
         if (p === desklet.P) return;
         const old = desklet.sheet; desklet.P = p; build(); if (old) old.destroy();
     };
-    settings.bind("theme", "tone", set); const id = desk.connect("changed::gtk-theme", set); set();
-    return () => desk.disconnect(id);
+    settings.bind("theme", "tone", set); const id = desk.connect("changed::gtk-theme", set); const pid = portal && portal.connect("changed::color-scheme", set); set();
+    return () => { desk.disconnect(id); if (portal) portal.disconnect(pid); };
 }
 function sheet(P, width, spacing) {
     const outer = new St.Bin({ reactive: true, x_fill: true, y_fill: true, style: `background-color: ${P.PAGE}; border: 1px solid ${P.RULE}; padding: 2px; width: ${width}px;` });
     const inner = new St.BoxLayout({ vertical: true, style: `border: 1px solid ${P.THIN}; padding: 12px 16px; spacing: ${spacing || 0}px;` });
     outer.set_child(inner);
     return [outer, inner];
+}
+const rgb = (c, h) => c.setSourceRGB(...[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255));
+const shade = (P, day) => P === DARK ? day.hexDark : day.hex;
+// A bookmark ribbon in the colour of the day. Black on the dark sheet is drawn with a thin edge, so it can be seen.
+function ribbon(P, day, width, height) {
+    const a = new St.DrawingArea({ width, height, reactive: false, accessible_name: day.color });
+    a.connect("repaint", () => {
+        const c = a.get_context(), [w, h] = a.get_surface_size();
+        c.moveTo(.5, 0); c.lineTo(.5, h - .5); c.lineTo(w / 2, h - w * .8); c.lineTo(w - .5, h - .5); c.lineTo(w - .5, 0);
+        rgb(c, shade(P, day)); c.fillPreserve();
+        if (P === DARK && day.color === "black") { rgb(c, P.RULE); c.setLineWidth(1); c.stroke(); } else c.newPath();
+        c.$dispose();
+    });
+    return a;
 }
 function label(text, style, wrap) {
     const l = new St.Label({ text: text || "", style });

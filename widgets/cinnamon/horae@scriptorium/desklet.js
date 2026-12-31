@@ -7,7 +7,8 @@ const LANGS = [["la", "Latine"], ["en", "English"], ["pt", "Português"]];
 class Sheet {
     constructor(owner) {
         this.owner = owner; this.P = owner.P; this.stops = [];
-        [this.actor, this.box] = C.sheet(this.P, 270);
+        const [paper, box] = C.sheet(this.P, 270); this.box = box;
+        this.actor = new St.Widget({ layout_manager: new Clutter.BinLayout(), reactive: true }); this.actor.add_child(paper);
         this.box.style = `border: 1px solid ${this.P.THIN}; padding: 12px 10px;`;      // the rows keep 6px of their own for the keyboard's frame
         this.actor.connect("key-press-event", (a, e) => this.key(e));
         this.draw();
@@ -57,6 +58,11 @@ class Sheet {
             }));
         }
         b.add(row, { x_align: St.Align.MIDDLE, x_fill: false });
+        if (this.ribbon) this.ribbon.destroy(); this.ribbon = null;
+        if (n) {
+            this.ribbon = C.ribbon(P, n, 7, 150); this.ribbon.set({ x_align: Clutter.ActorAlign.END, y_align: Clutter.ActorAlign.START, x_expand: true, y_expand: true, translation_x: -8 });
+            this.actor.add_child(this.ribbon);
+        }
         if (at >= 0) this.go(at);
     }
 }

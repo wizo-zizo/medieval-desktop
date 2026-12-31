@@ -15,6 +15,9 @@ PlasmoidItem {
     property int offset: 0          // months from the present one
     property var month: null
     property var info: null
+    property var picked: null       // a day chosen in the calendar; null is today
+    readonly property var shown: picked ?? info
+    readonly property bool dialed: Plasmoid.configuration.clock
     readonly property string lang: Plasmoid.configuration.language || (info ? info.languages[0] : "la")
     readonly property var letters: ({ la: ["II", "III", "IV", "V", "VI", "S", "D"], en: ["M", "T", "W", "T", "F", "S", "S"], pt: ["2ª", "3ª", "4ª", "5ª", "6ª", "S", "D"] })[lang]
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
@@ -24,25 +27,26 @@ PlasmoidItem {
         const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + offset);
         horae.ask("month " + Qt.formatDate(d, "yyyy-MM"), r => month = r);
     }
+    function pick(day) { picked = day && !(offset === 0 && day.n === time.getDate()) ? Object.assign({ month: month.names.la }, day) : null; }
     onOffsetChanged: load()
     Timer {
         id: tick; running: true; repeat: true; triggeredOnStart: true; interval: 60000
         onTriggered: {
             const n = new Date(); root.time = n; interval = 60000 - (n.getSeconds() * 1000 + n.getMilliseconds()) + 20;
             const d = Qt.formatDate(n, "yyyy-MM-dd");
-            if (d !== root.today) { root.today = d; root.load(); horae.ask("now", r => root.info = r); }
+            if (d !== root.today) { root.today = d; root.picked = null; root.load(); horae.ask("now", r => root.info = r); }
         }
     }
     fullRepresentation: Leaf {
         inks: root.inks
         id: sheet
-        implicitWidth: 290; implicitHeight: 540
-        Layout.minimumWidth: 240; Layout.minimumHeight: 460; Layout.preferredWidth: 290; Layout.preferredHeight: 540
+        implicitWidth: 290; implicitHeight: root.dialed ? 584 : 328
+        Layout.minimumWidth: 240; Layout.minimumHeight: root.dialed ? 506 : 322; Layout.preferredWidth: 290; Layout.preferredHeight: implicitHeight
         ColumnLayout {
             anchors { fill: parent; margins: 14 }
             spacing: 4
             Item {
-                Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 180
+                visible: root.dialed; Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 180
                 Canvas {          // the dial: painted once, again only if resized
                     id: dial
                     anchors.centerIn: parent; width: Math.min(parent.width, parent.height); height: width
@@ -68,8 +72,9 @@ PlasmoidItem {
                     }
                 }
             }
-            Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: root.info ? root.info.date[root.lang] : ""; color: root.ink; elide: Text.ElideRight; font { family: "Scriptorium Garamond"; pixelSize: 15 } }
-            Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: root.info ? root.info.title : ""; color: root.rub; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; font { family: "Scriptorium Garamond"; pixelSize: 14; italic: true } }
+            Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: root.shown ? root.shown.date[root.lang] : ""; color: root.ink; elide: Text.ElideRight; font { family: "Scriptorium Garamond"; pixelSize: 15 } }
+            Text { Layout.fillWidth: true; Layout.preferredHeight: 36; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: root.shown ? root.shown.title || ({ la: "Hic dies in libro deest", en: "No texts for this day", pt: "Sem textos para este dia" })[root.lang] : ""; color: root.rub; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; font { family: "Scriptorium Garamond"; pixelSize: 14; italic: true } }
+            Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: root.shown ? root.shown.rank : ""; color: root.dim; elide: Text.ElideRight; font { family: "Scriptorium Garamond"; pixelSize: 12 } }
             Rectangle { Layout.fillWidth: true; Layout.topMargin: 4; implicitHeight: 1; color: root.dim; opacity: .5 }
             RowLayout {
                 Layout.fillWidth: true
@@ -78,11 +83,11 @@ PlasmoidItem {
                     MouseArea { id: ma; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.offset += parent.by }
                 }
                 Turn { text: "‹"; by: -1; Accessible.name: "Previous month"; Accessible.role: Accessible.Button }
-                Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: root.month ? root.month.names[root.lang] : ""; color: root.ink; font { family: "Scriptorium Textura"; pixelSize: 19 } MouseArea { anchors.fill: parent; onClicked: root.offset = 0 } }
+                Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: root.month ? root.month.names[root.lang] : ""; color: root.ink; font { family: "Scriptorium Textura"; pixelSize: 19 } MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.offset = 0; root.picked = null; } } }
                 Turn { text: "›"; by: 1; Accessible.name: "Next month"; Accessible.role: Accessible.Button }
             }
             GridLayout {
-                columns: 7; rowSpacing: 0; columnSpacing: 0; Layout.fillWidth: true
+                columns: 7; rowSpacing: 0; columnSpacing: 0; Layout.fillWidth: true; Layout.fillHeight: !root.dialed
                 Repeater { model: root.letters; delegate: Text { required property string modelData; required property int index; Layout.fillWidth: true; Layout.preferredWidth: 1; horizontalAlignment: Text.AlignHCenter; text: modelData; color: index === 6 ? root.rub : root.dim; font { family: "Scriptorium Garamond"; pixelSize: 12 } } }
                 Repeater {
                     model: root.month ? 42 : 0
@@ -91,10 +96,19 @@ PlasmoidItem {
                         required property int index
                         readonly property var day: root.month?.days[index - root.month.first] ?? null
                         readonly property bool now: !!day && root.offset === 0 && day.n === root.time.getDate()
-                        Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.preferredHeight: 23
-                        Rectangle { visible: cell.now; anchors.centerIn: parent; width: 25; height: 21; color: "transparent"; border { width: 1; color: root.ink } }
-                        Text { anchors.centerIn: parent; text: cell.day ? cell.day.n : ""; color: cell.day?.red ? root.rub : root.ink; font { family: "Scriptorium Garamond"; pixelSize: 15; bold: cell.now } }
-                        HoverHandler { id: hover; enabled: !!cell.day }
+                        readonly property bool chosen: !!day && !!root.picked && root.picked.n === day.n && root.picked.month === root.month.names.la
+                        Layout.fillWidth: true; Layout.fillHeight: !root.dialed; Layout.preferredWidth: 1; Layout.preferredHeight: 25
+                        Accessible.role: Accessible.Button; Accessible.name: day ? day.date[root.lang] + ", " + day.title : ""; Accessible.ignored: !day; Accessible.onPressAction: root.pick(day)
+                        Rectangle { visible: cell.chosen; anchors.centerIn: parent; width: 25; height: 25; color: root.inks.tint; border { width: 1; color: root.rub } }
+                        Rectangle { visible: cell.now; anchors.centerIn: parent; width: 25; height: 25; color: "transparent"; border { width: 1; color: root.ink } }
+                        Text { anchors { centerIn: parent; verticalCenterOffset: -2 } text: cell.day ? cell.day.n : ""; color: cell.day?.red ? root.rub : root.ink; font { family: "Scriptorium Garamond"; pixelSize: 15; bold: cell.now } }
+                        Rectangle {      // the colour of the day
+                            readonly property bool hollow: root.inks.dark && cell.day?.color === "black"
+                            visible: !!cell.day?.title; anchors { centerIn: parent; verticalCenterOffset: 9 }
+                            width: 12; height: hollow ? 3 : 2; color: cell.day ? (root.inks.dark ? cell.day.hexDark : cell.day.hex) : "transparent"; border { width: hollow ? 1 : 0; color: root.inks.rule }
+                        }
+                        HoverHandler { id: hover; enabled: !!cell.day; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { enabled: !!cell.day; onTapped: root.pick(cell.day) }
                         ToolTip.visible: hover.hovered && !!cell.day?.title; ToolTip.delay: 300; ToolTip.text: cell.day ? cell.day.title + (cell.day.rank ? "\n" + cell.day.rank : "") : ""
                     }
                 }

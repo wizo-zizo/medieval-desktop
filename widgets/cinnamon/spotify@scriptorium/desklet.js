@@ -2,7 +2,7 @@ const Desklet = imports.ui.desklet, Settings = imports.ui.settings;
 const { St, Gio, GLib, Clutter } = imports.gi;
 const C = require("./common");
 const PATH = "/org/mpris/MediaPlayer2", PLAYER = "org.mpris.MediaPlayer2.Player", PRE = "org.mpris.MediaPlayer2.";
-const rgb = (c, h) => c.setSourceRGB(...[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255));
+const rgb = C.rgb;
 const MARKS = { prev: [[[1, 2], [3, 2], [3, 14], [1, 14]], [[4, 8], [15, 2], [15, 14]]], play: [[[4, 1], [16, 8], [4, 15]]], pause: [[[4, 2], [7, 2], [7, 14], [4, 14]], [[11, 2], [14, 2], [14, 14], [11, 14]]], next: [[[14, 2], [16, 2], [16, 14], [14, 14]], [[13, 8], [2, 2], [2, 14]]] };
 
 class Spotify extends Desklet.Desklet {

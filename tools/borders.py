@@ -1,5 +1,5 @@
 """Incunabula window frames. Foliage is cut from Goudy's engraved initials (1918), not redrawn."""
-import base64, io, tempfile, os, shutil, subprocess, math
+import base64, io, json, tempfile, os, shutil, subprocess, math
 from PIL import Image
 from type1 import F1
 from render import render, f
@@ -25,7 +25,7 @@ def strip(P, w):
         for fl in (0, 1): o += f'<g transform="translate(0 {y})">{cut(P, w, seg, a, b, fl)}</g>'; y += seg
         c = y + 4.5; o += R(0, y, w, 9, P["leaf"]) + R(0, y + 1.2, w, 6.6, P["ground"]) + f'<path d="M{w/2} {c-2.4}L{w/2+5} {c}L{w/2} {c+2.4}L{w/2-5} {c}Z" fill="{P["leaf"]}"/>'; y += 9
     return o
-def rose(P, x, y, s, n="nine"): return R(x, y, s, s, P["ground"]) + f'<path d="{Orn.path(n, x+s*.12, y+s*.12, s*.76, s*.76)}" fill="{P["leaf"]}"/>'
+def rose(P, x, y, s, n="nine"): return R(x, y, s, s, P.get("dye", P["ground"])) + f'<path d="{Orn.path(n, x+s*.12, y+s*.12, s*.76, s*.76)}" fill="{P.get("dyed", P["leaf"])}"/>'
 class Dense: S, T, B, BAR, MAX = 24, 54, 24, 30, 34
 class Column: S, T, B, BAR, MAX = 24, 34, 24, 34, 34      # Cinnamon centres titles over the full bar, so no strip above
 class Plain: S, T, B, BAR, MAX = 8, 38, 8, 30, 34
@@ -73,6 +73,26 @@ def draw(mode):
         for k in KINDS:
             for st in ("active", "hover", "pressed"): j.append((button(P, k, st), 24, 24, SS * 2, f"{TMP}/b_{n}_{k}_{st}.png"))
     render(j)
+# the corner rosettes in the colour of the day; black is the plate as it stands
+DYES = {"": dict(white="#b98a2b", red="#a8321f", green="#3f6b4a", purple="#5f3a78", rose="#b9677c"), "-Dark": dict(white="#c79a3c", red="#a63a29", green="#466f50", purple="#694388", rose="#b9677c")}
+def dyes(root, name, K, G, k, mode):
+    """only the four corners change, so they are kept as patches: {colour: {file or element: png}}"""
+    ON = INK[mode][0]; out = {}; jobs = []
+    for c, h in DYES[mode].items():
+        P = dict(ON, dye=h, dyed="#15110e" if c == "white" else "#f3ead6")
+        for q in {K, G}: s, w, hh = sheet(q, P); jobs.append((s, w, hh, SS, f"{TMP}/dye_{c}_{q.__name__}.png"))
+    render(jobs)
+    for c in DYES[mode]:
+        o = out[c] = {"kde": {}, "gtk": {}}
+        for q, t in ((K, "kde"), (G, "gtk")):
+            im = Image.open(f"{TMP}/dye_{c}_{q.__name__}.png").convert("RGB")
+            for p, b in cuts(q).items():
+                if p not in ("topleft", "topright", "bottomleft", "bottomright"): continue
+                w, h = round((b[2] - b[0]) * k), round((b[3] - b[1]) * k)
+                if t == "kde": o[t][f"decoration-{p}"] = base64.b64encode(quant(crop(im, b, w * 2, h * 2))).decode()
+                else:
+                    for x in (1, 2): o[t][f"on-{p}{'@2' if x == 2 else ''}.png"] = base64.b64encode(quant(crop(im, b, w * x, h * x))).decode()
+    os.makedirs(root, exist_ok=True); json.dump(out, open(f"{root}/{name}.json", "w"), separators=(",", ":"))
 def quant(im, colors=24):
     b = io.BytesIO(); im.save(b, "PNG"); return subprocess.run(["pngquant", "--speed", "1", "--strip", str(colors), "-"], input=b.getvalue(), capture_output=True, check=True).stdout
 uri = lambda im, c=24: "data:image/png;base64," + base64.b64encode(quant(im, c)).decode()
@@ -175,4 +195,5 @@ if __name__ == "__main__":
     for mode in INK:
         draw(mode)
         for n, t, K, k in (("Scriptorium", "Scriptorium", Plain, 1), ("Scriptorium-Engraved", "Scriptorium Engraved", Dense, 1), ("Scriptorium-Engraved-Compact", "Scriptorium Engraved Compact", Dense, 2 / 3)):
+            if K is Dense: dyes(out + "/dyes", n + mode, K, Column, k, mode)
             kde(out + "/kde", n + mode, t + mode.replace("-", " "), K, k, mode); cin(out + "/cinnamon", n + mode, Column if K is Dense else K, k, mode)

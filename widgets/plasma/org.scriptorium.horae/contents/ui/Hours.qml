@@ -25,13 +25,13 @@ Leaf {
     TapHandler { onTapped: sheet.start() }      // click the paper, then use the arrows
     implicitWidth: 270; implicitHeight: 372
     Layout.minimumWidth: 262; Layout.minimumHeight: 350; Layout.preferredWidth: 270; Layout.preferredHeight: 372
+    Ribbon { day: host.now; inks: host.inks; anchors { right: parent.right; rightMargin: 4 } y: -4; height: sheet.height * .46 }
     ColumnLayout {
         anchors { fill: parent; leftMargin: 18; rightMargin: 18; topMargin: 12; bottomMargin: 10 }
         spacing: 0
         Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; text: host.now ? host.now.title : host.error; color: host.ink; font { family: "Scriptorium Garamond"; pixelSize: 16 } }
         RowLayout {
             Layout.alignment: Qt.AlignHCenter; Layout.maximumWidth: parent.width; Layout.bottomMargin: 6; spacing: 6
-            Rectangle { width: 7; height: 7; rotation: 45; color: host.now ? host.now.hex : host.dim; border { width: 1; color: host.ink } }
             Text { Layout.fillWidth: true; elide: Text.ElideRight; text: host.now ? [host.now.rank, host.now.date[host.langs[0]] ?? ""].filter(x => x).join(" · ") : ""; color: host.dim; font { family: "Scriptorium Garamond"; pixelSize: 12 } }
         }
         Repeater {

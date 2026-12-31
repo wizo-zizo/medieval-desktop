@@ -10,18 +10,19 @@
 #   ./install.sh --bells [FILE]   three strokes of Notre-Dame's great bell when you log in, or your own sound file
 #   ./install.sh --wallpapers     copy the wallpapers too (100 MB)
 #   ./install.sh --accent         KDE: accent colour follows the liturgical day
+#   ./install.sh --seasons        borders, panel, accent and wallpaper follow the liturgical year (add --apply the first time)
 #   ./install.sh --uninstall      remove everything and restore the previous look
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 data="${XDG_DATA_HOME:-$HOME/.local/share}"; conf="${XDG_CONFIG_HOME:-$HOME/.config}"; bin="$HOME/.local/bin"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/scriptorium"
-apply=0 plain=0 compact=0 angelus=0 accent=0 walls=0 dark=0 bells="" want=0 remove=0
+apply=0 plain=0 compact=0 angelus=0 accent=0 walls=0 dark=0 seasons=0 bells="" want=0 remove=0
 for a in "$@"; do
   if (( want )); then want=0; if [[ "$a" != --* ]]; then bells="$a"; continue; fi; fi
   case "$a" in
   --bells) want=1; bells="$here/sounds/notre-dame-emmanuel.oga";; --bells=*) bells="${a#*=}";;
-  --apply) apply=1;; --plain) plain=1;; --compact) compact=1;; --angelus) angelus=1;; --accent) accent=1;; --wallpapers) walls=1;; --dark) dark=1;; --uninstall) remove=1;;
-  -h|--help) sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0;; *) echo "Unknown option: $a (try --help)" >&2; exit 2;; esac; done
+  --apply) apply=1;; --plain) plain=1;; --compact) compact=1;; --angelus) angelus=1;; --accent) accent=1;; --wallpapers) walls=1;; --dark) dark=1;; --seasons) seasons=1;; --uninstall) remove=1;;
+  -h|--help) sed -n '2,14p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0;; *) echo "Unknown option: $a (try --help)" >&2; exit 2;; esac; done
 if [[ -n "$bells" && ! -f "$bells" ]]; then echo "--bells: no such file: $bells" >&2; exit 2; fi
 say() { printf '  %s\n' "$*"; }
 have() { command -v "$1" >/dev/null 2>&1; }
@@ -46,13 +47,16 @@ NK=(--file plasma_workspace.notifyrc --group Event/startkde); CS=org.cinnamon.so
 timer_off() { have systemctl && systemctl --user disable --now "$1.timer" >/dev/null 2>&1 || true; rm -f "$conf/systemd/user/$1".{timer,service}; }
 
 if (( remove )); then
+  [[ -x "$bin/scriptorium" ]] && "$bin/scriptorium" seasons off >/dev/null 2>&1 || true
   if [[ -f "$state/cinnamon" ]] && have gsettings; then
     while IFS=$'\t' read -r s k v; do gsettings set "$s" "$k" "$v" || true; done < "$state/cinnamon"; fi
   if [[ -f "$state/portal" ]] && have gsettings; then gsettings set org.x.apps.portal color-scheme "$(cat "$state/portal")" 2>/dev/null || true; fi
   if [[ -f "$state/kde" ]]; then
     while IFS=$'\t' read -r k v; do kw "${deco[@]}" --key "$k" "$v" || true; done < "$state/kde"
+    if [[ -f "$state/kde-accent" ]]; then for k in AccentColor LastUsedCustomAccentColor; do kw --file kdeglobals --group General --key $k --delete "" || true; done; fi
     [[ -f "$state/kde-colors" ]] && have plasma-apply-colorscheme && plasma-apply-colorscheme "$(cat "$state/kde-colors")" >/dev/null 2>&1 || true
     [[ -f "$state/kde-cursor" ]] && have plasma-apply-cursortheme && plasma-apply-cursortheme "$(cat "$state/kde-cursor")" >/dev/null 2>&1 || true
+    if grep -q "#" "$state/kde-accent" 2>/dev/null && have plasma-apply-colorscheme; then c="$(cat "$state/kde-accent")"; kw --file kdeglobals --group General --key AccentColor "$((16#${c:1:2})),$((16#${c:3:2})),$((16#${c:5:2}))" || true; plasma-apply-colorscheme --accent-color "$c" >/dev/null 2>&1 || true; fi
     if [[ -f "$state/kde-font" ]]; then f="$(cat "$state/kde-font")"; if [[ -n "$f" ]]; then kw --file kdeglobals --group WM --key activeFont "$f"; else kw --file kdeglobals --group WM --key activeFont --delete ""; fi || true; fi
     kreload; fi
   if [[ -f "$state/bells-cinnamon" ]] && have gsettings; then while IFS=$'\t' read -r k v; do gsettings set $CS "$k" "$v" || true; done < "$state/bells-cinnamon"; fi
@@ -66,10 +70,13 @@ if (( remove )); then
 fi
 
 put() { rm -rf "$2"; mkdir -p "$(dirname "$2")"; cp -r "$1" "$2"; }          # replace a folder whole
+old=0; [[ -d "$data/plasma/plasmoids/org.scriptorium.horae" || -d "$data/cinnamon/desklets/horae@scriptorium" ]] && old=1
 echo "Scriptorium"
 mkdir -p "$state" "$bin" "$data/scriptorium" "$data/fonts/scriptorium" "$HOME/.icons"
 cp "$here"/fonts/* "$data/fonts/scriptorium/"; have fc-cache && fc-cache "$data/fonts" >/dev/null 2>&1 || true
 cp "$here"/data/* "$here"/terminal/cross.txt "$here"/terminal/prompt.* "$here"/terminal/fastfetch.jsonc "$here"/terminal/kitty-*.conf "$data/scriptorium/"
+put "$here/borders/dyes" "$data/scriptorium/dyes"
+rm -rf "$data"/aurorae/themes/Scriptorium*-{White,Red,Green,Purple,Rose}{,-Dark} "$HOME"/.themes/Scriptorium*-{White,Red,Green,Purple,Rose}{,-Dark}      # made again below, from the new files
 install -m755 "$here"/bin/horae "$here"/bin/horae-reader "$here"/bin/scriptorium "$bin/"
 [[ -f "$data/scriptorium/kitty.conf" ]] || cp "$here/terminal/kitty-vellum.conf" "$data/scriptorium/kitty.conf"
 mkdir -p "$data/applications"; printf '[Desktop Entry]\nType=Application\nName=Scriptorium: light or dark\nName[pt]=Scriptorium: claro ou escuro\nName[pt_BR]=Scriptorium: claro ou escuro\nComment=Switch the desktop between paper and black\nExec="%s" toggle\nIcon=scriptorium\nCategories=Utility;\n' "$bin/scriptorium" > "$data/applications/scriptorium-toggle.desktop"
@@ -153,7 +160,8 @@ timer() {   # name, schedule, command, description
   if have systemctl && systemctl --user daemon-reload 2>/dev/null; then systemctl --user enable --now "$1.timer" >/dev/null 2>&1 || true; fi
 }
 if (( angelus )); then timer scriptorium-angelus 'OnCalendar=*-*-* 06,12,18:00:00\nAccuracySec=10s' "%h/.local/bin/horae notify" "The Angelus at six, noon and six"; say "Angelus notifications on"; fi
-if (( accent )); then timer scriptorium-accent 'OnCalendar=daily\nOnStartupSec=20s\nPersistent=true' "%h/.local/bin/horae accent" "Accent colour of the liturgical day"; say "daily accent colour on"; fi
+if (( accent )); then [[ -f "$state/kde-accent" ]] || { c="$(kr --file kdeglobals --group General --key AccentColor || true)"; if [[ "$c" == *,*,* ]]; then printf '#%02x%02x%02x\n' $(cut -d, -f1-3 --output-delimiter=" " <<< "$c"); fi; } > "$state/kde-accent"
+  timer scriptorium-accent 'OnCalendar=hourly\nOnStartupSec=20s\nPersistent=true' "%h/.local/bin/horae accent" "Accent colour of the liturgical day"; say "accent colour of the day on"; fi
 if [[ -n "$bells" ]]; then      # the desktops play Ogg Vorbis and WAV; anything else is converted
   mkdir -p "$data/sounds"; rm -f "$data"/sounds/scriptorium-login.{oga,wav}; out="$data/sounds/scriptorium-login.oga"
   case "${bells,,}" in
@@ -175,5 +183,12 @@ if (( walls )); then
     mkdir -p "$data/wallpapers/scriptorium"; cp "$here"/wallpapers/*.jpg "$data/wallpapers/scriptorium/"; say "wallpapers copied to $data/wallpapers/scriptorium"
   else say "no wallpapers in this copy of the repository"; fi
 fi
+if (( seasons )); then "$bin/scriptorium" seasons on | sed "s/^/  /"; elif [[ -f "$state/seasons.json" ]]; then "$bin/scriptorium" seasons now >/dev/null 2>&1 || true; fi
 (( kde || cinnamon )) || say "No KDE or Cinnamon session found: only the pointer, fonts and terminal parts were installed."
 (( apply )) || say "Nothing switched on yet. Run ./install.sh --apply when you are ready."
+# the desktop keeps running the widgets it loaded at login, so an update only shows after it restarts
+if (( old )); then
+  echo; echo "Updated. Your desktop keeps showing the old widgets until you log out and in."
+  if pgrep -x plasmashell >/dev/null 2>&1; then echo "To load the new ones now: systemctl --user restart plasma-plasmashell"; fi
+  if pgrep -x cinnamon >/dev/null 2>&1; then echo "To load the new ones now, press Ctrl+Alt+Esc. Your windows stay open."; fi
+fi

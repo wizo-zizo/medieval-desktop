@@ -9,9 +9,10 @@ A Linux desktop after the first printed books: engraved foliage, black ink, one 
 ## What is in it
 
 - **Light and dark**, switched together with one command.
+- **The liturgical colour of the day** on a ribbon in the widgets and, if you like, on the borders, panel and wallpaper. It changes by itself.
 - **Window borders**, engraved or plain. The foliage is Frederic Goudy's, cut in 1918 after Renaissance models.
 - **Canonical hours**, with the full texts and the Mass of the day in Latin, English and Portuguese, offline. Also available [on its own](https://github.com/williamdasilvazoia8-blip/canonical-hours).
-- **Clock and calendar** with feast days, and a **Spotify** widget that also works with other players.
+- **Clock and calendar.** Click a date to see its feast, rank and colour. And a **Spotify** widget that also works with other players.
 - **A quill pointer.** The vane turns red over links.
 - **For the terminal:** light and dark palettes for Konsole and kitty, a ℣ prompt that answers ℟ when a command fails, a fastfetch layout, and `horae` with a rosary, the Angelus and a votive candle.
 - **Panel, menu and colours** to match, with a small cross for the menu button.
@@ -48,9 +49,19 @@ git checkout
 | `--wallpapers` | copy the wallpapers to `~/.local/share/wallpapers/scriptorium` |
 | `--bells` | Notre-Dame's great bell when you log in; `--bells FILE` for your own sound |
 | `--angelus` | a notification at 6, 12 and 18 o'clock |
-| `--accent` | KDE accent colour follows the liturgical day |
+| `--seasons` | borders, panel, KDE accent and wallpaper follow the liturgical colour and season |
+| `--accent` | only the KDE accent follows the colour |
 
 Then add the widgets: right-click the desktop, choose **Add Widgets** (KDE) or **Add Desklets** (Cinnamon), and look for "Scriptorium". On KDE, the title bar lettering may need you to log out and in once.
+
+### Updating
+
+```sh
+git pull
+./install.sh
+```
+
+Then log out and in, or restart the desktop: `systemctl --user restart plasma-plasmashell` on KDE, Ctrl+Alt+Esc on Cinnamon. Until then it keeps showing the old widgets, without their new settings.
 
 ### Light and dark
 
@@ -61,6 +72,41 @@ scriptorium toggle      # or: scriptorium dark, scriptorium light
 It turns the borders, panel, colours, widgets, reading window and kitty at once, without logging out. The app menu has it too, as "Scriptorium: light or dark". For a key, add that entry under Shortcuts in KDE's System Settings, or `~/.local/bin/scriptorium toggle` under Keyboard, Shortcuts in Cinnamon. On Cinnamon it also uses the dark version of your app theme, if there is one.
 
 A widget can keep its own colours: right-click it, choose Configure, and pick Light or Dark.
+
+### The colour of the day
+
+![Lent, Laetare Sunday, Saints Peter and Paul, Good Friday](docs/colours.jpg)
+
+The ribbon on the hours and in the reading window has the colour of the day, and so does the mark under each date in the calendar. White is shown as gold. The colour changes when an hour begins, so a feast that starts with first Vespers changes it the evening before.
+
+To let the rest of the desktop follow:
+
+```sh
+./install.sh --wallpapers --seasons     # or, once installed: scriptorium seasons on
+scriptorium seasons off                 # back to how it was
+```
+
+The corners of the engraved borders, the line along the Cinnamon panel and the KDE accent take the colour. Good Friday and All Souls keep the plain black engraving. The thin double-rule borders have no corners to colour. Nothing goes online or stays running: a timer runs at login and when each hour begins. If you change the times of the hours in `horae.json`, run `scriptorium seasons on` again.
+
+If the wallpapers are installed, they change with the season:
+
+| Season | Wallpaper |
+|---|---|
+| Advent | Tree of Jesse, Spinola Hours |
+| Christmas | Adoration of the Magi, Burne-Jones |
+| after Epiphany, and after Pentecost | World map, Nuremberg Chronicle |
+| Septuagesima | View of Nuremberg, Nuremberg Chronicle |
+| Lent | Saint Jerome, Belles Heures |
+| Passiontide | Saint Jerome, Dürer |
+| Easter | Rosa Celeste, Doré |
+| Assumption and its octave | Coronation of the Virgin, Gentile da Fabriano |
+| November | Adoration of the Lamb, Van Eyck |
+
+A wallpaper you pick yourself stays until the next season begins.
+
+### The calendar
+
+Click a date and its feast and rank take the place of today's above the calendar. The arrows turn the months. Click the name of the month to come back to today. To hide the clock and keep only the calendar, right-click the widget and choose Configure.
 
 ### The hours from the keyboard
 
@@ -110,12 +156,13 @@ In Konsole, choose Scriptorium Vellum (light) or Scriptorium Tenebrae (dark) und
 
 ## Weight
 
-Borders are static images drawn by the window manager. The hours widget calls a script that takes about 40 ms and exits; nothing keeps running. Without the wallpapers the pack is about 12 MB, and about half of that is two years of liturgical texts. The wallpapers add 100 MB.
+Borders are static images drawn by the window manager. The hours widget calls a script that takes about 40 ms and exits; nothing keeps running. Without the wallpapers the pack is about 14 MB, and about half of that is two years of liturgical texts. The wallpapers add 100 MB.
 
 ## Limits
 
 - Apps that draw their own title bar, such as many GNOME apps and browsers, keep it. In Firefox and Chrome, turn on the system title bar.
 - The hours follow the traditional Office under the 1960 rubrics. Texts run from 30 December 2026 to 31 December 2028; `tools/texts-generate.py` extends them.
+- About 2% of the Portuguese lines appear in English, because the source has no Portuguese for them. Most are in Matins and the Mass, and they are more frequent in Holy Week.
 - Tested on Plasma 6.6 and Cinnamon 6.0.
 
 ## Changing it

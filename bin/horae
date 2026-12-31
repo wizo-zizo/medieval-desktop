@@ -10,6 +10,7 @@
   horae angelus             the Angelus, or the Regina Caeli in Eastertide
   horae candle [MINUTES]    a votive candle
   horae line                the current hour and feast on one line, for bars and fastfetch
+  horae colour              the liturgical colour of the present hour
   horae config              show the settings file
 
 Options: -l la,pt  languages (la, en, pt; up to three)     -d 2027-03-28  another date
@@ -28,7 +29,11 @@ MONTH = {"la": ["Ianuarius", "Februarius", "Martius", "Aprilis", "Maius", "Iuniu
          "en": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
          "pt": ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]}
 MONTH_GEN = ["Ianuarii", "Februarii", "Martii", "Aprilis", "Maii", "Iunii", "Iulii", "Augusti", "Septembris", "Octobris", "Novembris", "Decembris"]
-COLOR = {"white": "#dba52a", "red": "#b8381f", "green": "#3a6b4c", "purple": "#6b3a8c", "black": "#4a4036", "rose": "#c9728c"}
+# the colours of the day, as dyes: on paper, on black, and in a terminal that may be either. White is shown as gold.
+COLOR = {"white": "#bd8c2a", "red": "#a8321f", "green": "#3f6b4a", "purple": "#5f3a78", "black": "#1d1714", "rose": "#c27589"}
+COLOR_DARK = {"white": "#d6ae55", "red": "#cb4f3a", "green": "#6b9c75", "purple": "#9670b5", "black": "#0c0a09", "rose": "#d994a5"}
+COLOR_TERM = {"white": "#c9982f", "red": "#c4452f", "green": "#4f8a60", "purple": "#8e5fb0", "black": "#8a7d68", "rose": "#cf8096"}
+STORED = {"blue": "white", "deeppink": "rose", "grey": "black"}      # names used by the source; its blue is for feasts of Our Lady, kept in white
 DEFAULTS = {"languages": ["la", "pt"], "starts": {"matutinum": "00:00", "laudes": "05:00", "prima": "06:30", "tertia": "09:00", "sexta": "12:00", "nona": "15:00", "vesperae": "18:00", "completorium": "21:00"}}
 
 HERE = os.path.dirname(os.path.realpath(__file__))
@@ -74,7 +79,7 @@ class Book:
         return s._z(r[0]) if r else None
     def head(s, day, h):
         t = json.loads(s.get("L", day[h][0])); rank = t[1].rstrip(".") if len(t) > 1 else ""
-        return {"title": t[0], "rank": rank, "note": " ".join(t[2:]), "color": day[h][1] if day[h][1] in COLOR else "white"}
+        return {"title": t[0], "rank": rank, "note": " ".join(t[2:]), "color": STORED.get(day[h][1], day[h][1] if day[h][1] in COLOR else "white")}
     def rows(s, day, h):
         return [[[s.get("L", x) for x in s.get("C", c)] for c in r] for r in day[h][2]]
 
@@ -109,6 +114,22 @@ def easter(y):
     a, b, c = y % 19, y // 100, y % 100; h = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
     l = (32 + 2 * (b % 4) + 2 * (c // 4) - h - c % 4) % 7; m = (a + 11 * h + 22 * l) // 451
     return dt.date(y, (h + l - 7 * m + 114) // 31, (h + l - 7 * m + 114) % 31 + 1)
+
+
+def shades(c): return {"color": c, "hex": COLOR[c], "hexDark": COLOR_DARK[c]}
+
+
+def season(d):
+    e = easter(d.year); x = dt.date(d.year, 12, 25); advent = x - dt.timedelta(x.weekday() + 22); n = (d - e).days
+    if d >= x or d <= dt.date(d.year, 1, 13): return "christmas"
+    if d >= advent: return "advent"
+    if n < -63: return "epiphany"
+    if n < -46: return "septuagesima"
+    if n < -14: return "lent"
+    if n < 0: return "passion"
+    if n < 56: return "easter"
+    if (8, 15) <= (d.month, d.day) <= (8, 22): return "assumption"
+    return "saints" if d.month >= 11 else "pentecost"
 
 
 # ---------------------------------------------------------------- markup: <h>eading <i>nitial <v>erse <r>ubric <s>mall
@@ -172,7 +193,7 @@ def term_width(cap):
 
 # ---------------------------------------------------------------- commands
 def cmd_now(b, c, d, langs, now):
-    day = need(b, d); i = current(c, now); x = b.head(day, i); ink = RGB(COLOR[x["color"]]); L = 1 + LANGS.index(langs[0])
+    day = need(b, d); i = current(c, now); x = b.head(day, i); ink = RGB(COLOR_TERM[x["color"]]); L = 1 + LANGS.index(langs[0])
     print(f"\n  {ink}✠{OFF}  {BOLD}{x['title']}{OFF}" + (f"  {DIM}{x['rank']}{OFF}" if x["rank"] else "") + f"\n     {DIM}{date_text(d, langs[0])}{OFF}\n")
     row = []
     for k, h in enumerate(HOURS[:8]):
@@ -188,7 +209,7 @@ def cmd_read(b, d, langs, i):
 
 def cmd_day(b, d, n):
     for k in range(n):
-        e = d + dt.timedelta(k); x = b.head(need(b, e), 1); print(f"  {RGB(COLOR[x['color']])}●{OFF} {DIM}{e:%a %d %b}{OFF}  {x['title']}" + (f"  {DIM}{x['rank']}{OFF}" if x["rank"] else ""))
+        e = d + dt.timedelta(k); x = b.head(need(b, e), 1); print(f"  {RGB(COLOR_TERM[x['color']])}●{OFF} {DIM}{e:%a %d %b}{OFF}  {x['title']}" + (f"  {DIM}{x['rank']}{OFF}" if x["rank"] else ""))
 
 
 def verse(b, d, langs):
@@ -296,29 +317,31 @@ def cmd_notify(d, langs):
     subprocess.run(["notify-send", "-a", "Scriptorium", "-t", "60000", t, "\n".join(p[k][langs[0]].split("\n")[:2])], check=False)
 
 
-def cmd_accent(b, d):
+def cmd_accent(b, c, d, now):
     """tint the Plasma accent with today's liturgical colour"""
     import shutil, subprocess
-    x = b.head(need(b, d), 1)["color"]
+    x = b.head(need(b, d), current(c, now))["color"]
     if not shutil.which("plasma-apply-colorscheme"): sys.exit("horae: accent needs KDE Plasma.")
-    subprocess.run(["plasma-apply-colorscheme", "--accent-color", COLOR[x]], check=True, stdout=subprocess.DEVNULL); print(x)
+    subprocess.run(["plasma-apply-colorscheme", "--accent-color", COLOR_TERM[x]], check=True, stdout=subprocess.DEVNULL); print(x)
 
 
 def cmd_json(b, c, d, langs, a, now):
-    """interface for the desktop widgets: json now | month YYYY-MM | text HOUR qt|pango"""
+    """interface for the desktop widgets: json now | month YYYY-MM | text HOUR qt|pango | season"""
     what = a[0] if a else "now"
     if what == "now":
         day = b.day(d); i = current(c, now); o = {"index": i, "languages": langs, "date": {l: date_text(d, l) for l in LANGS}, "hours": [{"key": h[0], "la": h[1], "en": h[2], "pt": h[3], "start": c["starts"].get(h[0], "")} for h in HOURS]}
-        o.update(b.head(day, i) if day else {"title": "", "rank": "", "note": f"{b.meta['first']} – {b.meta['last']}", "color": "white"}); o["hex"] = COLOR[o["color"]]
+        o.update(b.head(day, i) if day else {"title": "", "rank": "", "note": f"{b.meta['first']} – {b.meta['last']}", "color": "white"}); o.update(shades(o["color"]))
     elif what == "month":
         y, m = map(int, a[1].split("-")); e = dt.date(y, m, 1); o = {"first": e.weekday(), "names": {l: f"{MONTH[l][m-1]} {y}" for l in LANGS}, "days": []}
         while e.month == m:
             x = b.day(e); h = b.head(x, 1) if x else {"title": "", "rank": "", "color": "white"}
-            o["days"].append({"n": e.day, "title": h["title"], "rank": h["rank"], "hex": COLOR[h["color"]], "red": e.weekday() == 6 or h["rank"] == "I. classis"}); e += dt.timedelta(1)
+            o["days"].append({"n": e.day, "date": {l: date_text(e, l) for l in LANGS}, "title": h["title"], "rank": h["rank"], **shades(h["color"]), "red": e.weekday() == 6 or h["rank"].split()[-2:] == ["I.", "classis"]}); e += dt.timedelta(1)
     elif what == "text":
         i = hour_index(a[1]); t = QT if (a[2:] or ["qt"])[0] == "qt" else PANGO; br = "<br>" if t is QT else "\n"; day = b.day(d)
-        o = {"title": " · ".join(dict.fromkeys(HOURS[i][1 + LANGS.index(l)] for l in langs)), "feast": b.head(day, i)["title"] if day else "", "rows": [[br.join(mark(x, t) for x in r[LANGS.index(l)]) for l in langs] for r in b.rows(day, i)] if day else []}
-    else: sys.exit("horae: json now | month YYYY-MM | text HOUR qt|pango")
+        o = {"title": " · ".join(dict.fromkeys(HOURS[i][1 + LANGS.index(l)] for l in langs)), "feast": b.head(day, i)["title"] if day else "", **shades(b.head(day, i)["color"] if day else "white"), "rows": [[br.join(mark(x, t) for x in r[LANGS.index(l)]) for l in langs] for r in b.rows(day, i)] if day else []}
+    elif what == "season":
+        day = b.day(d); o = {**shades(b.head(day, current(c, now))["color"] if day else "white"), "season": season(d), "starts": sorted(set(c["starts"].values()))}
+    else: sys.exit("horae: json now | month YYYY-MM | text HOUR qt|pango | season")
     json.dump(o, sys.stdout, ensure_ascii=False)
 
 
@@ -350,7 +373,8 @@ def main(argv):
     elif cmd in ("day", "week"): cmd_day(b, d, 7 if cmd == "week" else 1)
     elif cmd == "line": i = current(c, now); print(f"{HOURS[i][1 + LANGS.index(langs[0])]} · {b.head(need(b, d), i)['title']}")
     elif cmd == "verse": cmd_verse(b, d, langs)
-    elif cmd == "accent": cmd_accent(b, d)
+    elif cmd == "accent": cmd_accent(b, c, d, now)
+    elif cmd in ("colour", "color"): print(b.head(need(b, d), current(c, now))["color"])
     elif cmd == "json": cmd_json(b, c, d, langs, a, now)
     else: sys.exit(f"horae: unknown command {cmd!r}. Try horae --help")
 
