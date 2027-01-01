@@ -1,0 +1,1 @@
+The pictures of [medieval-desktop](https://github.com/wizo-zizo/medieval-desktop), apart from it so that installing stays quick: `wallpapers/` is fetched one by one when you choose a wallpaper, `docs/` is shown on the front page, `sources/` is used by `tools/plates.py`. Where each comes from is in `docs/WALLPAPERS.md` on the main branch.
