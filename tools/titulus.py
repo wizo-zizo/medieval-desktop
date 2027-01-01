@@ -1,8 +1,9 @@
 """Scriptorium Titulus: the title-bar lettering, on a sign. Every letter brings its own piece of the plate, and the first and last bring
 the dovetailed ends of a Roman tablet (tabula ansata), so the sign is always exactly as long as the title.
-A colour font (COLR 0), one for each theme, made from Scriptorium Textura (OFL).
-usage: titulus.py fonts/ScriptoriumTextura.otf OUTDIR"""
-import sys
+A colour font (COLR 0) made from Scriptorium Textura (OFL), and a list of the colours of each theme: fonts/tinge.py makes one font for each
+when the theme is installed.
+usage: titulus.py fonts/ScriptoriumTextura.otf fonts"""
+import json, sys
 from fontTools.colorLib.builder import buildCOLR, buildCPAL
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.pens.t2CharStringPen import T2CharStringPen
@@ -10,9 +11,10 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
 from borders import INK
 from palette import P, rgb
-KEY = {"": "vellum", "-Dark": "vellum-dark", "-Marian": "marian", "-Marian-Dark": "marian-dark", "-Lent": "lent", "-Lent-Dark": "lent-dark"}
+KEY = {"": "vellum", "-Dark": "vellum-dark", "-Marian": "marian", "-Marian-Dark": "marian-dark", "-Lent": "lent", "-Lent-Dark": "lent-dark", "-Requiem": "requiem", "-Requiem-Dark": "requiem-dark"}
 TOP, FOOT, RULE, GAP, OVER, AIR = 1000, -420, 60, 50, 45, 30      # AIR: added on both sides of a letter; OVER: how far a piece of the plate reaches under the next one
 WING = 330
+def colours(mode): ON = INK[mode][0]; p = P[KEY[mode]]; return [p["page"], ON["ink"], p["thin"], ON["title"], ON.get("dye", p["accent"])]
 def make(src, mode, out):
     f = TTFont(src); gs = f.getGlyphSet(); order = list(f.getGlyphOrder()); cff = f["CFF "].cff; top = cff.topDictIndex[0]; new = []; hm = f["hmtx"]; layers = {}
     def add(name, adv, draw):
@@ -44,9 +46,9 @@ def make(src, mode, out):
         add(name, adv, lambda p: None); layers[name] = [(shell, 1), (inner, 0), (thin, 2), (dot, 4)]
     f.setGlyphOrder(top.charset); f["maxp"].numGlyphs = len(top.charset)
     for t in ("GPOS", "GDEF"): del f[t]
-    ON = INK[mode][0]; p = P[KEY[mode]]; c = lambda h: tuple(x / 255 for x in rgb(h)) + (1,)
+    c = lambda h: tuple(x / 255 for x in rgb(h)) + (1,)
     rev = {n: i for i, n in enumerate(f.getGlyphOrder())}
-    f["COLR"] = buildCOLR(layers, version=0, glyphMap=rev); f["CPAL"] = buildCPAL([[c(p["page"]), c(ON["ink"]), c(p["thin"]), c(ON["title"]), c(ON.get("dye", p["accent"]))]])
+    f["COLR"] = buildCOLR(layers, version=0, glyphMap=rev); f["CPAL"] = buildCPAL([[c(h) for h in colours(mode)]])
     text = [g for g in order if g != ".notdef"]; dots = "ellipsis"
     fea = "@ALL = [" + " ".join(text) + " cap.start];\n@FIRST = [" + " ".join(g for g in text if g != dots) + "];\n"
     fea += "lookup OPEN { " + "".join(f"sub {g} by cap.start {g};" for g in text if g != dots) + " } OPEN;\nlookup SHUT { " + "".join(f"sub {g} by {g} cap.end;" for g in text) + " } SHUT;\n"
@@ -58,4 +60,5 @@ def make(src, mode, out):
         elif r.nameID == 3: r.string = ps + "-1.0"
     top.FamilyName = top.FullName = fam; cff.fontNames[0] = ps + "-Regular"; f.save(f"{out}/{ps}.otf")
 if __name__ == "__main__":
-    for m in INK: make(sys.argv[1], m, sys.argv[2])
+    make(sys.argv[1], "", sys.argv[2])
+    with open(f"{sys.argv[2]}/titulus.json", "w") as f: json.dump({m: colours(m) for m in INK}, f, indent=1); f.write("\n")

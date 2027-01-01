@@ -17,6 +17,11 @@ P = {
         ansi="#221b27 #8f2c3c #3f5b4a #75591c #3f4a7c #653076 #36616b #675e6c #554b5b #a83e4e #4c6d59 #866822 #4e5b93 #7c4290 #417480 #352a3c", select="#d3c6da"),
     "lent-dark": dict(page="#17131a", tint="#261f2b", field="#110e14", ink="#dfd8d7", dim="#a095a4", accent="#b98acb", on="#17131a", rule="#76617f", thin="#463a4d", strong="#c9bfcb",
         ansi="#241d28 #c96b77 #8ea38f #bda06a #8a93c0 #b98acb #88a5ab #c9c0c5 #8b7f90 #dc8691 #a9bca9 #d3b988 #a6aed4 #cda6db #a5c0c5 #efe9e8", select="#43324d"),
+    # Requiem: black and silver
+    "requiem": dict(page="#e4e6e8", tint="#d3d6d9", field="#f1f2f3", ink="#111315", dim="#555b62", accent="#3f4a57", on="#f1f2f3", rule="#111315", thin="#868c93", strong="#33383d",
+        ansi="#111315 #7f3238 #3d5a4c #6b5a2c #3c5272 #5f4a6e #3a6069 #555b62 #43494f #98404a #4b6d5d #7c6a38 #4b658a #735c84 #477580 #26292d", select="#bfc6cd"),
+    "requiem-dark": dict(page="#0d0e10", tint="#1b1d20", field="#08090a", ink="#dcdfe3", dim="#989ea6", accent="#c3cbd5", on="#0d0e10", rule="#868d96", thin="#3a3e44", strong="#c4c8ce",
+        ansi="#1b1d20 #b9777c #93a69b #b3a684 #93a5bd #a898b5 #93aab0 #c4c8ce #7c828a #cf9297 #aebfb5 #cabe9d #afc0d6 #c2b3ce #aec3c8 #f0f2f4", select="#363c44"),
 }
 for v in P.values(): v["ansi"] = v["ansi"].split()
 rgb = lambda h: tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
@@ -39,10 +44,10 @@ def recolour(text, dark, hue, triplets=False):
 def rd(p): return open(os.path.join(ROOT, p), encoding="utf-8").read()
 def wr(p, s):
     p = os.path.join(ROOT, p); os.makedirs(os.path.dirname(p), exist_ok=True); open(p, "w", encoding="utf-8").write(s)
-TITLE = {"vellum": "Scriptorium", "vellum-dark": "Scriptorium Dark", "marian": "Scriptorium Marian", "marian-dark": "Scriptorium Marian Dark", "lent": "Scriptorium Lent", "lent-dark": "Scriptorium Lent Dark"}
+TITLE = {"vellum": "Scriptorium", "vellum-dark": "Scriptorium Dark", "marian": "Scriptorium Marian", "marian-dark": "Scriptorium Marian Dark", "lent": "Scriptorium Lent", "lent-dark": "Scriptorium Lent Dark", "requiem": "Scriptorium Requiem", "requiem-dark": "Scriptorium Requiem Dark"}
 
 def desktops():
-    for hue in ("marian", "lent"):
+    for hue in ("marian", "lent", "requiem"):
         N = hue.capitalize()
         for d in (False, True):
             t = "-Dark" if d else ""; s = "-dark" if d else ""; c = recolour(rd(f"color/Scriptorium{t}.colors"), d, hue, True); red = lambda v: "ForegroundNegative=" + ",".join(map(str, rgb(v)))
@@ -83,7 +88,7 @@ local a = {{ {", ".join(f'"{v}"' for v in a)} }}      -- a[1] is terminal colour
             "statusBar.background": p["tint"], "statusBar.foreground": p["ink"], "statusBar.border": p["rule"], "statusBar.noFolderBackground": p["tint"], "statusBar.debuggingBackground": p["accent"], "statusBar.debuggingForeground": p["on"], "titleBar.activeBackground": p["tint"], "titleBar.activeForeground": p["ink"], "titleBar.inactiveBackground": p["page"], "titleBar.inactiveForeground": p["dim"], "panel.background": p["page"], "panel.border": p["rule"], "panelTitle.activeForeground": p["ink"], "panelTitle.activeBorder": p["accent"], "input.background": p["field"], "input.foreground": p["ink"], "input.border": p["thin"], "focusBorder": p["accent"], "dropdown.background": p["field"], "dropdown.foreground": p["ink"], "button.background": p["accent"], "button.foreground": p["on"],
             "list.activeSelectionBackground": p["select"], "list.activeSelectionForeground": p["ink"], "list.inactiveSelectionBackground": p["select"], "list.hoverBackground": p["select"] + "66", "list.highlightForeground": p["accent"], "menu.background": p["page"], "menu.foreground": p["ink"], "menu.selectionBackground": p["select"], "menu.selectionForeground": p["ink"], "notifications.background": p["page"], "notifications.foreground": p["ink"], "notifications.border": p["rule"], "badge.background": p["accent"], "badge.foreground": p["on"], "textLink.foreground": p["accent"], "gitDecoration.modifiedResourceForeground": a[3], "gitDecoration.untrackedResourceForeground": a[2], "gitDecoration.deletedResourceForeground": a[1], "terminal.background": p["page"], "terminal.foreground": p["ink"],
             **{f"terminal.ansi{b}{k.capitalize()}": a[i + o] for i, k in enumerate(N) for b, o in (("", 0), ("Bright", 8))}}, "tokenColors": [tok(["comment", "punctuation.definition.comment"], p["dim"], "italic"), tok(["keyword", "storage", "keyword.control"], p["accent"]), tok(["string", "constant.other.symbol"], a[2]), tok(["constant", "constant.numeric", "constant.language"], a[5]), tok(["entity.name.function", "support.function"], a[4]), tok(["entity.name.type", "support.type", "support.class", "entity.name.class"], a[3]), tok(["entity.name.tag"], p["accent"]), tok(["entity.other.attribute-name"], a[3]), tok(["variable", "meta.definition.variable"], p["ink"]), tok(["punctuation", "keyword.operator"], p["strong"]), tok(["markup.heading"], p["accent"], "bold"), tok(["markup.italic"], p["ink"], "italic"), tok(["markup.bold"], p["ink"], "bold"), tok(["invalid"], a[1])]}, indent=1) + "\n")
-    wr("apps/vscode/package.json", json.dumps({"name": "scriptorium", "displayName": "Scriptorium", "description": "Black and red on paper, and lapis and gold", "version": "1.0.0", "publisher": "scriptorium", "license": "MIT", "engines": {"vscode": "^1.70.0"}, "categories": ["Color Themes"], "contributes": {"themes": [{"label": TITLE[n], "uiTheme": "vs-dark" if n.endswith("dark") else "vs", "path": f"./themes/scriptorium-{n}.json"} for n in P]}}, indent=1) + "\n")
+    wr("apps/vscode/package.json", json.dumps({"name": "scriptorium", "displayName": "Scriptorium", "description": "Black and red on paper, lapis and gold, violet and ashes, black and silver", "version": "1.0.0", "publisher": "scriptorium", "license": "MIT", "engines": {"vscode": "^1.70.0"}, "categories": ["Color Themes"], "contributes": {"themes": [{"label": TITLE[n], "uiTheme": "vs-dark" if n.endswith("dark") else "vs", "path": f"./themes/scriptorium-{n}.json"} for n in P]}}, indent=1) + "\n")
 
 # leather, gold and the heraldic tinctures of the icons
 ICONS = {
@@ -93,6 +98,8 @@ ICONS = {
     "marian-dark": dict(leather="#2a54a6", spine="#1d3c7c", gold="#ecd08a", charge="#f5f1e4", gules="#a83a4c", azure="#2f64b8", vert="#36735e", purpure="#6d4796", sable="#22335c", **{"or": "#b48a34"}, ink="#a58b4e", page="#ebe6d6", thin="#a8b8dd"),
     "lent": dict(leather="#5a2d69", spine="#40204c", gold="#cdbfa0", charge="#f1edec", gules="#7d2b3f", azure="#46507c", vert="#4b6452", purpure="#653076", sable="#2a2230", **{"or": "#8f7a4c"}),
     "lent-dark": dict(leather="#5d3370", spine="#432452", gold="#cdbfa0", charge="#e9e3e2", gules="#823548", azure="#4c5786", vert="#4e6a57", purpure="#6b3a7f", sable="#332a39", ink="#8a7a92", page="#dfd8d7", thin="#a095a4", **{"or": "#8f7a4c"}),
+    "requiem": dict(leather="#2b2f34", spine="#17191c", gold="#d3d8de", charge="#f1f2f3", gules="#6f343a", azure="#45566c", vert="#465c51", purpure="#54465f", sable="#1b1d20", **{"or": "#7b8087"}),
+    "requiem-dark": dict(leather="#3a3f46", spine="#26292e", gold="#d3d8de", charge="#eceef0", gules="#74393f", azure="#4a5c74", vert="#4b6257", purpure="#594b65", sable="#2b2e33", ink="#8b929b", page="#dcdfe3", thin="#989ea6", **{"or": "#8a9097"}),
 }
 def icons():
     for n, p in P.items():

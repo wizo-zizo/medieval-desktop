@@ -1,11 +1,12 @@
-"""Pages and frames from the same engraved plates as the window borders: for the boot menu, the lock screens and the book at login."""
+"""Pages and frames from the same engraved plates as the window borders: for the boot menu, the lock screens and the book at login.
+WOODCUT is the picture facing the boot page, sources/seventh-day-1493.jpg on the branch 'pictures'."""
 import base64, io, os, re, shutil, subprocess, sys, tempfile
 from PIL import Image
 from borders import INK, L, R, Goudy, Orn, cut, quant, strip
 from palette import P
 from render import f, render
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."); T = tempfile.mkdtemp()
-MODE = {"vellum": "", "vellum-dark": "-Dark", "marian": "-Marian", "marian-dark": "-Marian-Dark", "lent": "-Lent", "lent-dark": "-Lent-Dark"}
+MODE = {"vellum": "", "vellum-dark": "-Dark", "marian": "-Marian", "marian-dark": "-Marian-Dark", "lent": "-Lent", "lent-dark": "-Lent-Dark", "requiem": "-Requiem", "requiem-dark": "-Requiem-Dark"}
 def plate(I, x, y, s, w): return f'<svg x="{x}" y="{y}" width="{s}" height="{s}" viewBox="4.3 4.6 91.4 90.8" preserveAspectRatio="none"><rect width="100" height="100" fill="{I["leaf"]}"/><path d="{Goudy.path(w, 0, 0, 100, 100)}" fill="{I["ground"]}"/></svg>'
 def rosette(I, x, y, s): return R(x, y, s, s, I.get("dye", I["ground"])) + f'<path d="{Orn.path("nine", x + s * .1, y + s * .1, s * .8, s * .8)}" fill="{I.get("dyed", I["leaf"])}"/>'
 def band(I, x, y, w, h, k):
@@ -48,7 +49,7 @@ j = []; out = []
 def job(s, w, h, k, path, colours): j.append((s, w, h, k, f"{T}/{len(j)}.png")); out.append((path, colours))
 for n in P:
     I = INK[MODE[n]][0]; S = lambda w, h, b: (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}">{b}</svg>', w, h)
-    for a, W in (("16x9", round(1600 * 16 / 9 - 1275)), ("16x10", 2560 - 1275)): job(*grub(n, W), 1, f"!boot/pages/{n}-{a}.jpg", 0)
+    for a, W in (("16x9", round(1600 * 16 / 9 - 1275)), ("16x10", 2560 - 1275)): job(*grub(n, W), 1, f"!boot/pages/{n}-{a}.png", 0)
     d = "plasma/plates"
     job(*S(20, L, strip(I, 20)), 4, f"{d}/{n}-column.png", 12); job(*S(L, 20, f'<g transform="translate(0 20) rotate(-90)">{strip(I, 20)}</g>'), 4, f"{d}/{n}-band.png", 12); job(*S(20, 20, rosette(I, 0, 0, 20)), 6, f"{d}/{n}-rosette.png", 16)
     job(*panel(n), 2, f"borders/cinnamon-apps/{n}-panel.png", 16); job(*panel(n, 760, 420, True), 2, f"borders/cinnamon-apps/{n}-dial.png", 16)
@@ -64,7 +65,7 @@ for n in P:
         job(*S(LL + 2 * (bb + 5), LL + 2 * (bb + 5), b_), 4, f"@{n}-{q}", 0)
 render(j)
 # the Plasma styles: the ruled one from plasma_style.py, with engraved frames in the colours of each theme
-DT = f"{ROOT}/plasma/desktoptheme"; NAME = {"vellum": "Scriptorium", "vellum-dark": "Scriptorium-Dark", "marian": "Scriptorium-Marian", "marian-dark": "Scriptorium-Marian-Dark", "lent": "Scriptorium-Lent", "lent-dark": "Scriptorium-Lent-Dark"}
+DT = f"{ROOT}/plasma/desktoptheme"; NAME = {"vellum": "Scriptorium", "vellum-dark": "Scriptorium-Dark", "marian": "Scriptorium-Marian", "marian-dark": "Scriptorium-Marian-Dark", "lent": "Scriptorium-Lent", "lent-dark": "Scriptorium-Lent-Dark", "requiem": "Scriptorium-Requiem", "requiem-dark": "Scriptorium-Requiem-Dark"}
 def engraved(src, bb, m, bg, thick=None):
     im = Image.open(src).convert("RGB"); k = 4; s = bb + 5; LL = im.width / k - 2 * s; xs = [0, s, s + LL, 2 * s + LL]; o = []; y = 0
     for r, row in enumerate((("topleft", "top", "topright"), ("left", None, "right"), ("bottomleft", "bottom", "bottomright"))):
@@ -86,8 +87,8 @@ for n in P:
     m = open(f"{t}/metadata.json").read(); open(f"{t}/metadata.json", "w").write(re.sub(r'"Id": "[^"]*", "Name": "[^"]*"|"Id": "[^"]*",\s*"Name": "[^"]*"', f'"Id": "{NAME[n]}", "Name": "{NAME[n].replace("-", " ")}"', m))
 for i, (p, c) in enumerate(out):
     if p[0] == "@": continue
-    if p[0] == "!":      # the open book: the page, and the woodcut facing it
-        a = Image.open(f"{ROOT}/boot/seventh-day-1493.jpg").convert("RGB"); q = Image.open(f"{T}/{i}.png").convert("RGB"); w = Image.new("RGB", (q.width + a.width, 1600)); w.paste(q, (0, 0)); w.paste(a, (q.width, 0))
-        g = Image.linear_gradient("L").rotate(90).resize((70, 1600)); s = Image.new("RGB", (70, 1600), "#120d0a"); w.paste(s, (q.width - 70, 0), g.point(lambda v: v * 90 // 255)); w.paste(s, (q.width, 0), g.transpose(Image.FLIP_LEFT_RIGHT).point(lambda v: v * 90 // 255))      # the gutter
-        os.makedirs(f"{ROOT}/boot/pages", exist_ok=True); w.resize((round(w.width * .75), 1200), Image.LANCZOS).save(f"{ROOT}/{p[1:]}", quality=80, progressive=False, optimize=True); continue
+    if p[0] == "!":      # the left half of the open book; the woodcut that faces it and the shadow in the gutter are the same for all
+        q = Image.open(f"{T}/{i}.png").convert("RGB"); os.makedirs(f"{ROOT}/boot/pages", exist_ok=True); q = Image.open(io.BytesIO(quant(q.resize((round(q.width * .75), 1200), Image.LANCZOS), 16))); q.putpalette((q.getpalette() + [0] * 768)[:768]); q.save(f"{ROOT}/{p[1:]}", bits=8, compress_level=9); continue      # eight bits a pixel: GRUB shows nothing at all when given fewer
     os.makedirs(os.path.dirname(f"{ROOT}/{p}"), exist_ok=True); open(f"{ROOT}/{p}", "wb").write(quant(Image.open(f"{T}/{i}.png").convert("RGB"), c))
+a = Image.open(os.environ["WOODCUT"]).convert("RGB"); a.resize((956, 1200), Image.LANCZOS).save(f"{ROOT}/boot/pages/woodcut.jpg", quality=80, progressive=False, optimize=True)
+g = Image.new("RGBA", (104, 8), "#120d0a"); g.putalpha(Image.frombytes("L", (104, 1), bytes(round(90 * (1 - abs(x - 51.5) / 52)) for x in range(104))).resize((104, 8))); g.save(f"{ROOT}/boot/pages/gutter.png")

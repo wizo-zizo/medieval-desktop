@@ -112,7 +112,7 @@ class Biblia extends Desklet.Desklet {
             const w = text.split(" "); parts.push({ lay, w, y: h, colour, from: words }); words += w.length; h += lay.get_pixel_size()[1] + 2 * S;
         };
         // by day in dark ink with a light edge, by night the other way round
-        const D = this.solid, [ink, second, red, glow] = D.dark ? ["#fbf5e6", "#f4ead2", { vellum: "#ffa68f", marian: "#e8cf86", lent: "#dcb6ea" }[D.hue], [.05, .03, .02]] : [D.INK, D.STRONG, D.RUB, [.98, .96, .9]];
+        const D = this.solid, [ink, second, red, glow] = D.dark ? ["#fbf5e6", "#f4ead2", { vellum: "#ffa68f", marian: "#e8cf86", lent: "#dcb6ea", requiem: "#d5dce5" }[D.hue], [.05, .03, .02]] : [D.INK, D.STRONG, D.RUB, [.98, .96, .9]];
         add(v.la, v.quip ? G + " Italic" : "Scriptorium Textura", 20, ink);
         if (v.text) add(v.text, G + " Italic", 17, second);
         if (v.ref) add("✠ " + v.ref, G, 16, red);

@@ -1,0 +1,22 @@
+# Scriptorium Requiem Dark
+background = #0d0e10
+foreground = #dcdfe3
+cursor-color = #c3cbd5
+selection-background = #363c44
+selection-foreground = #dcdfe3
+palette = 0=#1b1d20
+palette = 1=#b9777c
+palette = 2=#93a69b
+palette = 3=#b3a684
+palette = 4=#93a5bd
+palette = 5=#a898b5
+palette = 6=#93aab0
+palette = 7=#c4c8ce
+palette = 8=#7c828a
+palette = 9=#cf9297
+palette = 10=#aebfb5
+palette = 11=#cabe9d
+palette = 12=#afc0d6
+palette = 13=#c2b3ce
+palette = 14=#aec3c8
+palette = 15=#f0f2f4

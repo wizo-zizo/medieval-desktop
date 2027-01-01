@@ -2,27 +2,31 @@
 
 A Linux desktop after the first printed books: engraved foliage, black ink, one red, and paper. Window borders, a quill pointer, desktop widgets and terminal pieces, for **KDE Plasma 6** and **Cinnamon**.
 
-![Vellum on Cinnamon](docs/desktop.jpg)
+![Vellum on Cinnamon](https://raw.githubusercontent.com/wizo-zizo/medieval-desktop/pictures/docs/desktop.jpg)
 
-![Marian by night](docs/marian.jpg)
+![Marian by night](https://raw.githubusercontent.com/wizo-zizo/medieval-desktop/pictures/docs/marian.jpg)
 
-![Lent](docs/lent.jpg)
+![Requiem](https://raw.githubusercontent.com/wizo-zizo/medieval-desktop/pictures/docs/requiem.jpg)
 
-![Marian by night on KDE Plasma](docs/kde.jpg)
+![Lent](https://raw.githubusercontent.com/wizo-zizo/medieval-desktop/pictures/docs/lent.jpg)
 
-<details><summary>The other three, by day and by night</summary>
+![Marian by night on KDE Plasma](https://raw.githubusercontent.com/wizo-zizo/medieval-desktop/pictures/docs/kde.jpg)
 
-![Vellum by night](docs/desktop-dark.jpg)
+<details><summary>The others, by day and by night</summary>
 
-![Marian by day](docs/marian-light.jpg)
+![Vellum by night](https://raw.githubusercontent.com/wizo-zizo/medieval-desktop/pictures/docs/desktop-dark.jpg)
 
-![Lent by night](docs/lent-dark.jpg)
+![Marian by day](https://raw.githubusercontent.com/wizo-zizo/medieval-desktop/pictures/docs/marian-light.jpg)
+
+![Lent by night](https://raw.githubusercontent.com/wizo-zizo/medieval-desktop/pictures/docs/lent-dark.jpg)
+
+![Requiem by day](https://raw.githubusercontent.com/wizo-zizo/medieval-desktop/pictures/docs/requiem-light.jpg)
 
 </details>
 
 ## What is in it
 
-- **Three themes, each light and dark**: Vellum in black and red, Marian in lapis and gold, Lent in violet and ashes, with wallpapers of its own. One command switches everything together.
+- **Four themes, each light and dark**: Vellum in black and red, Marian in lapis and gold, Lent in violet and ashes, Requiem in black and silver. Lent and Requiem bring wallpapers of their own. One command switches everything together.
 - **Engraved borders everywhere**: windows, widgets, taskbar, notifications and menus, with the desktop's own text set in Garamond. The foliage fills the title bar and the title hangs on it on a small sign.
 - **A lock screen**: an open prayer book on KDE, engraved plates on Cinnamon. On KDE also a **login** where the book opens at the Creation, and for both a **boot menu** for GRUB and Limine set as a page of 1493.
 - **Movement that belongs here**: windows open and close as a codex, menus unroll like a scroll, notifications are let down like a letter, and changing desktops turns the leaf.
@@ -38,9 +42,9 @@ A Linux desktop after the first printed books: engraved foliage, black ink, one 
 - **A quill pointer.** The vane turns red over links.
 - **For the terminal:** light and dark palettes for Konsole and kitty, a ℣ prompt that answers ℟ when a command fails, a fastfetch layout, and `horae` with a rosary, the Angelus and a votive candle.
 - **Panel, menu and colours** to match, with a small cross for the menu button.
-- **[Fourteen wallpapers of real art](docs/WALLPAPERS.md)**, up to 8K, from a gospel book of 870 to Burne-Jones, plus one for ultrawide screens.
+- **[Sixteen wallpapers of real art](docs/WALLPAPERS.md)**, up to 8K, from a gospel book of 870 to Burne-Jones, plus one for ultrawide screens.
 
-![The wallpapers](docs/wallpapers.jpg)
+![The wallpapers](https://raw.githubusercontent.com/wizo-zizo/medieval-desktop/pictures/docs/wallpapers.jpg)
 
 ## Install
 
@@ -55,21 +59,14 @@ curl -fsSL https://raw.githubusercontent.com/wizo-zizo/medieval-desktop/main/get
 Or by hand:
 
 ```sh
-git clone https://github.com/williamdasilvazoia8-blip/medieval-desktop
+git clone --depth 1 https://github.com/williamdasilvazoia8-blip/medieval-desktop
 cd medieval-desktop
 ./install.sh --apply
 ```
 
 It writes only inside your home folder and remembers your current look, so `./install.sh --uninstall` puts it back.
 
-The wallpapers make up most of the download. To leave them out altogether:
-
-```sh
-git clone --depth 1 --filter=blob:none --no-checkout https://github.com/williamdasilvazoia8-blip/medieval-desktop
-cd medieval-desktop
-git sparse-checkout set --no-cone '/*' '!/wallpapers/'
-git checkout
-```
+The wallpapers are not part of the download: each is fetched from this repository, a few MB, when you first choose it. `--wallpapers` fetches them all at once.
 
 | Option | |
 |---|---|
@@ -77,9 +74,9 @@ git checkout
 | `--apply` | switch on the engraved borders, pointer, colours and panel |
 | `--apply --plain` | the same with thin double-rule borders |
 | `--apply --dark` | the same in bone on black |
-| `--apply --marian`, `--apply --lent` | the same in the other themes |
+| `--apply --marian`, `--lent`, `--requiem` | the same in the other themes |
 | `--apply --compact` | engraved borders at two-thirds size |
-| `--no-wallpapers` | don't put the wallpapers in `~/.local/share/wallpapers/scriptorium` |
+| `--wallpapers` | fetch all the wallpapers now (120 MB) into `~/.local/share/wallpapers/scriptorium` |
 | `--bells` | Notre-Dame's great bell when you log in; `--bells FILE` for your own sound |
 | `--angelus` | a notification at 6, 12 and 18 o'clock |
 | `--seasons` | borders, panel, KDE accent and wallpaper follow the liturgical colour and season |
@@ -97,47 +94,48 @@ It fetches what is new, installs it over what you have and reloads the desktop. 
 
 ### The Scriptorium window
 
-![The window: themes, wallpapers, desk](docs/window.jpg)
+![The window: themes, wallpapers, desk](https://raw.githubusercontent.com/wizo-zizo/medieval-desktop/pictures/docs/window.jpg)
 
 Open **Scriptorium** from the menu, or run `scriptorium window`. It has three pages:
 
 - **Themes**: a click on a page changes the whole desktop, widgets included. Below are the borders, the colours of the liturgical year and the movements.
-- **Wallpapers**: the fourteen that come along, or any picture of yours.
+- **Wallpapers**: the sixteen of the theme, or any picture of yours.
 - **Desk**: a switch for each widget, the languages of the texts and of the window itself, the town for the weather, the lock screen and the boot menu.
 
 A right-click on its icon in the menu or panel has the themes too.
 
-### Vellum, Marian and Lent
+### Vellum, Marian, Lent and Requiem
 
 ```sh
 scriptorium marian      # lapis and gold on white, or gold on lapis
 scriptorium lent        # violet on ashes, or violet and bone on a dark veil
+scriptorium requiem     # black on silver, or silver on black
 scriptorium vellum      # black and red on paper, or bone on black
 scriptorium marian dark # both at once
 scriptorium borders engraved | compact | plain
-scriptorium wallpaper   # list them; add a name or a file to hang one
+scriptorium wallpaper   # list them; add a name or a file to hang one, --tidy to delete those you don't use
 scriptorium languages la,pt
 ```
 
-Borders, title signs, switches, icons, taskbar, widgets, terminals and the lock screen change together. Lent hangs a Crucifixion from a Bohemian missal by day and Zurbarán's House at Nazareth by night; when you leave it, your former wallpaper comes back, unless you chose another meanwhile.
+Borders, title signs, switches, icons, taskbar, widgets, terminals and the lock screen change together. Lent hangs a Crucifixion from a Bohemian missal by day and Zurbarán's House at Nazareth by night; Requiem hangs Castiglione's Raising of Lazarus and Legros's Triumph of Death. When you leave them, your former wallpaper comes back, unless you chose another meanwhile.
 
 ### Lock screen, login and boot menu
 
-![The lock screen on KDE](docs/lock.jpg)
+![The lock screen on KDE](https://raw.githubusercontent.com/wizo-zizo/medieval-desktop/pictures/docs/lock.jpg)
 
 On KDE the lock screen shows the time, the hour of prayer with its text, the feast, the hours and the month, and a remark on the hour or the day at the foot of the page. The password box and everything that checks it are KDE's own; only the scenery is changed. Its picture follows the season if `--seasons` is on, and can be changed in System Settings > Screen Locking > Appearance.
 
-![The lock screen on Cinnamon](docs/lock-cinnamon.jpg)
+![The lock screen on Cinnamon](https://raw.githubusercontent.com/wizo-zizo/medieval-desktop/pictures/docs/lock-cinnamon.jpg)
 
 On Cinnamon the clock and the password box are set in engraved plates over your wallpaper, with the date and a verse of Compline. The verse is the "default message" under Screensaver in the settings, so you can write another.
 
-![The boot menu](docs/boot.jpg)
+![The boot menu](https://raw.githubusercontent.com/wizo-zizo/medieval-desktop/pictures/docs/boot.jpg)
 
 The boot menu is separate, because it needs your password. Press **Put it on** in the Scriptorium window, on the page Desk, or:
 
 ```sh
 ./boot/boot.sh --preview        # see it in a window first (needs grub2-theme-preview and QEMU)
-sudo ./boot/boot.sh             # GRUB or Limine, whichever you have; add --marian, --lent or --dark
+sudo ./boot/boot.sh             # GRUB or Limine, whichever you have; add --marian, --lent, --requiem or --dark
 sudo ./boot/boot.sh --uninstall
 ```
 
@@ -145,7 +143,7 @@ Mint, Ubuntu and others hide the GRUB menu; it is shown for 5 seconds from then 
 
 ### Movement
 
-![Windows, menus and notifications](docs/movement.gif)
+![Windows, menus and notifications](https://raw.githubusercontent.com/wizo-zizo/medieval-desktop/pictures/docs/movement.gif)
 
 Windows open and close as a codex (a quarter of a second), menus unroll, notifications are let down like a letter, a minimised window is rolled up, and the leaf turns when you change desktops. The picture shows them slowed down. There is a switch for it in the Scriptorium window.
 
@@ -200,7 +198,7 @@ Every widget can be made larger, smaller, tall or wide. The lettering grows and 
 
 ### The colour of the day
 
-![Lent, Laetare Sunday, Saints Peter and Paul, Good Friday](docs/colours.jpg)
+![Lent, Laetare Sunday, Saints Peter and Paul, Good Friday](https://raw.githubusercontent.com/wizo-zizo/medieval-desktop/pictures/docs/colours.jpg)
 
 The ribbon on the hours and in the reading window has the colour of the day, and so does the mark under each date in the calendar. White is shown as gold. The colour changes when an hour begins, so a feast that starts with first Vespers changes it the evening before.
 
@@ -213,7 +211,7 @@ scriptorium seasons off                 # back to how it was
 
 The corners of the engraved borders, the line along the Cinnamon panel and the KDE accent take the colour. Good Friday and All Souls keep the plain black engraving. The thin double-rule borders have no corners to colour. Nothing goes online or stays running: a timer runs at login and when each hour begins. If you change the times of the hours in `horae.json`, run `scriptorium seasons on` again.
 
-If the wallpapers are installed, they change with the season:
+The wallpaper changes with the season, and is fetched when its season begins:
 
 | Season | Wallpaper |
 |---|---|
@@ -281,7 +279,7 @@ In Konsole, choose Scriptorium Vellum (light) or Scriptorium Tenebrae (dark) und
 
 ## Weight
 
-Borders, frames and icons are static pictures. The widgets call a script that takes about 40 ms and exits. Nothing runs between: the clock wakes once a minute, and the effects cost something only while a window opens. Without the wallpapers the pack is about 41 MB, of which 5 MB are two years of liturgical texts, 4 MB three Bibles, 7 MB the boot pages and 8 MB the pictures on this page. The wallpapers add 110 MB; the installer links to the same files where it can, so they are not stored twice.
+Borders, frames and icons are static pictures. The widgets call a script that takes about 40 ms and exits. Nothing runs between: the clock wakes once a minute, and the effects cost something only while a window opens. The download is about 23 MB, of which 9 MB are two years of liturgical texts and three Bibles and 4 MB the boot pages. Wallpapers come one by one, when chosen. Where the disk allows, the installed pictures and texts are the very files of the download, not copies, and `scriptorium-update` drops old versions, so neither grows.
 
 ## Limits
 

@@ -1,0 +1,33 @@
+/* Scriptorium Requiem: put it in the vault's .obsidian/snippets folder and switch it on under Appearance */
+.theme-light {
+  --background-primary: #e4e6e8;
+  --background-primary-alt: #d3d6d9;
+  --background-secondary: #d3d6d9;
+  --background-secondary-alt: #e4e6e8;
+  --background-modifier-border: #868c93;
+  --background-modifier-hover: #bfc6cd66;
+  --background-modifier-form-field: #f1f2f3;
+  --text-normal: #111315;
+  --text-muted: #555b62;
+  --text-faint: #555b62;
+  --text-accent: #3f4a57;
+  --text-accent-hover: #3f4a57;
+  --text-selection: #bfc6cd;
+  --text-on-accent: #f1f2f3;
+  --interactive-accent: #3f4a57;
+  --interactive-accent-hover: #3f4a57;
+  --titlebar-background: #d3d6d9;
+  --titlebar-background-focused: #d3d6d9;
+  --code-background: #d3d6d9;
+  --h1-color: #3f4a57;
+  --h2-color: #3f4a57;
+  --link-color: #3f4a57;
+  --tag-color: #3f4a57;
+  --font-text-theme: 'Scriptorium Garamond', 'EB Garamond', serif;
+  --color-red: #7f3238;
+  --color-green: #3d5a4c;
+  --color-yellow: #6b5a2c;
+  --color-blue: #3c5272;
+  --color-purple: #5f4a6e;
+  --color-cyan: #3a6069;
+}

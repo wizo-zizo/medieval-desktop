@@ -26,7 +26,8 @@ Rectangle {
         component Half: Item {
             property bool verso: false
             clip: true; x: verso ? 0 : book.spine; width: verso ? book.spine : book.width - book.spine; height: book.height
-            Image { x: -parent.x; width: book.width; height: book.height; source: "pages/" + inks.look + "-16x9.jpg"; sourceSize.width: book.width * Screen.devicePixelRatio; smooth: true }
+            Image { anchors.fill: parent; source: parent.verso ? "pages/" + inks.look + "-16x9.png" : "pages/woodcut.jpg"; sourceSize.width: width * Screen.devicePixelRatio; smooth: true; mipmap: true }
+            Image { x: (parent.verso ? parent.width : 0) - width / 2; width: book.height * .0875; height: parent.height; source: "pages/gutter.png" }
         }
         Rectangle { x: book.spine; y: -10 * book.u; width: book.width - book.spine + 12 * book.u; height: book.height + 20 * book.u; color: inks.p.rule }      // the back board
         Half { }

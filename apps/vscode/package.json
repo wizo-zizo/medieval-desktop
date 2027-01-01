@@ -1,7 +1,7 @@
 {
  "name": "scriptorium",
  "displayName": "Scriptorium",
- "description": "Black and red on paper, and lapis and gold",
+ "description": "Black and red on paper, lapis and gold, violet and ashes, black and silver",
  "version": "1.0.0",
  "publisher": "scriptorium",
  "license": "MIT",
@@ -42,6 +42,16 @@
     "label": "Scriptorium Lent Dark",
     "uiTheme": "vs-dark",
     "path": "./themes/scriptorium-lent-dark.json"
+   },
+   {
+    "label": "Scriptorium Requiem",
+    "uiTheme": "vs",
+    "path": "./themes/scriptorium-requiem.json"
+   },
+   {
+    "label": "Scriptorium Requiem Dark",
+    "uiTheme": "vs-dark",
+    "path": "./themes/scriptorium-requiem-dark.json"
    }
   ]
  }

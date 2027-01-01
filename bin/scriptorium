@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""scriptorium: turn the whole desktop light or dark, into one of its three themes, and let it follow the liturgical year.
+"""scriptorium: turn the whole desktop light or dark, into one of its four themes, and let it follow the liturgical year.
 It only touches the parts where Scriptorium is switched on.
 
   scriptorium dark           the dark side
@@ -11,7 +11,9 @@ It only touches the parts where Scriptorium is switched on.
   scriptorium marian dark    both at once
   scriptorium borders engraved | compact | plain     the borders of the windows
   scriptorium window         all of this in a window
-  scriptorium wallpaper FILE     hang this picture; without FILE, list the ones that came along
+  scriptorium requiem        black on silver, or silver on black, with a wallpaper to match
+  scriptorium wallpaper NAME     hang one of the theme's pictures, fetched from its repository the first time, or a file of yours
+  scriptorium wallpaper          list them; "wallpaper --all" fetches every one, "wallpaper --tidy" deletes those that don't hang on your desktop
   scriptorium languages la,pt    the languages of the hours, the calendar, the weather and the Bible
   scriptorium status         print the theme in use
   scriptorium seasons on     borders, panel, accent and wallpaper follow the liturgical colour and season
@@ -28,7 +30,7 @@ SEASONS = os.path.join(STATE, "seasons.json"); ACCENT = os.path.join(STATE, "kde
 ART = os.path.join(DATA, "wallpapers", "scriptorium")
 CI, CT, XP, BG = "org.cinnamon.desktop.interface", "org.cinnamon.theme", "org.x.apps.portal", "org.cinnamon.desktop.background"
 DECO = ["--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "theme"]; AURORAE = "__aurorae__svg__"
-NAME = re.compile(r"(Scriptorium(?:-Engraved(?:-Compact)?)?(?:-Marian|-Lent)?)(?:-(White|Red|Green|Purple|Rose|Black))?(-Dark)?$")
+NAME = re.compile(r"(Scriptorium(?:-Engraved(?:-Compact)?)?(?:-Marian|-Lent|-Requiem)?)(?:-(White|Red|Green|Purple|Rose|Black))?(-Dark)?$")
 LEAF = ["--file", "kwinrc", "--group", "Effect-scriptorium_leaves", "--key", "Paper"]
 LOCK = ["--file", "kscreenlockerrc", "--group", "Greeter"]; HERE = os.path.join(DATA, "scriptorium")
 WALLS = {"advent": "spinola-hours-tree-of-jesse-1520", "christmas": "burne-jones-adoration-of-the-magi-1904", "epiphany": "nuremberg-chronicle-world-map-1493",
@@ -64,7 +66,7 @@ def parts():
     p.update({"gtk": gget(CI, "gtk-theme").rstrip("/"), "shell": gget(CT, "name"), "gicons": gget(CI, "icon-theme")} if tool("gsettings") else {})
     return {k: v for k, v in p.items() if v and NAME.match(v)}
 def is_dark(p): return any(v.endswith("-Dark") for v in p.values())
-HUES = ("vellum", "marian", "lent"); tail_of = lambda hue: "" if hue == "vellum" else "-" + hue.capitalize()
+HUES = ("vellum", "marian", "lent", "requiem"); tail_of = lambda hue: "" if hue == "vellum" else "-" + hue.capitalize()
 def hue_of(p): return next((h for h in HUES[1:] if any("-" + h.capitalize() in v for v in p.values())), "vellum")
 
 
@@ -107,7 +109,7 @@ def dress(p, dark, day, sure=False, hue=None, border=None):
     c = day["color"] if day and (hue or day["color"] != "black") else None      # black is the plain engraving, except where the corners have a colour of their own
     line = day and day["hexDark" if dark else "hex"]
     def name(now, folder, patch):
-        base = (BORDERS[border][0] if border else NAME.match(now)[1].replace("-Marian", "").replace("-Lent", "")) + hue; tail = "-Dark" if dark else ""
+        base = (BORDERS[border][0] if border else NAME.match(now)[1].replace("-Marian", "").replace("-Lent", "").replace("-Requiem", "")) + hue; tail = "-Dark" if dark else ""
         return dyed(folder, base + tail, f"{base}-{c.capitalize()}{tail}", c, line, patch) if c else base + tail
     if "scheme" in p: set_scheme("Scriptorium" + hue + ("-Dark" if dark else ""), p["scheme"], accent_of(day, dark))
     border_ = border or borders_of(p); letters = f'{"Scriptorium Textura" if border_ == "plain" else "Scriptorium Titulus" + (hue + ("-Dark" if dark else "")).replace("-", " ")}'; pt = BORDERS[border_][2]      # the engraved bars carry the title on a sign, in the colours of the theme
@@ -118,7 +120,7 @@ def dress(p, dark, day, sure=False, hue=None, border=None):
         t = tool("plasma-apply-desktoptheme")
         if not (t and run(t, icons) is not None): kwrite("--file", "plasmarc", "--group", "Theme", "--key", "name", icons)
     if "kde" in p:
-        paper = {("", False): "#efe7d4", ("", True): "#1b1714", ("-Marian", False): "#eef2f8", ("-Marian", True): "#11234f", ("-Lent", False): "#e9e5e4", ("-Lent", True): "#17131a"}[hue, bool(dark)]      # the blank leaf in the animations
+        paper = {("", False): "#efe7d4", ("", True): "#1b1714", ("-Marian", False): "#eef2f8", ("-Marian", True): "#11234f", ("-Lent", False): "#e9e5e4", ("-Lent", True): "#17131a", ("-Requiem", False): "#e4e6e8", ("-Requiem", True): "#0d0e10"}[hue, bool(dark)]      # the blank leaf in the animations
         if kread(*LEAF) != paper: kwrite(*LEAF, paper); qdbus("org.kde.KWin", "/Effects", "org.kde.kwin.Effects.reconfigureEffect", "scriptorium_leaves")
         n = name(p["kde"], os.path.join(DATA, "aurorae", "themes"), dye_kde)
         if border: kwrite(*DECO[:-1], "BorderSize", BORDERS[border][1])
@@ -189,23 +191,45 @@ def wall_back(w):
     if "kde" in w: qdbus(*PLASMA, f'const w = {json.dumps(w["kde"])}; desktops().forEach((d, i) => {{ const o = w[i] || w[0]; if (!o) return; d.wallpaperPlugin = o[0]; {KEYS} d.writeConfig("Image", o[1]); }});')
 
 
+PICTURES = os.environ.get("SCRIPTORIUM_PICTURES", "https://raw.githubusercontent.com/wizo-zizo/medieval-desktop/pictures/wallpapers/")
+def sums(): return {n.removesuffix(".jpg"): h for h, n in (l.split() for l in (read(os.path.join(ART, "small", "SHA256SUMS")) or "").splitlines())}
+def picture(name):
+    """the file of one of the theme's pictures. They are large, so each is fetched when it is first wanted"""
+    f = os.path.join(ART, name + ".jpg"); want = sums().get(name)
+    if os.path.exists(f): return f
+    if not want: return None
+    import hashlib, urllib.request
+    try:
+        with urllib.request.urlopen(PICTURES + name + ".jpg", timeout=30) as r: b = r.read()
+    except (OSError, ValueError) as e: print(f"scriptorium: could not fetch the picture {name}: {e}", file=sys.stderr); return None
+    if hashlib.sha256(b).hexdigest() != want: print(f"scriptorium: the picture {name} did not arrive whole", file=sys.stderr); return None
+    os.makedirs(ART, exist_ok=True)
+    with open(f + ".new", "wb") as h: h.write(b)
+    os.rename(f + ".new", f); return f
 def wall_choose(p, f):
-    f = os.path.abspath(os.path.expanduser(f)); f = f if os.path.isfile(f) else os.path.join(ART, os.path.basename(f).removesuffix(".jpg") + ".jpg")
-    if not os.path.isfile(f): sys.exit("scriptorium: no such picture. See: scriptorium wallpaper")
+    g = os.path.abspath(os.path.expanduser(f)); n = os.path.basename(f).removesuffix(".jpg"); f = g if os.path.isfile(g) else picture(n)
+    if not f: sys.exit(1 if n in sums() else "scriptorium: no such picture. See: scriptorium wallpaper")
     where = p or ({"gtk": ""} if "innamon" in os.environ.get("XDG_CURRENT_DESKTOP", "") else {}); ok = wall_set(where, f); lock_picture(f)
     if not ok: sys.exit("scriptorium: the desktop didn't take the picture")
     return f
+def wall_tidy(p):
+    """delete what was fetched, except the pictures in use and those that will come back"""
+    keep = json.dumps([wall_get(p or {"gtk": ""}), wall_now(p), read(LENTEN), read(SEASONS), kread(*LOCK, "--group", "Wallpaper", "--group", "org.scriptorium.lock", "--group", "General", "--key", "Image")], ensure_ascii=False); n = 0
+    for k in sums():
+        f = os.path.join(ART, k + ".jpg")
+        if os.path.exists(f) and k not in keep: n += os.path.getsize(f); os.remove(f)
+    print(f"{n / 1e6:.0f} MB freed")
 def wall_now(p):
     w = wall_get(p) or {}; u = w["cinnamon"][0] if "cinnamon" in w else next((d[1] for d in w.get("kde", [])), ""); return urllib.parse.unquote(u.removeprefix("file://"))
-LENTEN = os.path.join(STATE, "before-lent.json"); VEILS = {False: "bohemian-missal-crucifixion-1330", True: "zurbaran-house-at-nazareth-1640"}
-def lenten_wall(p, hue, dark):
-    """Lent brings its own picture, one by day and one by night; whatever hung there before comes back afterwards, unless you chose another"""
-    ours = [os.path.join(ART, w + ".jpg") for w in VEILS.values()]
-    if hue == "lent":
-        f = ours[bool(dark)]
-        if not os.path.exists(f): return
+LENTEN = os.path.join(STATE, "before-lent.json"); VEILS = {"lent": ("bohemian-missal-crucifixion-1330", "zurbaran-house-at-nazareth-1640"), "requiem": ("castiglione-raising-of-lazarus-1647", "legros-triumph-of-death-1880")}
+def own_wall(p, hue, dark):
+    """Lent and Requiem bring their own pictures, one by day and one by night; whatever hung there before comes back afterwards, unless you chose another"""
+    ours = [os.path.join(ART, w + ".jpg") for v in VEILS.values() for w in v]
+    if hue in VEILS:
+        if read(LENTEN) is not None and wall_now(p) not in ours: return
+        f = picture(VEILS[hue][bool(dark)])
+        if not f: return
         if read(LENTEN) is None: write(LENTEN, json.dumps(wall_get(p)))
-        elif wall_now(p) not in ours: return
         wall_set(p, f); lock_picture(f)
     elif read(LENTEN) is not None:
         w = json.loads(read(LENTEN)); os.remove(LENTEN)
@@ -249,8 +273,8 @@ def today(date=None): return horae(*(["-d", date] if date else []), "json", "sea
 def seasons_now(p, date=None):
     day = today(date)
     if not day: sys.exit("scriptorium: the seasons are off, or horae isn't installed.")
-    dress(p, is_dark(p), day); s = json.loads(read(SEASONS)); f = os.path.join(ART, WALLS[day["season"]] + ".jpg")
-    if day["season"] != s.get("season") and os.path.exists(f):         # the wallpaper changes with the season only, so one you choose in between stays
+    dress(p, is_dark(p), day); s = json.loads(read(SEASONS)); f = day["season"] != s.get("season") and picture(WALLS[day["season"]])
+    if f:         # the wallpaper changes with the season only, so one you choose in between stays
         if "wall" not in s: s["wall"] = wall_get(p)
         if s["wall"] and wall_set(p, f): s["season"] = day["season"]
         lock_picture(f)
@@ -271,7 +295,6 @@ def seasons_on(p):
     write(LOGIN, f'[Desktop Entry]\nType=Application\nName=Scriptorium: colour of the day\nExec="{me}" seasons now\nIcon=scriptorium\nNoDisplay=true\nOnlyShowIn=KDE;X-Cinnamon;\n')
     if run("systemctl", "--user", "daemon-reload") is not None: run("systemctl", "--user", "enable", "--now", "scriptorium-seasons.timer")
     day = seasons_now(p); print(f"seasons on: {day['color']}, {day['season']}")
-    if not os.path.isdir(ART): print("the wallpaper stays as it is; for one that follows the season, run ./install.sh --wallpapers --seasons")
 def seasons_off(p):
     s = read(SEASONS)
     if s is None: print("seasons off"); return
@@ -293,15 +316,18 @@ def main(a):
     if do == "window":
         w = os.path.join(os.path.dirname(os.path.realpath(__file__)), "scriptorium-window"); os.execv(w, [w])
     if do == "wallpaper":
+        if a[1:] == ["--all"]: sys.exit(0 if all([picture(n) for n in sums()]) else 1)
+        if a[1:] == ["--tidy"]: return wall_tidy(p)
         if a[1:]: print(wall_choose(p, a[1])); return
-        print("\n".join(sorted(f[:-4] for f in os.listdir(ART) if f.endswith(".jpg"))) if os.path.isdir(ART) else "none yet: run ./install.sh again"); return
+        have = {f[:-4] for f in os.listdir(ART) if f.endswith(".jpg")} if os.path.isdir(ART) else set()
+        print("\n".join(n + ("" if n in have else "   (fetched when you choose it)") for n in sorted(have | set(sums()))) or "none yet: run ./install.sh again"); return
     if do == "languages" and a[1:2]:
         ls = [x for x in a[1].split(",") if x in ("la", "en", "pt")]; ui = next((x[12:] for x in a if x.startswith("--interface=")), None)
         if ls or ui: c = languages(ls, ui if ui in ("en", "pt") else None); print(",".join(c.get("languages", []))); return
         sys.exit("scriptorium: languages are la, en and pt, for example: scriptorium languages la,pt")
     looks = {"light", "dark", "toggle", *HUES}
     if not (set(a) <= looks or do == "borders" and a[1:2] and a[1] in BORDERS or do == "seasons" and a[1:2] and a[1] in ("on", "off", "now")):
-        print("scriptorium: use light, dark, toggle, vellum, marian, lent, borders engraved|compact|plain, wallpaper, languages, status, window, or seasons on|off|now", file=sys.stderr); sys.exit(2)
+        print("scriptorium: use light, dark, toggle, vellum, marian, lent, requiem, borders engraved|compact|plain, wallpaper, languages, status, window, or seasons on|off|now", file=sys.stderr); sys.exit(2)
     if do == "seasons" and a[1] == "off": return seasons_off(p)
     if not p: sys.exit("scriptorium: the look isn't switched on yet. Run ./install.sh --apply first.")
     if do == "seasons": return seasons_on(p) if a[1] == "on" else print(seasons_now(p, *a[2:3])["color"])
@@ -309,7 +335,7 @@ def main(a):
     dark = not is_dark(p) if "toggle" in a else "dark" in a or "light" not in a and is_dark(p); hue = next((h for h in HUES if h in a), hue_of(p))
     if not os.environ.get("SCRIPTORIUM_KEEP"): unpin()
     dress(p, dark, today(), True, hue)
-    if not os.environ.get("SCRIPTORIUM_KEEP"): lenten_wall(p, hue, dark)
+    if not os.environ.get("SCRIPTORIUM_KEEP"): own_wall(p, hue, dark)
     print(hue, "dark" if dark else "light")
 
 

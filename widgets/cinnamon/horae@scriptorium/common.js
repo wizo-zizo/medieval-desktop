@@ -10,7 +10,9 @@ const BLUE = { INK: "#14234a", DIM: "#56658a", OFF: "#8fa0c2", RUB: "#1f4fa8", P
 const NIGHT = { INK: "#ebe6d6", DIM: "#a8b8dd", OFF: "#7489bd", RUB: "#d9b65e", PAGE: "#11234f", TINT: "#1b3369", RULE: "#b0954f", THIN: "#3f5fa6", STRONG: "#ccd8f0", dark: true, hue: "marian" };
 const ASHES = { INK: "#221b27", DIM: "#675e6c", OFF: "#a89cab", RUB: "#653076", PAGE: "#e9e5e4", TINT: "#dbd5d7", RULE: "#3f2a4a", THIN: "#8d8093", STRONG: "#463a4e", dark: false, hue: "lent" };
 const VEIL = { INK: "#dfd8d7", DIM: "#a095a4", OFF: "#7b6f81", RUB: "#b98acb", PAGE: "#17131a", TINT: "#261f2b", RULE: "#76617f", THIN: "#463a4d", STRONG: "#c9bfcb", dark: true, hue: "lent" };
-const SETS = { vellum: [LIGHT, DARK], marian: [BLUE, NIGHT], lent: [ASHES, VEIL] };
+const SILVER = { INK: "#111315", DIM: "#555b62", OFF: "#969ba1", RUB: "#3f4a57", PAGE: "#e4e6e8", TINT: "#d3d6d9", RULE: "#111315", THIN: "#868c93", STRONG: "#33383d", dark: false, hue: "requiem" };
+const SABLE = { INK: "#dcdfe3", DIM: "#989ea6", OFF: "#747a82", RUB: "#c3cbd5", PAGE: "#0d0e10", TINT: "#1b1d20", RULE: "#868d96", THIN: "#3a3e44", STRONG: "#c4c8ce", dark: true, hue: "requiem" };
+const SETS = { vellum: [LIGHT, DARK], marian: [BLUE, NIGHT], lent: [ASHES, VEIL], requiem: [SILVER, SABLE] };
 const lookOf = P => P.hue + (P.dark ? "-dark" : "");
 const mix = (P, hex, a) => `rgba(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(",")},${a})`;
 // see-through paper: the paler inks are made stronger, and the letters get a soft edge in the colour of the paper
@@ -33,7 +35,7 @@ function frame(desklet, settings, ways, build, free) {
     const fit = (w, h) => { if (free) return [1, 0]; const f = ways().map(q => Math.min(w / (q[0] + RIM), h / (q[1] + RIM))), k = Math.max(...f); return [k, f.indexOf(k)]; };
     let was = "";
     const set = (force) => {
-        const dark = desklet.tone === "dark" || (desklet.tone !== "light" && night()), hue = SETS[desklet.palette] ? desklet.palette : (/-(marian|lent)/i.exec(desk.get_string("gtk-theme")) || ["", "vellum"])[1].toLowerCase();
+        const dark = desklet.tone === "dark" || (desklet.tone !== "light" && night()), hue = SETS[desklet.palette] ? desklet.palette : (/-(marian|lent|requiem)/i.exec(desk.get_string("gtk-theme")) || ["", "vellum"])[1].toLowerCase();
         const base = SETS[hue][dark ? 1 : 0], [w, h] = size(), now = [dark, hue, desklet.clear, desklet.paper, w, h].join();
         if (force !== true && now === was) return;
         was = now; desklet.solid = base; desklet.P = desklet.clear ? sheer(base, desklet.paper / 100) : base; [desklet.k, desklet.way] = fit(w, h); desklet.oW = w; desklet.oH = h; desklet.W = w - RIM * desklet.k; desklet.H = h - RIM * desklet.k;      // W and H: what is left inside the border

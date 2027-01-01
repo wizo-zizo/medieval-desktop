@@ -7,11 +7,12 @@
 #   ./install.sh --apply --dark   the same in bone on black; switch later with: scriptorium toggle
 #   ./install.sh --apply --marian the blue theme, lapis and gold; switch later with: scriptorium marian, scriptorium vellum
 #   ./install.sh --apply --lent   violet and ashes, with a wallpaper to match; switch later with: scriptorium lent
+#   ./install.sh --apply --requiem   black and silver, with a wallpaper to match; switch later with: scriptorium requiem
 #   ./install.sh --apply --keep-fonts   leave the desktop's own letters as they are (otherwise menus and notifications are set in Garamond)
 #   ./install.sh --compact        engraved borders at two-thirds size (add --apply to switch on)
 #   ./install.sh --angelus        a notification at 6, 12 and 18 o'clock
 #   ./install.sh --bells [FILE]   three strokes of Notre-Dame's great bell when you log in, or your own sound file
-#   ./install.sh --no-wallpapers  leave the wallpapers out (100 MB)
+#   ./install.sh --wallpapers     fetch all the wallpapers now (120 MB); otherwise each is fetched when you choose it
 #   ./install.sh --accent         KDE: accent colour follows the liturgical day
 #   ./install.sh --seasons        borders, panel, accent and wallpaper follow the liturgical year (add --apply the first time)
 #   ./install.sh --uninstall      remove everything and restore the previous look
@@ -19,13 +20,13 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 data="${XDG_DATA_HOME:-$HOME/.local/share}"; conf="${XDG_CONFIG_HOME:-$HOME/.config}"; bin="$HOME/.local/bin"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/scriptorium"
-apply=0 plain=0 compact=0 angelus=0 accent=0 walls=1 dark=0 light=0 vellum=0 fonts=1 seasons=0 marian=0 lent=0 bells="" want=0 remove=0
+apply=0 plain=0 compact=0 angelus=0 accent=0 walls=0 dark=0 light=0 vellum=0 fonts=1 seasons=0 marian=0 lent=0 requiem=0 bells="" want=0 remove=0
 for a in "$@"; do
   if (( want )); then want=0; if [[ "$a" != --* ]]; then bells="$a"; continue; fi; fi
   case "$a" in
   --bells) want=1; bells="$here/sounds/notre-dame-emmanuel.oga";; --bells=*) bells="${a#*=}";;
-  --apply) apply=1;; --plain) plain=1;; --compact) compact=1;; --angelus) angelus=1;; --accent) accent=1;; --wallpapers) walls=1;; --no-wallpapers) walls=0;; --dark) dark=1;; --light) light=1;; --marian) marian=1;; --lent) lent=1;; --vellum) vellum=1;; --keep-fonts) fonts=0;; --seasons) seasons=1;; --uninstall) remove=1;;
-  -h|--help) sed -n '2,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0;; *) echo "Unknown option: $a (try --help)" >&2; exit 2;; esac; done
+  --apply) apply=1;; --plain) plain=1;; --compact) compact=1;; --angelus) angelus=1;; --accent) accent=1;; --wallpapers) walls=1;; --no-wallpapers) walls=0;; --dark) dark=1;; --light) light=1;; --marian) marian=1;; --lent) lent=1;; --requiem) requiem=1;; --vellum) vellum=1;; --keep-fonts) fonts=0;; --seasons) seasons=1;; --uninstall) remove=1;;
+  -h|--help) sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0;; *) echo "Unknown option: $a (try --help)" >&2; exit 2;; esac; done
 if [[ -n "$bells" && ! -f "$bells" ]]; then echo "--bells: no such file: $bells" >&2; exit 2; fi
 say() { printf '  %s\n' "$*"; }
 have() { command -v "$1" >/dev/null 2>&1; }
@@ -92,26 +93,27 @@ if (( remove )); then
   if [[ -f "$state/cinnamon-motion" ]] && have gsettings; then while IFS=$'\t' read -r s k v; do gsettings set "$s" "$k" "$v" 2>/dev/null || true; done < "$state/cinnamon-motion"; fi
   if grep -qs "added by Scriptorium" "$conf/gtk-4.0/gtk.css"; then rm -f "$conf/gtk-4.0/gtk.css"; fi
   rm -f "$conf"/nvim/colors/scriptorium-*.lua "$conf"/btop/themes/scriptorium-*.theme "$conf"/ghostty/themes/scriptorium-*; rm -rf "$HOME/.vscode/extensions/scriptorium.scriptorium-1.0.0" "$HOME/.vscode-oss/extensions/scriptorium.scriptorium-1.0.0"
-  rm -rf "$data"/icons/Scriptorium{,-Marian,-Lent}{,-Dark} "$data"/plasma/desktoptheme/Scriptorium{,-Marian,-Lent}{,-Dark} "$data/plasma/wallpapers/org.scriptorium.lock" "$data/plasma/look-and-feel/org.scriptorium.splash" "$data"/kwin{,-wayland,-x11}/effects/scriptorium_leaves "$data"/kwin{,-wayland,-x11}/tabbox/scriptorium_codex "$data"/aurorae/themes/Scriptorium{,-Engraved,-Engraved-Compact}-{Marian,Lent}{,-Dark} "$HOME"/.themes/Scriptorium{,-Engraved,-Engraved-Compact}-{Marian,Lent}{,-Dark}
+  rm -rf "$data"/icons/Scriptorium{,-Marian,-Lent,-Requiem}{,-Dark} "$data"/plasma/desktoptheme/Scriptorium{,-Marian,-Lent,-Requiem}{,-Dark} "$data/plasma/wallpapers/org.scriptorium.lock" "$data/plasma/look-and-feel/org.scriptorium.splash" "$data"/kwin{,-wayland,-x11}/effects/scriptorium_leaves "$data"/kwin{,-wayland,-x11}/tabbox/scriptorium_codex "$data"/aurorae/themes/Scriptorium{,-Engraved,-Engraved-Compact}-{Marian,Lent,Requiem}{,-Dark} "$HOME"/.themes/Scriptorium{,-Engraved,-Engraved-Compact}-{Marian,Lent,Requiem}{,-Dark}
   if [[ -f "$state/bells-cinnamon" ]] && have gsettings; then while IFS=$'\t' read -r k v; do gsettings set $CS "$k" "$v" || true; done < "$state/bells-cinnamon"; fi
   if [[ -f "$state/bells-kde" ]]; then while IFS=$'\t' read -r k v; do if [[ -n "$v" ]]; then kw "${NK[@]}" --key "$k" "$v"; else kw "${NK[@]}" --key "$k" --delete ""; fi || true; done < "$state/bells-kde"; fi
   if have gsettings; then extension off; fi
   timer_off scriptorium-angelus; timer_off scriptorium-accent
   rm -rf "$data"/aurorae/themes/Scriptorium{,-Engraved,-Engraved-Compact}{,-Dark} "$HOME"/.themes/Scriptorium{,-Engraved,-Engraved-Compact}{,-Dark} "$HOME/.icons/Scriptorium-Quill" \
-         "$data"/plasma/plasmoids/org.scriptorium.{horae,clock,spotify,biblia,tempestas,marginalia} "$data"/cinnamon/desklets/{horae,clock,spotify,biblia,tempestas,marginalia}@scriptorium "$data"/color-schemes/Scriptorium{,-Marian,-Lent}{,-Dark}.colors "$data/applications/scriptorium-toggle.desktop" \
-         "$data"/konsole/Scriptorium{,-Marian,-Lent}{,-Dark}.colorscheme "$data"/icons/hicolor/scalable/apps/scriptorium{,-symbolic}.svg "$data/fonts/scriptorium" "$data/scriptorium" "$data/sounds/scriptorium-login.oga" "$data/sounds/scriptorium-login.wav" "$bin/horae" "$bin/horae-reader" "$bin/biblia" "$bin/tempestas" "$bin/titivillus" "$bin/scriptorium" "$bin/scriptorium-window" "$data/applications/scriptorium.desktop" "$bin/scriptorium-update" "$data/cinnamon/extensions/motus@scriptorium" "$state"
+         "$data"/plasma/plasmoids/org.scriptorium.{horae,clock,spotify,biblia,tempestas,marginalia} "$data"/cinnamon/desklets/{horae,clock,spotify,biblia,tempestas,marginalia}@scriptorium "$data"/color-schemes/Scriptorium{,-Marian,-Lent,-Requiem}{,-Dark}.colors "$data/applications/scriptorium-toggle.desktop" \
+         "$data"/konsole/Scriptorium{,-Marian,-Lent,-Requiem}{,-Dark}.colorscheme "$data"/icons/hicolor/scalable/apps/scriptorium{,-symbolic}.svg "$data/fonts/scriptorium" "$data/scriptorium" "$data/sounds/scriptorium-login.oga" "$data/sounds/scriptorium-login.wav" "$bin/horae" "$bin/horae-reader" "$bin/biblia" "$bin/tempestas" "$bin/titivillus" "$bin/scriptorium" "$bin/scriptorium-window" "$data/applications/scriptorium.desktop" "$bin/scriptorium-update" "$data/cinnamon/extensions/motus@scriptorium" "$state"
   have fc-cache && fc-cache "$data/fonts" >/dev/null 2>&1 || true
   if [[ -n "$hung" ]]; then echo "The wallpapers stay in $data/wallpapers/scriptorium, as one of them hangs on your desktop."; else rm -rf "$data/wallpapers/scriptorium"; fi
   echo "Scriptorium removed. Your settings in $conf/scriptorium were left alone."; exit 0
 fi
 
 put() { rm -rf "$2"; mkdir -p "$(dirname "$2")"; cp -r "$1" "$2"; }          # replace a folder whole
+share() { rm -rf "$2"; mkdir -p "$(dirname "$2")"; cp -rl "$1" "$2" 2>/dev/null || { rm -rf "$2"; cp -r "$1" "$2"; }; }      # the same for pictures and texts: not a copy but the very files of the repository, where both are on one disk
 old=0; [[ -d "$data/plasma/plasmoids/org.scriptorium.horae" || -d "$data/cinnamon/desklets/horae@scriptorium" ]] && old=1
 echo "Scriptorium"
 mkdir -p "$state" "$bin" "$data/scriptorium" "$data/fonts/scriptorium" "$HOME/.icons"
-cp "$here"/fonts/* "$data/fonts/scriptorium/"; have fc-cache && fc-cache "$data/fonts" >/dev/null 2>&1 || true
-cp "$here"/data/* "$here"/terminal/cross.txt "$here"/terminal/prompt.* "$here"/terminal/fastfetch.jsonc "$here"/terminal/kitty-*.conf "$data/scriptorium/"; rm -f "$data/scriptorium/kitty-tenebrae.conf"
-put "$here/borders/dyes" "$data/scriptorium/dyes"; put "$here/plasma/plates" "$data/scriptorium/plates"; 
+cp "$here"/fonts/*.otf "$data/fonts/scriptorium/"; python3 "$here/fonts/tinge.py" "$here/fonts" "$data/fonts/scriptorium"; have fc-cache && fc-cache "$data/fonts" >/dev/null 2>&1 || true
+for f in "$here"/data/*.db; do share "$f" "$data/scriptorium/${f##*/}"; done; cp "$here"/data/*.{json,txt} "$here"/terminal/cross.txt "$here"/terminal/prompt.* "$here"/terminal/fastfetch.jsonc "$here"/terminal/kitty-*.conf "$data/scriptorium/"; rm -f "$data/scriptorium/kitty-tenebrae.conf"
+share "$here/borders/dyes" "$data/scriptorium/dyes"; share "$here/plasma/plates" "$data/scriptorium/plates"
 # the marginalia of earlier versions are gone, on the desktop too
 if [[ -d "$data/plasma/plasmoids/org.scriptorium.marginalia" ]]; then
   q="$(first qdbus6 qdbus-qt6 qdbus || true)"; [[ -z "$q" ]] || "$q" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript 'desktops().concat(panels()).forEach(c => c.widgets("org.scriptorium.marginalia").forEach(w => w.remove()))' >/dev/null 2>&1 || true; fi
@@ -129,9 +131,9 @@ Comment[pt]=Temas, papéis de parede, bordas e widgets do desktop medieval
 Exec="$bin/scriptorium-window"
 Icon=scriptorium
 Categories=Settings;DesktopSettings;
-Keywords=theme;tema;dark;light;escuro;claro;marian;lent;quaresma;vellum;medieval;wallpaper;
+Keywords=theme;tema;dark;light;escuro;claro;marian;lent;quaresma;requiem;vellum;medieval;wallpaper;
 StartupWMClass=scriptorium
-Actions=toggle;vellum;marian;lent;
+Actions=toggle;vellum;marian;lent;requiem;
 
 [Desktop Action toggle]
 Name=Light or dark
@@ -152,20 +154,25 @@ Exec="$bin/scriptorium" marian
 Name=Lent, violet and ashes
 Name[pt]=Quaresma, roxo e cinzas
 Exec="$bin/scriptorium" lent
+
+[Desktop Action requiem]
+Name=Requiem, black and silver
+Name[pt]=Réquiem, preto e prata
+Exec="$bin/scriptorium" requiem
 EOF
 mkdir -p "$data/icons/hicolor/scalable/apps"; cp "$here"/icons/*.svg "$data/icons/hicolor/scalable/apps/"
 put "$here/cursors/Scriptorium-Quill" "$HOME/.icons/Scriptorium-Quill"
-put "$here/apps" "$data/scriptorium/apps"; for w in gentile-coronation-of-the-virgin-1420 dore-rosa-celeste-1868; do if [[ -f "$here/wallpapers/$w.jpg" ]]; then cp "$here/wallpapers/$w.jpg" "$data/scriptorium/lock.jpg"; break; fi; done
-if (( walls )) && compgen -G "$here/wallpapers/*.jpg" >/dev/null; then w="$data/wallpapers/scriptorium"; mkdir -p "$w"
-  for f in "$here"/wallpapers/*.jpg; do cmp -s "$f" "$w/${f##*/}" || { rm -f "$w/${f##*/}"; cp -l "$f" "$w/" 2>/dev/null || cp "$f" "$w/"; }; done; put "$here/wallpapers/small" "$w/small"; fi      # the same files on the disk as in the repository, where that is possible
-put "$here/boot" "$data/scriptorium/boot"; mkdir -p "$data/scriptorium/fonts"; cp "$here"/fonts/ScriptoriumGaramond-{Italic,Regular}.otf "$data/scriptorium/fonts/"      # for the boot menu, from the window
+put "$here/apps" "$data/scriptorium/apps"; w="$data/wallpapers/scriptorium"; share "$here/wallpapers/small" "$w/small"
+if [[ -f "$w/gentile-coronation-of-the-virgin-1420.jpg" ]]; then share "$w/gentile-coronation-of-the-virgin-1420.jpg" "$data/scriptorium/lock.jpg"; else share "$here/plasma/lock.jpg" "$data/scriptorium/lock.jpg"; fi
+if (( walls )); then say "fetching the wallpapers"; "$bin/scriptorium" wallpaper --all || true; fi
+share "$here/boot" "$data/scriptorium/boot"; mkdir -p "$data/scriptorium/fonts"; cp "$here"/fonts/ScriptoriumGaramond-{Italic,Regular}.otf "$data/scriptorium/fonts/"      # for the boot menu, from the window
 # colour schemes go where each app looks for them, if you have the app; nothing is switched on in it
 for kv in "nvim=nvim/colors=nvim/colors/." "btop=btop/themes=btop/." "ghostty=ghostty/themes=ghostty/."; do IFS== read -r app to from <<< "$kv"; if [[ -d "$conf/$app" ]]; then mkdir -p "$conf/$to"; cp -r "$here/apps/$from" "$conf/$to/"; fi; done
 for d in "$HOME/.vscode/extensions" "$HOME/.vscode-oss/extensions"; do if [[ -d "$d" ]]; then put "$here/apps/vscode" "$d/scriptorium.scriptorium-1.0.0"; fi; done
-# the icons in each of the six inks; whatever the set lacks comes from the icons you have now
+# the icons in each of the eight inks; whatever the set lacks comes from the icons you have now
 gi="$(gget $CI icon-theme 2>/dev/null || true)"; [[ "$gi" == Scriptorium* && -f "$state/gicons" ]] && gi="$(cat "$state/gicons")"; [[ "$gi" == Scriptorium* ]] && gi=""; echo "${gi:-Adwaita}" > "$state/gicons"
 ki="$(kr --file kdeglobals --group Icons --key Theme 2>/dev/null || true)"; [[ "$ki" == Scriptorium* ]] && ki=""
-for kv in "Scriptorium==vellum=#8e2a1e" "Scriptorium-Dark=-dark=vellum-dark=#d8755f" "Scriptorium-Marian==marian=#1f4fa8" "Scriptorium-Marian-Dark=-dark=marian-dark=#d9b65e" "Scriptorium-Lent==lent=#653076" "Scriptorium-Lent-Dark=-dark=lent-dark=#b98acb"; do
+for kv in "Scriptorium==vellum=#8e2a1e" "Scriptorium-Dark=-dark=vellum-dark=#d8755f" "Scriptorium-Marian==marian=#1f4fa8" "Scriptorium-Marian-Dark=-dark=marian-dark=#d9b65e" "Scriptorium-Lent==lent=#653076" "Scriptorium-Lent-Dark=-dark=lent-dark=#b98acb" "Scriptorium-Requiem==requiem=#3f4a57" "Scriptorium-Requiem-Dark=-dark=requiem-dark=#c3cbd5"; do
   IFS== read -r n d ink red <<< "$kv"; o="$data/icons/$n"; put "$here/icons/theme" "$o"; find "$o" -name '*.svg' -type f -exec sed -i -f "$here/icons/inks/$ink.sed" {} +; sed "s/#b4503e/$red/g" "$here/icons/scriptorium.svg" > "$o/apps/scriptorium.svg"
   sed -i "s/@NAME@/${n//-/ }/; s/@INHERITS@/$(for x in "$( (( kde )) && echo "breeze$d")" "$( (( cinnamon )) && echo "$gi")" "$ki" breeze$d Adwaita hicolor; do [[ -n "$x" ]] && echo "$x"; done | awk '!s[$0]++' | paste -sd,)/" "$o/index.theme"
 done
@@ -179,23 +186,23 @@ if [[ "$now" == Scriptorium* ]]; then
   if (( ! apply )); then apply=1; say "the look is switched on: keeping it up to date"; fi
   if (( ! plain && ! compact )); then if [[ "$now" == Scriptorium-Engraved-Compact* ]]; then compact=1; elif [[ "$now" != Scriptorium-Engraved* ]]; then plain=1; fi; fi
   if (( ! dark && ! light )) && [[ "$now" == *-Dark ]]; then dark=1; fi
-  if (( ! marian && ! vellum && ! lent )); then if [[ "$now" == *-Marian* ]]; then marian=1; elif [[ "$now" == *-Lent* ]]; then lent=1; fi; fi
+  if (( ! marian && ! vellum && ! lent && ! requiem )); then if [[ "$now" == *-Marian* ]]; then marian=1; elif [[ "$now" == *-Lent* ]]; then lent=1; elif [[ "$now" == *-Requiem* ]]; then requiem=1; fi; fi
 fi
 name=Scriptorium-Engraved size=VeryHuge
 (( compact )) && { name=Scriptorium-Engraved-Compact; size=Huge; }
 (( plain )) && { name=Scriptorium; size=Large; }
 
 if (( kde )); then
-  for t in "$here"/borders/kde/*/; do put "${t%/}" "$data/aurorae/themes/$(basename "$t")"; done
+  for t in "$here"/borders/kde/*/; do share "${t%/}" "$data/aurorae/themes/$(basename "$t")"; done
   for t in "$here"/widgets/plasma/*/; do put "${t%/}" "$data/plasma/plasmoids/$(basename "$t")"; done; put "$here/widgets/weather" "$data/plasma/plasmoids/org.scriptorium.tempestas/contents/ui/sky"
-  mkdir -p "$data/color-schemes" "$data/konsole"; cp "$here"/color/*.colors "$data/color-schemes/"; cp "$here"/terminal/*.colorscheme "$data/konsole/"; rm -f "$data"/konsole/Scriptorium{,-Marian,-Lent}{,-Dark}.colorscheme
-  for t in "$here"/plasma/desktoptheme/*/; do put "${t%/}" "$data/plasma/desktoptheme/$(basename "$t")"; done
+  mkdir -p "$data/color-schemes" "$data/konsole"; cp "$here"/color/*.colors "$data/color-schemes/"; cp "$here"/terminal/*.colorscheme "$data/konsole/"; rm -f "$data"/konsole/Scriptorium{,-Marian,-Lent,-Requiem}{,-Dark}.colorscheme
+  for t in "$here"/plasma/desktoptheme/*/; do share "${t%/}" "$data/plasma/desktoptheme/$(basename "$t")"; done
   put "$here/plasma/wallpapers/org.scriptorium.lock" "$data/plasma/wallpapers/org.scriptorium.lock"
   put "$here/plasma/splash/org.scriptorium.splash" "$data/plasma/look-and-feel/org.scriptorium.splash"
   for k in kwin kwin-wayland kwin-x11; do      # one folder or the other, by version
     put "$here/plasma/effects/scriptorium_leaves" "$data/$k/effects/scriptorium_leaves"; put "$here/plasma/tabbox/scriptorium_codex" "$data/$k/tabbox/scriptorium_codex"; done
   while IFS= read -r f; do ln -sfn "$data/scriptorium/plates" "$(dirname "$f")/plates"; done < <(find "$data"/plasma "$data"/kwin* -name Plate.qml)
-  mkdir -p "$data/scriptorium/pages"; cp "$here"/boot/pages/*-16x9.jpg "$data/scriptorium/pages/"; ln -sfn "$data/scriptorium/pages" "$data/plasma/look-and-feel/org.scriptorium.splash/contents/splash/pages"
+  rm -rf "$data/scriptorium/pages"; ln -sfn "$data/scriptorium/boot/pages" "$data/plasma/look-and-feel/org.scriptorium.splash/contents/splash/pages"
   say "KDE: borders, widgets, taskbar and notification style, lock screen, colours and Konsole schemes installed"
   if (( apply )); then
     # Plasma 6 has a rewritten border engine under its own name; use it when present
@@ -240,11 +247,12 @@ if (( cinnamon )); then
   lightbase="$(dir_of "$bright" || dir_of "$cur" || true)"
   darkbase="$( { [[ "$cur" == *[Dd]ark* && "$cur" != *[Dd]arker* ]] && dir_of "$cur"; } || dir_of "$(sed -E 's/^(Mint-[A-Z])/\1-Dark/' <<< "$bright")" || dir_of "$bright-Dark" || dir_of "$bright-dark" || dir_of "$cur" || true)"
   for t in "$here"/borders/cinnamon/*/; do
-    n="$(basename "$t")"; o="$HOME/.themes/$n"; put "${t%/}" "$o"; base="$lightbase" ink="" hue="" pal=vellum
+    n="$(basename "$t")"; o="$HOME/.themes/$n"; share "${t%/}" "$o"; cp --remove-destination "$t/gtk-3.0/scriptorium.css" "$o/gtk-3.0/"; base="$lightbase" ink="" hue="" pal=vellum
     [[ "$n" == *-Dark ]] && { base="$darkbase"; ink=-dark; }
     [[ "$n" == *-Marian* ]] && { hue=-marian; pal=marian; }
     [[ "$n" == *-Lent* ]] && { hue=-lent; pal=lent; }
-    cp "$here/borders/cinnamon-apps/$pal$ink.css" "$o/gtk-3.0/apps.css"; for x in panel dial notice; do cp "$here/borders/cinnamon-apps/$pal$ink-$x.png" "$o/gtk-3.0/assets/lock-$x.png"; done
+    [[ "$n" == *-Requiem* ]] && { hue=-requiem; pal=requiem; }
+    cp "$here/borders/cinnamon-apps/$pal$ink.css" "$o/gtk-3.0/apps.css"; for x in panel dial notice; do share "$here/borders/cinnamon-apps/$pal$ink-$x.png" "$o/gtk-3.0/assets/lock-$x.png"; done
     for v in gtk gtk-dark; do
       want=$v; [[ -n "$ink" ]] && want=gtk-dark
       if [[ -n "$base" ]]; then f="$base/gtk-3.0/$want.css"; [[ -f "$f" ]] || f="$base/gtk-3.0/gtk.css"; src="file://${f// /%20}"
@@ -253,7 +261,7 @@ if (( cinnamon )); then
     done
     if [[ -n "$base" ]]; then for g in gtk-2.0 gtk-4.0; do if [[ -d "$base/$g" ]]; then ln -s "$base/$g" "$o/$g"; fi; done; fi
     mkdir -p "$o/cinnamon"; { echo '@import url("/usr/share/cinnamon/theme/cinnamon.css");'; cat "$here/borders/cinnamon-shell/scriptorium$hue$ink.css"; } > "$o/cinnamon/cinnamon.css"
-    cp "$here/borders/cinnamon-apps/$pal$ink-shell-panel.png" "$o/cinnamon/lock-panel.png"; for x in on off; do cp "$here/borders/cinnamon-apps/$pal$ink-toggle-$x.svg" "$o/cinnamon/toggle-$x.svg"; done
+    share "$here/borders/cinnamon-apps/$pal$ink-shell-panel.png" "$o/cinnamon/lock-panel.png"; for x in on off; do cp "$here/borders/cinnamon-apps/$pal$ink-toggle-$x.svg" "$o/cinnamon/toggle-$x.svg"; done
     printf '[Desktop Entry]\nType=X-GNOME-Metatheme\nName=%s\nComment=After early printed books\n\n[X-GNOME-Metatheme]\nGtkTheme=%s\nCursorTheme=Scriptorium-Quill\n' "$n" "$n" > "$o/index.theme"
   done
   for t in "$here"/widgets/cinnamon/*/; do put "${t%/}" "$data/cinnamon/desklets/$(basename "$t")"; done; put "$here/widgets/weather" "$data/cinnamon/desklets/tempestas@scriptorium/sky"
@@ -284,8 +292,8 @@ if (( cinnamon )); then
   say "Cinnamon: right-click the desktop > Add Desklets, or open Scriptorium in the menu to put the widgets out and change the theme"
 fi
 
-if (( apply || dark || marian || lent )); then
-  mode=(light); (( dark )) && mode=(dark); (( vellum )) && mode+=(vellum); (( marian )) && mode+=(marian); (( lent )) && mode+=(lent)
+if (( apply || dark || marian || lent || requiem )); then
+  mode=(light); (( dark )) && mode=(dark); (( vellum )) && mode+=(vellum); (( marian )) && mode+=(marian); (( lent )) && mode+=(lent); (( requiem )) && mode+=(requiem)
   keep=1; [[ -f "$state/unpinned" ]] || keep=""      # once, for widgets that an earlier version left light or dark on their own; after that an update leaves them as they are
   if out="$(SCRIPTORIUM_KEEP=$keep "$bin/scriptorium" "${mode[@]}" 2>&1)"; then touch "$state/unpinned"; say "inks: $out. To switch: scriptorium toggle"; elif (( kde || cinnamon )); then say "$out"; fi
 fi
@@ -320,6 +328,12 @@ fi
 if (( seasons )); then "$bin/scriptorium" seasons on | sed "s/^/  /"; elif [[ -f "$state/seasons.json" ]]; then "$bin/scriptorium" seasons now >/dev/null 2>&1 || true; fi
 (( kde || cinnamon )) || say "No KDE or Cinnamon session found: only the pointer, fonts and terminal parts were installed."
 (( apply )) || say "Nothing switched on yet. Run ./install.sh --apply when you are ready."
+# the copy of the repository that scriptorium-update keeps: drop the old versions, which once held the wallpapers. Left alone if there is anything of yours in it
+slim() { local d="$here"; [[ "$d" == "${SCRIPTORIUM_SRC:-$HOME/.local/src}/medieval-desktop" && -d "$d/.git" ]] && (( $(du -sm "$d/.git" | cut -f1) > 60 )) || return 0
+  [[ -z "$(git -C "$d" status --porcelain)$(git -C "$d" stash list)" && "$(git -C "$d" for-each-ref refs/heads refs/tags | wc -l)" == 1 ]] || return 0
+  git -C "$d" fetch -q --depth 1 origin main 2>/dev/null && [[ "$(git -C "$d" rev-parse HEAD)" == "$(git -C "$d" rev-parse FETCH_HEAD)" ]] || return 0
+  git -C "$d" reflog expire --expire=now --all && git -C "$d" gc -q --prune=now 2>/dev/null && say "old versions dropped: the download is now $(du -sm "$d/.git" | cut -f1) MB" || true; }
+slim
 # the desktop keeps running the widgets it loaded at login, so an update only shows after it restarts
 if (( old )); then
   echo; echo "Updated. Your desktop keeps showing the old widgets until you log out and in."

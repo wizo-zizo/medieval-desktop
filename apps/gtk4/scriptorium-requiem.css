@@ -1,0 +1,29 @@
+/* Scriptorium Requiem */
+@define-color window_bg_color #e4e6e8;
+@define-color window_fg_color #111315;
+@define-color view_bg_color #f1f2f3;
+@define-color view_fg_color #111315;
+@define-color headerbar_bg_color #d3d6d9;
+@define-color headerbar_fg_color #111315;
+@define-color headerbar_border_color #111315;
+@define-color headerbar_backdrop_color #e4e6e8;
+@define-color sidebar_bg_color #d3d6d9;
+@define-color sidebar_fg_color #111315;
+@define-color sidebar_backdrop_color #d3d6d9;
+@define-color secondary_sidebar_bg_color #d3d6d9;
+@define-color card_bg_color #f1f2f3;
+@define-color card_fg_color #111315;
+@define-color dialog_bg_color #e4e6e8;
+@define-color dialog_fg_color #111315;
+@define-color popover_bg_color #e4e6e8;
+@define-color popover_fg_color #111315;
+@define-color accent_bg_color #3f4a57;
+@define-color accent_fg_color #f1f2f3;
+@define-color accent_color #3f4a57;
+@define-color destructive_bg_color #7f3238;
+@define-color destructive_fg_color #f1f2f3;
+@define-color destructive_color #7f3238;
+@define-color success_color #3d5a4c;
+@define-color warning_color #6b5a2c;
+@define-color error_color #7f3238;
+:root { --window-radius: 0px; }

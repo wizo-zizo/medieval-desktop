@@ -1,0 +1,28 @@
+# Scriptorium Requiem Dark
+[colors.primary]
+background = "#0d0e10"
+foreground = "#dcdfe3"
+[colors.cursor]
+text = "#0d0e10"
+cursor = "#c3cbd5"
+[colors.selection]
+text = "#dcdfe3"
+background = "#363c44"
+[colors.normal]
+black = "#1b1d20"
+red = "#b9777c"
+green = "#93a69b"
+yellow = "#b3a684"
+blue = "#93a5bd"
+magenta = "#a898b5"
+cyan = "#93aab0"
+white = "#c4c8ce"
+[colors.bright]
+black = "#7c828a"
+red = "#cf9297"
+green = "#aebfb5"
+yellow = "#cabe9d"
+blue = "#afc0d6"
+magenta = "#c2b3ce"
+cyan = "#aec3c8"
+white = "#f0f2f4"

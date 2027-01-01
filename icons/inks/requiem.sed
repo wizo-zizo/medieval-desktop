@@ -1,0 +1,13 @@
+s/{ink}/#111315/g
+s/{page}/#e4e6e8/g
+s/{thin}/#868c93/g
+s/{leather}/#2b2f34/g
+s/{spine}/#17191c/g
+s/{gold}/#d3d8de/g
+s/{charge}/#f1f2f3/g
+s/{gules}/#6f343a/g
+s/{azure}/#45566c/g
+s/{vert}/#465c51/g
+s/{purpure}/#54465f/g
+s/{sable}/#1b1d20/g
+s/{or}/#7b8087/g

@@ -1,6 +1,8 @@
 """Incunabula window frames. Foliage is cut from Goudy's engraved initials (1918), not redrawn."""
 import base64, io, json, tempfile, os, re, shutil, subprocess, sys, math
 from PIL import Image
+try: import oxipng      # pip install pyoxipng; the files come out a little smaller
+except ImportError: oxipng = None
 from type1 import F1
 from render import render, f
 Goudy = F1("public/initials/GoudyIn.pfb"); Orn = F1("arkandis/adforn/OrnementsADF.pfb")
@@ -19,7 +21,12 @@ LENT_ON = dict(ink="#3f2a4a", bar="#dbd5d7", page="#e9e5e4", ground="#47304f", l
 LENT_OFF = dict(ink="#a398a8", bar="#e2ddde", page="#e9e5e4", ground="#b0a5b4", leaf="#ebe7e7", mark="#9b8fa0", rub="#9b8fa0", title="#857a8a")
 LENT_DARK_ON = dict(ink="#8a7393", bar="#1f1923", page="#17131a", ground="#120f15", leaf="#8a7393", mark="#dfd8d7", rub="#8d5c9f", title="#dfd8d7", dye="#5a3568", dyed="#d9cfdc")
 LENT_DARK_OFF = dict(ink="#43384a", bar="#1b161f", page="#17131a", ground="#120f15", leaf="#40354a", mark="#7e7185", rub="#7e7185", title="#918597")
-INK = {"": (ON, OFF), "-Dark": (DARK_ON, DARK_OFF), "-Marian": (MARIAN_ON, MARIAN_OFF), "-Marian-Dark": (MARIAN_DARK_ON, MARIAN_DARK_OFF), "-Lent": (LENT_ON, LENT_OFF), "-Lent-Dark": (LENT_DARK_ON, LENT_DARK_OFF)}
+# Requiem: silver foliage on black, by day on silver paper
+REQUIEM_ON = dict(ink="#111315", bar="#d3d6d9", page="#e4e6e8", ground="#111315", leaf="#e4e6e8", mark="#111315", rub="#3f4a57", title="#111315", dye="#78828e", dyed="#f4f5f6")
+REQUIEM_OFF = dict(ink="#9a9fa5", bar="#dcdee0", page="#e4e6e8", ground="#a7acb1", leaf="#e6e8ea", mark="#90969c", rub="#90969c", title="#7d838a")
+REQUIEM_DARK_ON = dict(ink="#a3abb4", bar="#141619", page="#0d0e10", ground="#08090a", leaf="#a3abb4", mark="#dcdfe3", rub="#6d7681", title="#e6e9ec", dye="#c3cbd5", dyed="#0d0e10")
+REQUIEM_DARK_OFF = dict(ink="#3d4147", bar="#101214", page="#0d0e10", ground="#08090a", leaf="#383c42", mark="#767c84", rub="#767c84", title="#868c94")
+INK = {"": (ON, OFF), "-Dark": (DARK_ON, DARK_OFF), "-Marian": (MARIAN_ON, MARIAN_OFF), "-Marian-Dark": (MARIAN_DARK_ON, MARIAN_DARK_OFF), "-Lent": (LENT_ON, LENT_OFF), "-Lent-Dark": (LENT_DARK_ON, LENT_DARK_OFF), "-Requiem": (REQUIEM_ON, REQUIEM_OFF), "-Requiem-Dark": (REQUIEM_DARK_ON, REQUIEM_DARK_OFF)}
 L = 270
 def R(x, y, w, h, c): return f'<rect x="{f(x)}" y="{f(y)}" width="{f(w)}" height="{f(h)}" fill="{c}"/>'
 def cut(P, w, h, x0, x1, flip):
@@ -83,6 +90,7 @@ def draw(mode):
 DYES = {"": dict(white="#b98a2b", red="#a8321f", green="#3f6b4a", purple="#5f3a78", rose="#b9677c"), "-Dark": dict(white="#c79a3c", red="#a63a29", green="#466f50", purple="#694388", rose="#b9677c")}
 DYES["-Marian"] = dict(DYES[""], black="#1d1a1c"); DYES["-Marian-Dark"] = dict(DYES["-Dark"], black="#050a16") 
 DYES["-Lent"] = dict(DYES[""], black="#1d1a1c"); DYES["-Lent-Dark"] = dict(DYES["-Dark"], black="#0a080c")      # their corners have a colour of their own, so black needs a plate too
+DYES["-Requiem"] = dict(DYES[""], black="#111315"); DYES["-Requiem-Dark"] = dict(DYES["-Dark"], black="#08090a")
 def dyes(root, name, K, G, k, mode):
     """only the four corners change, so they are kept as patches: {colour: {file or element: png}}"""
     ON = INK[mode][0]; out = {}; jobs = []
@@ -102,7 +110,8 @@ def dyes(root, name, K, G, k, mode):
                     for x in (1, 2): o[t][f"on-{p}{'@2' if x == 2 else ''}.png"] = base64.b64encode(quant(crop(im, b, w * x, h * x))).decode()
     os.makedirs(root, exist_ok=True); json.dump(out, open(f"{root}/{name}.json", "w"), separators=(",", ":"))
 def quant(im, colors=24):
-    b = io.BytesIO(); im.save(b, "PNG"); return subprocess.run(["pngquant", "--speed", "1", "--strip", str(colors), "-"], input=b.getvalue(), capture_output=True, check=True).stdout
+    b = io.BytesIO(); im.save(b, "PNG"); o = subprocess.run(["pngquant", "--speed", "1", "--strip", str(colors), "-"], input=b.getvalue(), capture_output=True, check=True).stdout
+    return oxipng.optimize_from_memory(o, level=4) if oxipng else o
 uri = lambda im, c=24: "data:image/png;base64," + base64.b64encode(quant(im, c)).decode()
 def cuts(K):
     xs, ys = [0, K.S, K.S + L, 2 * K.S + L], [0, K.T, K.T + L, K.T + L + K.B]; n = [["topleft", "top", "topright"], ["left", None, "right"], ["bottomleft", "bottom", "bottomright"]]

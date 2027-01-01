@@ -34,6 +34,7 @@
   "silence": ["The choir is waiting for someone to press play.", "The Great Silence. The abbot approves."],
   "dark": ["Tenebræ. The candles went out one by one."],
   "light": ["Fiat lux. Mind your eyes."],
+  "requiem": ["Black vestments. Even the cat was asked to be quiet.", "Unbleached candles tonight. Pray for the scribes who wrote this."],
   "marian": ["Ultramarine cost more than gold, so it was kept for Our Lady."],
   "vellum": ["Black and red again, as the rubrics ask. A calf gave its skin for this."],
   "noplace": ["The weathercock turns and doesn't know over which town."]
@@ -73,6 +74,7 @@
   "silence": ["O coro está esperando alguém apertar o play.", "O Grande Silêncio. O abade aprova."],
   "dark": ["Tenebræ. As velas se apagaram uma por uma."],
   "light": ["Fiat lux. Cuidado com os olhos."],
+  "requiem": ["Paramentos pretos. Até o gato foi avisado.", "Hoje as velas são amarelas. Reze pelos copistas que escreveram isto."],
   "marian": ["O azul ultramarino custava mais que ouro, então ficava para Nossa Senhora."],
   "vellum": ["Preto e vermelho de novo, como mandam as rubricas. Um bezerro deu a pele por isto."],
   "noplace": ["O galo do campanário gira e não sabe em cima de que cidade."]

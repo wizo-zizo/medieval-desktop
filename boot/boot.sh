@@ -5,12 +5,12 @@
 #   sudo ./boot/boot.sh               put it on the boot loader you have
 #   sudo ./boot/boot.sh --uninstall   put everything back
 #
-# Add --marian or --lent for the other themes and --dark for the dark side.
+# Add --marian, --lent or --requiem for the other themes and --dark for the dark side.
 # Many systems (Mint and Ubuntu too) hide the GRUB menu; it is shown for 5 seconds from now on. --keep-hidden leaves that as it was.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; root="$here/.."
 pal=vellum ink="" act=install show=1 res=""; root_dir="${SCRIPTORIUM_ROOT:-}"      # the variable is for testing on a copy
-for a in "$@"; do case "$a" in --preview) act=preview;; --uninstall) act=remove;; --marian) pal=marian;; --lent) pal=lent;; --vellum) pal=vellum;; --dark) ink=-dark;; --light) ink="";; --show) show=1;; --keep-hidden) show=0;; --resolution=*) res="${a#*=}";;
+for a in "$@"; do case "$a" in --preview) act=preview;; --uninstall) act=remove;; --marian) pal=marian;; --lent) pal=lent;; --requiem) pal=requiem;; --vellum) pal=vellum;; --dark) ink=-dark;; --light) ink="";; --show) show=1;; --keep-hidden) show=0;; --resolution=*) res="${a#*=}";;
   -h|--help) sed -n '2,9p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0;; *) echo "Unknown option: $a (try --help)" >&2; exit 2;; esac; done
 have() { command -v "$1" >/dev/null 2>&1; }
 first() { local c; for c in "$@"; do have "$c" && { echo "$c"; return; }; done; return 1; }
@@ -21,9 +21,12 @@ unblock() { [[ -f "$1" ]] && sed -i -e "/^$M\$/,/^$E\$/d" -e "s/^$OFF//" "$1"; }
 screen() {   # the largest screen connected, as WIDTH HEIGHT
   local w=0 h=0 m f a b; for f in /sys/class/drm/*/modes; do m="$(head -1 "$f" 2>/dev/null || true)"; [[ "$m" =~ ^([0-9]+)x([0-9]+) ]] || continue; a=${BASH_REMATCH[1]} b=${BASH_REMATCH[2]}; (( b > h )) && { w=$a; h=$b; }; done
   (( h >= 600 && w > h )) || { w=1920; h=1080; }; echo "$w $h"; }
+. "$here/bind.sh"
 build() {   # build FOLDER WIDTH HEIGHT
   local out="$1" w="$2" h="$3" mk; mk="$(first grub-mkfont grub2-mkfont)" || { echo "grub-mkfont is missing; it comes with GRUB." >&2; exit 1; }
-  rm -rf "${out:?}"; mkdir -p "$out"; cp "$here/theme.txt.in" "$out/theme.txt"; cp "$here/pages/$pal$ink-$( (( w * 100 / h > 169 )) && echo 16x9 || echo 16x10).jpg" "$out/page.jpg"
+  rm -rf "${out:?}"; mkdir -p "$out"; cp "$here/theme.txt.in" "$out/theme.txt"; local page="$here/pages/$pal$ink-$( (( w * 100 / h > 169 )) && echo 16x9 || echo 16x10).png"
+  # GRUB wants one picture; without a program to join the two halves the page stands alone
+  bind "$page" "$here/pages/woodcut.jpg" "$here/pages/gutter.png" "$out/page.jpg" || { cp "$page" "$out/page.png"; sed -i 's/page\.jpg/page.png/; s/"stretch"/"fitheight"\ndesktop-image-h-align: "left"/' "$out/theme.txt"; }
   font() { local px=$(( $4 * h / 1080 )); "$mk" -s "$px" -n "Scriptorium $1" -r 0x20-0x17f,0x2013-0x2026 -o "$out/$1.pf2" "$root/fonts/Scriptorium$2.otf"; set_ "$3" "Scriptorium $1 $5 $px"; }
   set_() { sed -i "s|@$1@|$2|g" "$out/theme.txt"; }
   font Verse Garamond-Italic verse 34 Italic; font Item Garamond-Regular item 32 Regular; font Chosen Garamond-Italic chosen 35 Italic

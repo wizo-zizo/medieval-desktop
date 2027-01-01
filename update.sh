@@ -7,7 +7,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/wizo-zizo/medieval-desktop/main/update.sh | bash
 #
 #   --no-restart     don't reload the desktop; the new widgets show after you log in again
-#   any other option is passed to install.sh (--marian, --dark, --lent, --seasons ...)
+#   any other option is passed to install.sh (--marian, --dark, --lent, --requiem, --seasons ...)
 set -euo pipefail
 main=medieval-desktop                      # the repository this copy of the script belongs to
 src="${SCRIPTORIUM_SRC:-$HOME/.local/src}"; from="${SCRIPTORIUM_FROM:-https://github.com/wizo-zizo}"

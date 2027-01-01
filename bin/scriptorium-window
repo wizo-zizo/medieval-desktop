@@ -23,14 +23,15 @@ _ = lambda en, pt: pt if PT else en
 #        page       ink        red        dim        rule       thin       tint
 INKS = {"vellum light": ("#efe7d4", "#1d1714", "#8e2a1e", "#6d6152", "#1d1714", "#6d6152", "#e6dbc2"), "vellum dark": ("#1b1714", "#e6dac2", "#d8755f", "#a3957c", "#7d6f55", "#51483b", "#2b241e"),
         "marian light": ("#eef2f8", "#14234a", "#1f4fa8", "#56658a", "#1d3a7a", "#7f90b5", "#dbe4f1"), "marian dark": ("#11234f", "#ebe6d6", "#d9b65e", "#a8b8dd", "#b0954f", "#3f5fa6", "#1b3369"),
-        "lent light": ("#e9e5e4", "#221b27", "#653076", "#675e6c", "#3f2a4a", "#8d8093", "#dbd5d7"), "lent dark": ("#17131a", "#dfd8d7", "#b98acb", "#a095a4", "#76617f", "#463a4d", "#261f2b")}
-LOOKS = [("vellum light", _("Vellum, by day", "Velino, de dia")), ("marian light", _("Marian, by day", "Mariano, de dia")), ("lent light", _("Lent, by day", "Quaresma, de dia")), ("vellum dark", _("Vellum, by night", "Velino, de noite")), ("marian dark", _("Marian, by night", "Mariano, de noite")), ("lent dark", _("Lent, by night", "Quaresma, de noite"))]
+        "lent light": ("#e9e5e4", "#221b27", "#653076", "#675e6c", "#3f2a4a", "#8d8093", "#dbd5d7"), "lent dark": ("#17131a", "#dfd8d7", "#b98acb", "#a095a4", "#76617f", "#463a4d", "#261f2b"),
+        "requiem light": ("#e4e6e8", "#111315", "#3f4a57", "#555b62", "#111315", "#868c93", "#d3d6d9"), "requiem dark": ("#0d0e10", "#dcdfe3", "#c3cbd5", "#989ea6", "#868d96", "#3a3e44", "#1b1d20")}
+LOOKS = [("vellum light", _("Vellum, by day", "Velino, de dia")), ("marian light", _("Marian, by day", "Mariano, de dia")), ("lent light", _("Lent, by day", "Quaresma, de dia")), ("requiem light", _("Requiem, by day", "Réquiem, de dia")), ("vellum dark", _("Vellum, by night", "Velino, de noite")), ("marian dark", _("Marian, by night", "Mariano, de noite")), ("lent dark", _("Lent, by night", "Quaresma, de noite")), ("requiem dark", _("Requiem, by night", "Réquiem, de noite"))]
 WIDGETS = [("horae", _("Canonical hours", "Horas canônicas")), ("clock", _("Clock and calendar", "Relógio e calendário")), ("tempestas", _("Weather", "Tempo")), ("biblia", _("Bible", "Bíblia")), ("spotify", _("Music", "Música"))]
 PLATES = {}
 
 
 def run(*a):
-    try: r = subprocess.run(a, capture_output=True, text=True, timeout=90)
+    try: r = subprocess.run(a, capture_output=True, text=True, timeout=900)
     except (OSError, subprocess.TimeoutExpired) as e: return 1, "", str(e)
     return r.returncode, r.stdout.strip(), (r.stderr.strip().split("\n") or [""])[-1]
 def ours(tool, *a): return run(os.path.join(HERE, tool), *a)
@@ -91,7 +92,7 @@ def put(w, on):
     script(f'desktops()[0].addWidget("org.scriptorium.{w}")' if on else f'desktops().forEach(d => d.widgets("org.scriptorium.{w}").forEach(x => x.remove()))'); return 0, "", ""
 
 
-TITLES = {"zurbaran-house-at-nazareth-1640": "Zurbarán, 1640", "bohemian-missal-crucifixion-1330": _("Bohemian missal, 1330", "Missal da Boêmia, 1330"), "belles-heures-saint-jerome-1409": "Belles Heures, 1409", "burne-jones-adoration-of-the-magi-1904": "Burne-Jones, 1904", "codex-aureus-of-saint-emmeram-870": "Codex Aureus, 870",
+TITLES = {"castiglione-raising-of-lazarus-1647": "Castiglione, 1647", "legros-triumph-of-death-1880": "Legros, 1880", "zurbaran-house-at-nazareth-1640": "Zurbarán, 1640", "bohemian-missal-crucifixion-1330": _("Bohemian missal, 1330", "Missal da Boêmia, 1330"), "belles-heures-saint-jerome-1409": "Belles Heures, 1409", "burne-jones-adoration-of-the-magi-1904": "Burne-Jones, 1904", "codex-aureus-of-saint-emmeram-870": "Codex Aureus, 870",
           "dore-rosa-celeste-1868": "Doré, 1868", "durer-saint-jerome-1514": "Dürer, 1514", "fra-angelico-coronation-of-the-virgin-1420s": "Fra Angelico, 1420s", "gentile-coronation-of-the-virgin-1420": "Gentile da Fabriano, 1420", "nuremberg-chronicle-nuremberg-1493": "Nürnberg, 1493", "nuremberg-chronicle-regensburg-1493": "Regensburg, 1493",
           "nuremberg-chronicle-world-map-1493": "Mappa mundi, 1493", "spinola-hours-tree-of-jesse-1520": "Spinola Hours, 1520", "ultrawide-nuremberg-chronicle-regensburg-1493": "Regensburg, ultrawide", "van-eyck-adoration-of-the-lamb-1432": "Van Eyck, 1432"}
 class Window(Gtk.Window):
@@ -124,18 +125,18 @@ class Window(Gtk.Window):
         cards = Gtk.Grid(column_spacing=10, row_spacing=10, column_homogeneous=True); box.pack_start(cards, False, False, 0); s.cards = {}
         for i, (k, name) in enumerate(LOOKS):
             b = Gtk.Button(); v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4); a = Gtk.DrawingArea(width_request=212, height_request=112); a.connect("draw", s.card, k)
-            v.add(a); v.add(s.text(name)); b.add(v); b.get_style_context().add_class("card"); b.get_accessible().set_name(name); b.connect("clicked", lambda _b, k=k: s.do(lambda: ours("scriptorium", *k.split()), "lent" if k.startswith("lent") else "dark" if k.endswith("dark") else k.split()[0]))
-            cards.attach(b, i % 3, i // 3, 1, 1); s.cards[k] = b
+            v.add(a); v.add(s.text(name)); b.add(v); b.get_style_context().add_class("card"); b.get_accessible().set_name(name); b.connect("clicked", lambda _b, k=k: s.do(lambda: ours("scriptorium", *k.split()), k.split()[0] if k.startswith(("lent", "requiem")) else "dark" if k.endswith("dark") else k.split()[0]))
+            cards.attach(b, i % 4, i // 4, 1, 1); s.cards[k] = b
         b = Gtk.Button(label=_("Turn day into night", "Virar o dia em noite")); b.connect("clicked", lambda _b: s.do(lambda: ours("scriptorium", "toggle"), "light" if s.look.endswith("dark") else "dark")); s.turn = b; box.pack_start(b, False, False, 0)
         g = Gtk.Grid(column_spacing=16, row_spacing=10); box.pack_start(g, False, False, 4)
         line, s.kinds = s.choices((("engraved", _("Engraved", "Gravadas")), ("compact", _("Narrow", "Estreitas")), ("plain", _("Double rule", "Fio duplo"))), lambda k, on: s.do(lambda: ours("scriptorium", "borders", k))); s.row(g, 0, _("Borders", "Bordas"), line)
         s.season = s.switch(lambda on: s.do(lambda: ours("scriptorium", "seasons", "on" if on else "off"))); s.row(g, 1, _("Seasons", "Tempos"), s.season, _("Borders and wallpaper follow the liturgical year.", "As bordas e o papel de parede seguem o ano litúrgico."))
         s.motion = s.switch(lambda on: s.do(lambda: move(on))); s.row(g, 2, _("Movement", "Movimento"), s.motion, _("Windows open as a book, menus unroll as a scroll.", "As janelas abrem como livro, os menus se desenrolam."))
     def pictures(s, box):
-        sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, height_request=430); s.flow = Gtk.FlowBox(max_children_per_line=3, min_children_per_line=3, column_spacing=8, row_spacing=8, selection_mode=Gtk.SelectionMode.NONE, homogeneous=True); sc.add(s.flow); box.pack_start(sc, True, True, 0); s.shown = {}
-        for f in sorted(glob.glob(os.path.join(ART, "*.jpg"))): s.picture(f, len(s.shown))
+        sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, height_request=430); s.flow = Gtk.FlowBox(max_children_per_line=4, min_children_per_line=4, column_spacing=8, row_spacing=8, selection_mode=Gtk.SelectionMode.NONE, homogeneous=True); sc.add(s.flow); box.pack_start(sc, True, True, 0); s.shown = {}
+        for f in sorted({os.path.join(ART, os.path.basename(x)) for x in glob.glob(os.path.join(ART, "*.jpg")) + glob.glob(os.path.join(ART, "small", "*.jpg"))}): s.picture(f, len(s.shown))
         if not s.shown: box.pack_start(s.text(_("The wallpapers haven't been installed. Run scriptorium-update.", "Os papéis de parede não foram instalados. Rode scriptorium-update."), "dim"), False, False, 0)
-        b = Gtk.Button(label=_("Another picture …", "Outra imagem …")); b.connect("clicked", s.other); box.pack_start(b, False, False, 0)
+        k = s.text(_("The large pictures are fetched from the theme's repository when you first choose them.", "As imagens grandes são baixadas do repositório do tema na primeira vez que você as escolhe."), "dim"); box.pack_start(k, False, False, 0); b = Gtk.Button(label=_("Another picture …", "Outra imagem …")); b.connect("clicked", s.other); box.pack_start(b, False, False, 0)
     def picture(s, f, at):
         n = os.path.basename(f)[:-4]; b = Gtk.Button(); v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3); small = os.path.join(ART, "small", n + ".jpg"); im = Gtk.Image(); im.set_size_request(192, 108)
         try: im.set_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(small if os.path.exists(small) else f, 192, 108, False))
@@ -226,9 +227,9 @@ class Window(Gtk.Window):
         c.set_source_rgb(*rgb(page)); c.paint(); border(c, look, 0, 0, w, h, 13); c.set_source_rgb(*rgb(rule)); c.set_line_width(1); c.rectangle(16.5, 16.5, w - 33, h - 33); c.stroke()
         def say(t, font, size, col, x, y):
             l = PangoCairo.create_layout(c); o = cairo.FontOptions(); o.set_antialias(cairo.ANTIALIAS_GRAY); PangoCairo.context_set_font_options(l.get_context(), o); f = Pango.FontDescription(font); f.set_absolute_size(size * Pango.SCALE); l.set_font_description(f); l.set_text(t, -1); c.set_source_rgb(*rgb(col)); c.move_to(x, y); PangoCairo.show_layout(c, l)
-        night = look.endswith("dark"); c.set_source_rgb(*rgb(rule if night else page)); c.rectangle(24, 27, 52, 52); c.fill(); letter = {"v": "D", "m": "A", "l": "M"}[look[0]]
+        night = look.endswith("dark"); c.set_source_rgb(*rgb(rule if night else page)); c.rectangle(24, 27, 52, 52); c.fill(); letter = {"v": "D", "m": "A", "l": "M", "r": "R"}[look[0]]
         say(letter, "Scriptorium Initials", 52, page if night else rule, 24, 27)
-        words = {"D": ("omine, labia", "mea aperies:", "et os meum"), "A": ("ve Maria,", "gratia plena,", "Dominus"), "M": ("emento homo", "quia pulvis", "es, et in …")}[letter]
+        words = {"D": ("omine, labia", "mea aperies:", "et os meum"), "A": ("ve Maria,", "gratia plena,", "Dominus"), "M": ("emento homo", "quia pulvis", "es, et in …"), "R": ("equiem æter", "nam dona eis", "Domine")}[letter]
         for i, t in enumerate(words): say(t, "Scriptorium Textura", 17, red if not i else ink, 83, 25 + i * 20)
 if __name__ == "__main__":
     if sys.argv[1:2] in (["-h"], ["--help"]): print(__doc__); sys.exit()

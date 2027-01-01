@@ -3,14 +3,14 @@ const { Clutter, Cogl, GLib, GObject, Meta, St } = imports.gi;
 const ByteArray = imports.byteArray;
 const Main = imports.ui.main, PopupMenu = imports.ui.popupMenu;
 
-const PAPER = { "": "#fcfaf5", "-dark": "#16130e", "-marian": "#eef2f8", "-marian-dark": "#11234f", "-lent": "#e9e5e4", "-lent-dark": "#17131a" };
+const PAPER = { "": "#fcfaf5", "-dark": "#16130e", "-marian": "#eef2f8", "-marian-dark": "#11234f", "-lent": "#e9e5e4", "-lent-dark": "#17131a", "-requiem": "#e4e6e8", "-requiem-dark": "#0d0e10" };
 const T = Meta.WindowType, WINDOWS = [T.NORMAL, T.DIALOG, T.MODAL_DIALOG], MENUS = [T.MENU, T.DROPDOWN_MENU, T.POPUP_MENU];
 const OUT = Clutter.AnimationMode.EASE_OUT_QUART, IN = Clutter.AnimationMode.EASE_IN_QUAD, SINE = Clutter.AnimationMode.EASE_OUT_SINE;
 const slow = () => global.scriptorium_slow || 1;      // to look at a movement closely: set it in Looking Glass
 let dir = "", parts = {}, undo = [];
 
 function source(name) {
-    const paper = (() => { const t = String(St.Settings ? St.Settings.get().gtk_theme : "").toLowerCase(), h = PAPER[(/-(marian|lent)/.exec(t) || [""])[0] + (/-dark$/.test(t) ? "-dark" : "")] || PAPER[""]; return [1, 3, 5].map(i => (parseInt(h.substr(i, 2), 16) / 255).toFixed(3)).join(", "); })();
+    const paper = (() => { const t = String(St.Settings ? St.Settings.get().gtk_theme : "").toLowerCase(), h = PAPER[(/-(marian|lent|requiem)/.exec(t) || [""])[0] + (/-dark$/.test(t) ? "-dark" : "")] || PAPER[""]; return [1, 3, 5].map(i => (parseInt(h.substr(i, 2), 16) / 255).toFixed(3)).join(", "); })();
     const s = parts[name] = parts[name] || JSON.parse(ByteArray.toString(GLib.file_get_contents(`${dir}/${name}.json`)[1]));
     return `uniform sampler2D tex;\nconst vec3 paper = vec3(${paper});\n${s.declarations.replace("uniform vec3 paper;", "")}\nvoid main() {\n${s.body.replace("cogl_sampler0", "tex")}\ncogl_color_out *= cogl_color_in.a;\n}\n`;
 }
