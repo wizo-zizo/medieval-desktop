@@ -60,6 +60,45 @@ if r.returncode == 0:
     if now != was: subprocess.run(("gsettings", "set", *K, str(now)))
 PY
 }
+launcher_key() {   # launcher_key on|off: Alt+Space opens the launcher. Cinnamon has the window menu on it and KDE has KRunner, which keeps Alt+F2
+  python3 - "$1" "$bin/scriptorium-rofi" "$state" "$data" "$conf" "$cinnamon" "$kde" <<'PY' || true
+import ast, json, os, re, shutil, subprocess, sys
+on, cmd, state, data, conf = sys.argv[1] == "on", *sys.argv[2:6]; cinnamon, kde = (x == "1" for x in sys.argv[6:8])
+def run(*a):
+    try: r = subprocess.run(a, capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.TimeoutExpired): return None
+    return r.stdout.strip() if r.returncode == 0 else None
+def lst(s): return ast.literal_eval(re.sub(r"^@as ", "", s)) if s else []
+def saved(n):
+    try:
+        with open(os.path.join(state, n)) as f: return json.load(f)
+    except (OSError, ValueError): return None
+def save(n, v):
+    with open(os.path.join(state, n), "w") as f: json.dump(v, f)
+def drop(n): os.path.exists(os.path.join(state, n)) and os.remove(os.path.join(state, n))
+K, WM, KEY = "org.cinnamon.desktop.keybindings", "org.cinnamon.desktop.keybindings.wm", "activate-window-menu"
+at = lambda i: f"{K}.custom-keybinding:/org/cinnamon/desktop/keybindings/custom-keybindings/{i}/"
+if (cinnamon or saved("key-cinnamon")) and shutil.which("gsettings") and run("gsettings", "get", K, "custom-list") is not None:
+    had, now = saved("key-cinnamon"), lst(run("gsettings", "get", K, "custom-list"))
+    if on and had is None:      # once: a key changed later in the keyboard settings stays changed
+        i = next(f"custom{n}" for n in range(999) if f"custom{n}" not in now); menu = lst(run("gsettings", "get", WM, KEY))
+        for k, v in (("name", "Scriptorium"), ("command", cmd), ("binding", "['<Alt>space']")): run("gsettings", "set", at(i), k, v)
+        run("gsettings", "set", WM, KEY, str([x for x in menu if x.lower() != "<alt>space"]) if any(x.lower() != "<alt>space" for x in menu) else "[]"); run("gsettings", "set", K, "custom-list", str(now + [i])); save("key-cinnamon", {"id": i, "menu": menu})
+    elif not on and had:
+        run("gsettings", "set", K, "custom-list", str([x for x in now if x != had["id"]]) if now != [had["id"]] else "[]"); run("gsettings", "reset-recursively", at(had["id"])); run("gsettings", "set", WM, KEY, str(had["menu"]) if had["menu"] else "[]"); drop("key-cinnamon")
+if kde or saved("key-kde"):
+    kw, kr = (shutil.which(x + "6") or shutil.which(x + "5") for x in ("kwriteconfig", "kreadconfig")); had = saved("key-kde"); ME, KR = "scriptorium-rofi.desktop", "org.kde.krunner.desktop"; ALT, F2, FIND = 0x08000020, 0x09000031, 0x01000092
+    def live(app, name, keys):      # the running session
+        G = ("gdbus", "call", "--session", "--dest", "org.kde.kglobalaccel", "--object-path", "/kglobalaccel", "--method", "org.kde.KGlobalAccel."); G, M = G[:-1], G[-1]; act = str([app, "_launch", name, name])
+        if app == ME: run(*G, M + "doRegister", act)
+        return run(*G, M + "setForeignShortcut", act, "@ai " + str(keys))
+    def keep(app, v): kw and run(kw, "--file", "kglobalshortcutsrc", "--group", "services", "--group", app, "--key", "_launch", *([v] if v else ["--delete", ""]))
+    if on and had is None:
+        was = kr and run(kr, "--file", "kglobalshortcutsrc", "--group", "services", "--group", KR, "--key", "_launch"); save("key-kde", {"krunner": was or ""})
+        keep(KR, "Alt+F2\tSearch"); keep(ME, "Alt+Space"); live(KR, "KRunner", [F2, FIND]); live(ME, "Scriptorium", [ALT])
+    elif not on and had: run("gdbus", "call", "--session", "--dest", "org.kde.kglobalaccel", "--object-path", "/kglobalaccel", "--method", "org.kde.KGlobalAccel.unregister", ME, "_launch"); keep(ME, None); keep(KR, had["krunner"]); live(KR, "KRunner", [ALT, F2, FIND]); drop("key-kde")
+PY
+}
 relock() {   # the lock screen of Cinnamon runs from login on and keeps the theme files it read then: start it again, unless the screen is locked
   if have cinnamon-screensaver-command && [[ "$(gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus --method org.freedesktop.DBus.NameHasOwner org.cinnamon.ScreenSaver 2>/dev/null)" == "(true,)" ]] && [[ "$(gdbus call --session --dest org.cinnamon.ScreenSaver --object-path /org/cinnamon/ScreenSaver --method org.cinnamon.ScreenSaver.GetActive 2>/dev/null)" == "(false,)" ]]; then
     cinnamon-screensaver-command --exit >/dev/null 2>&1 || true; sleep 1; (setsid cinnamon-screensaver </dev/null >/dev/null 2>&1 &); fi; }
@@ -67,7 +106,8 @@ timer_off() { have systemctl && systemctl --user disable --now "$1.timer" >/dev/
 
 if (( remove )); then
   [[ -x "$bin/scriptorium" ]] && "$bin/scriptorium" seasons off >/dev/null 2>&1 || true
-  if [[ -f "$state/before-lent.json" ]]; then "$bin/scriptorium" vellum >/dev/null 2>&1 || true; fi      # the wallpaper from before Lent
+  "$bin/scriptorium" wallpaper --first >/dev/null 2>&1 || true      # the wallpaper from before
+  launcher_key off
   hung=""; if [[ "$(gget org.cinnamon.desktop.background picture-uri)" == *wallpapers/scriptorium/* ]] || grep -qs "wallpapers/scriptorium/" "$conf/plasma-org.kde.plasma.desktop-appletsrc"; then hung=1; fi
   if [[ -f "$state/cinnamon" ]] && have gsettings; then
     while IFS=$'\t' read -r s k v; do gsettings set "$s" "$k" "$v" || true; done < "$state/cinnamon"; fi
@@ -100,7 +140,7 @@ if (( remove )); then
   timer_off scriptorium-angelus; timer_off scriptorium-accent
   rm -rf "$data"/aurorae/themes/Scriptorium{,-Engraved,-Engraved-Compact}{,-Dark} "$HOME"/.themes/Scriptorium{,-Engraved,-Engraved-Compact}{,-Dark} "$HOME/.icons/Scriptorium-Quill" \
          "$data"/plasma/plasmoids/org.scriptorium.{horae,clock,spotify,biblia,tempestas,marginalia} "$data"/cinnamon/desklets/{horae,clock,spotify,biblia,tempestas,marginalia}@scriptorium "$data"/color-schemes/Scriptorium{,-Marian,-Lent,-Requiem}{,-Dark}.colors "$data/applications/scriptorium-toggle.desktop" \
-         "$data"/konsole/Scriptorium{,-Marian,-Lent,-Requiem}{,-Dark}.colorscheme "$data"/icons/hicolor/scalable/apps/scriptorium{,-symbolic}.svg "$data/fonts/scriptorium" "$data/scriptorium" "$data/sounds/scriptorium-login.oga" "$data/sounds/scriptorium-login.wav" "$bin/horae" "$bin/horae-reader" "$bin/biblia" "$bin/tempestas" "$bin/titivillus" "$bin/scriptorium" "$bin/scriptorium-window" "$data/applications/scriptorium.desktop" "$bin/scriptorium-update" "$data/cinnamon/extensions/motus@scriptorium" "$state"
+         "$data"/konsole/Scriptorium{,-Marian,-Lent,-Requiem}{,-Dark}.colorscheme "$data"/icons/hicolor/scalable/apps/scriptorium{,-symbolic}.svg "$data/fonts/scriptorium" "$data/scriptorium" "$data/sounds/scriptorium-login.oga" "$data/sounds/scriptorium-login.wav" "$bin/horae" "$bin/horae-reader" "$bin/biblia" "$bin/tempestas" "$bin/titivillus" "$bin/scriptorium" "$bin/scriptorium-window" "$data/applications/scriptorium.desktop" "$bin/scriptorium-update" "$bin/scriptorium-rofi" "$data/applications/scriptorium-rofi.desktop" "$data/cinnamon/extensions/motus@scriptorium" "$state"
   have fc-cache && fc-cache "$data/fonts" >/dev/null 2>&1 || true
   if [[ -n "$hung" ]]; then echo "The wallpapers stay in $data/wallpapers/scriptorium, as one of them hangs on your desktop."; else rm -rf "$data/wallpapers/scriptorium"; fi
   echo "Scriptorium removed. Your settings in $conf/scriptorium were left alone."; exit 0
@@ -119,8 +159,9 @@ if [[ -d "$data/plasma/plasmoids/org.scriptorium.marginalia" ]]; then
   q="$(first qdbus6 qdbus-qt6 qdbus || true)"; [[ -z "$q" ]] || "$q" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript 'desktops().concat(panels()).forEach(c => c.widgets("org.scriptorium.marginalia").forEach(w => w.remove()))' >/dev/null 2>&1 || true; fi
 rm -rf "$data/plasma/plasmoids/org.scriptorium.marginalia" "$data/scriptorium/marginalia"; rmdir "$conf/scriptorium/marginalia" 2>/dev/null || true
 rm -rf "$data"/aurorae/themes/Scriptorium*-{White,Red,Green,Purple,Rose,Black}{,-Dark} "$HOME"/.themes/Scriptorium*-{White,Red,Green,Purple,Rose,Black}{,-Dark}      # made again below, from the new files
-install -m755 "$here"/bin/{horae,horae-reader,biblia,tempestas,titivillus,scriptorium,scriptorium-window} "$bin/"; install -m755 "$here/update.sh" "$bin/scriptorium-update"
+install -m755 "$here"/bin/{horae,horae-reader,biblia,tempestas,titivillus,scriptorium,scriptorium-window,scriptorium-rofi} "$bin/"; install -m755 "$here/update.sh" "$bin/scriptorium-update"
 [[ -f "$data/scriptorium/kitty.conf" ]] || cp "$here/terminal/kitty-vellum.conf" "$data/scriptorium/kitty.conf"
+mkdir -p "$data/applications"; printf '[Desktop Entry]\nType=Application\nName=Scriptorium: launcher\nName[pt]=Scriptorium: lançador\nExec="%s"\nIcon=scriptorium\nNoDisplay=true\nStartupNotify=false\nX-KDE-Shortcuts=Alt+Space\n' "$bin/scriptorium-rofi" > "$data/applications/scriptorium-rofi.desktop"
 mkdir -p "$data/applications"; printf '[Desktop Entry]\nType=Application\nName=Scriptorium: light or dark\nName[pt]=Scriptorium: claro ou escuro\nName[pt_BR]=Scriptorium: claro ou escuro\nComment=Switch the desktop between paper and black\nExec="%s" toggle\nIcon=scriptorium\nCategories=Utility;\n' "$bin/scriptorium" > "$data/applications/scriptorium-toggle.desktop"
 cat > "$data/applications/scriptorium.desktop" <<EOF
 [Desktop Entry]
@@ -165,6 +206,7 @@ put "$here/cursors/Scriptorium-Quill" "$HOME/.icons/Scriptorium-Quill"
 put "$here/apps" "$data/scriptorium/apps"; w="$data/wallpapers/scriptorium"; share "$here/wallpapers/small" "$w/small"
 if [[ -f "$w/gentile-coronation-of-the-virgin-1420.jpg" ]]; then share "$w/gentile-coronation-of-the-virgin-1420.jpg" "$data/scriptorium/lock.jpg"; else share "$here/plasma/lock.jpg" "$data/scriptorium/lock.jpg"; fi
 if (( walls )); then say "fetching the wallpapers"; "$bin/scriptorium" wallpaper --all || true; fi
+share "$here/rofi" "$data/scriptorium/rofi"; echo "$here" > "$data/scriptorium/rofi/repository"
 share "$here/boot" "$data/scriptorium/boot"; mkdir -p "$data/scriptorium/fonts"; cp "$here"/fonts/ScriptoriumGaramond-{Italic,Regular}.otf "$data/scriptorium/fonts/"      # for the boot menu, from the window
 # colour schemes go where each app looks for them, if you have the app; nothing is switched on in it
 for kv in "nvim=nvim/colors=nvim/colors/." "btop=btop/themes=btop/." "ghostty=ghostty/themes=ghostty/."; do IFS== read -r app to from <<< "$kv"; if [[ -d "$conf/$app" ]]; then mkdir -p "$conf/$to"; cp -r "$here/apps/$from" "$conf/$to/"; fi; done
@@ -299,6 +341,9 @@ if (( apply || dark || marian || lent || requiem )); then
 fi
 
 if (( cinnamon && apply )); then relock; fi
+if (( apply )); then launcher_key on
+  if have rofi; then say "Alt+Space opens the launcher: programs, themes and wallpapers"
+  else c="your system's package manager"; have apt && c="sudo apt install rofi"; have pacman && c="sudo pacman -S rofi"; have dnf && c="sudo dnf install rofi"; norofi="One thing is missing: the launcher on Alt+Space needs rofi. To install it: $c"; fi; fi
 
 timer() {   # name, schedule, command, description
   mkdir -p "$conf/systemd/user"
@@ -335,6 +380,7 @@ slim() { local d="$here"; [[ "$d" == "${SCRIPTORIUM_SRC:-$HOME/.local/src}/medie
   git -C "$d" config remote.origin.fetch "+refs/heads/main:refs/remotes/origin/main"; git -C "$d" for-each-ref --format="%(refname)" refs/remotes | while read -r r; do case "$r" in */main|*/HEAD) ;; *) git -C "$d" update-ref -d "$r";; esac; done      # the branch with the pictures isn't needed here
   git -C "$d" reflog expire --expire=now --all && git -C "$d" gc -q --prune=now 2>/dev/null && say "old versions dropped: the download is now $(du -sm "$d/.git" | cut -f1) MB" || true; }
 slim
+if [[ -n "${norofi:-}" ]]; then echo; echo "$norofi"; fi
 # the desktop keeps running the widgets it loaded at login, so an update only shows after it restarts
 if (( old )); then
   echo; echo "Updated. Your desktop keeps showing the old widgets until you log out and in."

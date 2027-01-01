@@ -45,50 +45,52 @@ def panel(n, w=760, h=520, ground=False, b=34):
     if ground: o += R(m + 1, m + 1, w - 2 * m - 2, h - 2 * m - 2, I["ground"])
     o += f'<rect x="{m + 9}" y="{m + 9}" width="{w - 2 * m - 18}" height="{h - 2 * m - 18}" fill="none" stroke="{I["leaf"] if ground else P[n]["thin"]}" stroke-width="1.2"/>'
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}">{o}</svg>', w, h
-j = []; out = []
-def job(s, w, h, k, path, colours): j.append((s, w, h, k, f"{T}/{len(j)}.png")); out.append((path, colours))
-for n in P:
-    I = INK[MODE[n]][0]; S = lambda w, h, b: (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}">{b}</svg>', w, h)
-    for a, W in (("16x9", round(1600 * 16 / 9 - 1275)), ("16x10", 2560 - 1275)): job(*grub(n, W), 1, f"!boot/pages/{n}-{a}.png", 0)
-    d = "plasma/plates"
-    job(*S(20, L, strip(I, 20)), 4, f"{d}/{n}-column.png", 12); job(*S(L, 20, f'<g transform="translate(0 20) rotate(-90)">{strip(I, 20)}</g>'), 4, f"{d}/{n}-band.png", 12); job(*S(20, 20, rosette(I, 0, 0, 20)), 6, f"{d}/{n}-rosette.png", 16)
-    job(*panel(n), 2, f"borders/cinnamon-apps/{n}-panel.png", 16); job(*panel(n, 760, 420, True), 2, f"borders/cinnamon-apps/{n}-dial.png", 16)
-    job(*panel(n, 560, 128, b=15), 2, f"borders/cinnamon-apps/{n}-notice.png", 16)
-    job(*panel(n), 1, f"borders/cinnamon-apps/{n}-shell-panel.png", 16)
-    for on in (0, 1):      # the toggles in Cinnamon's menus: a leaf that slides from one side to the other, with a cross on it when it is on
-        q = P[n]; x = 22 if on else 2; c = q["on"] if on else q["ink"]; m = x + 8
-        open(f"{ROOT}/borders/cinnamon-apps/{n}-toggle-{'on' if on else 'off'}.svg", "w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="40" height="18"><rect x=".5" y=".5" width="39" height="17" fill="{q["accent"] if on else q["tint"]}" stroke="{q["accent"] if on else q["thin"]}"/><rect x="{x}" y="2" width="16" height="14" fill="{c}"/>' + (f'<path d="M{m - .8} 4.500h1.600v2.500h2.700v1.600h-2.700V13.500h-1.600V8.600h-2.700V7h2.700z" fill="{q["accent"]}"/>' if on else "") + "</svg>")
-    p = P[n]; job(*S(2 * L * .6, 200, R(0, 0, 2 * L * .6, 200, p["page"]) + band(I, 0, 1, 2 * L * .6, 12, .6) + R(0, 0, 2 * L * .6, 1, I["ink"]) + R(0, 13, 2 * L * .6, 1, I["ink"])), 1, f"borders/cinnamon-apps/{n}-panel-bar.png", 16)
-    for q, bb in (("frame", 11), ("bar", 5)):      # nine-piece masters for the Plasma style; the runs of foliage repeat
-        LL = round(L * bb / 20); N_ = LL + 2 * (bb + 5); b_, m_ = frame(I, 0, 0, N_, N_, bb, True)
-        if q == "frame": b_ += R(0, 0, N_, bb + 5, I["leaf"]) + R(0, 0, N_, 2, I["ink"]) + R(0, 0, 2, bb + 5, I["ink"]) + R(N_ - 2, 0, 2, bb + 5, I["ink"]) + column(I, 2.5, 4, bb, bb + 1, bb / 20) + column(I, N_ - 2.5 - bb, 4, bb, bb + 1, bb / 20) + R(m_ - 1.5, 4, N_ - 2 * m_ + 3, bb + 1, I["ink"]) + R(m_, 5.5, N_ - 2 * m_, bb, I["page"])
-        job(*S(LL + 2 * (bb + 5), LL + 2 * (bb + 5), b_), 4, f"@{n}-{q}", 0)
-render(j)
-# the Plasma styles: the ruled one from plasma_style.py, with engraved frames in the colours of each theme
-DT = f"{ROOT}/plasma/desktoptheme"; NAME = {"vellum": "Scriptorium", "vellum-dark": "Scriptorium-Dark", "marian": "Scriptorium-Marian", "marian-dark": "Scriptorium-Marian-Dark", "lent": "Scriptorium-Lent", "lent-dark": "Scriptorium-Lent-Dark", "requiem": "Scriptorium-Requiem", "requiem-dark": "Scriptorium-Requiem-Dark"}
-def engraved(src, bb, m, bg, thick=None):
-    im = Image.open(src).convert("RGB"); k = 4; s = bb + 5; LL = im.width / k - 2 * s; xs = [0, s, s + LL, 2 * s + LL]; o = []; y = 0
-    for r, row in enumerate((("topleft", "top", "topright"), ("left", None, "right"), ("bottomleft", "bottom", "bottomright"))):
-        for c, i in enumerate(row):
-            if not i: continue
-            w, h = xs[c + 1] - xs[c], xs[r + 1] - xs[r]; b = io.BytesIO(); g = im.crop([round(v * k) for v in (xs[c], xs[r], xs[c + 1], xs[r + 1])]).resize((round(w * 2), round(h * 2)), Image.LANCZOS); u = base64.b64encode(quant(g, 14)).decode()
-            o.append(f'<image id="{i}" x="0" y="{y}" width="{f(w)}" height="{f(h)}" xlink:href="data:image/png;base64,{u}"/>'); o.append(f'<rect id="mask-{i}" x="{LL + 60}" y="{y}" width="{f(w)}" height="{f(h)}" fill="#000"/>'); y += h + 3
-    o.append(f'<rect id="center" x="0" y="{y}" width="32" height="32" fill="{bg}"/><rect id="mask-center" x="{LL + 60}" y="{y}" width="32" height="32" fill="#000"/>'); y += 36
-    for pre, v in (("", m),) + ((("thick-", thick),) if thick else ()):
-        for side, v in (("top", v if bb < 9 else 9), ("bottom", v), ("left", v), ("right", v)): o.append(f'<rect id="{pre}hint-{side}-margin" x="0" y="{y}" width="{v}" height="{v}" fill="#000" fill-opacity="0"/>'); y += v + 3
-    if thick: o.append(f'<rect id="thick-center" x="0" y="{y}" width="8" height="8" fill="{bg}"/>'); y += 11
-    return f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{f(2 * LL + 120)}" height="{f(y)}" viewBox="0 0 {f(2 * LL + 120)} {f(y)}">{"".join(o)}</svg>'
-base = tempfile.mkdtemp(); shutil.copytree(f"{DT}/Scriptorium", f"{base}/s")
-for n in P:
-    t = f"{DT}/{NAME[n]}"; shutil.rmtree(t, ignore_errors=True); shutil.copytree(f"{base}/s", t); src = {q: f"{T}/{[p for p, _ in out].index(f'@{n}-{q}')}.png" for q in ("frame", "bar")}
-    for path, q, bb, m, th in (("dialogs/background", "frame", 11, 18, None), ("widgets/background", "frame", 11, 18, None), ("widgets/panel-background", "bar", 5, 9, 10)):
-        s = engraved(src[q], bb, m, P[n]["page"], th)
-        for v in ("", "solid/", "opaque/", "translucent/"): open(f"{t}/{v}{path}.svg", "w").write(s)
-    m = open(f"{t}/metadata.json").read(); open(f"{t}/metadata.json", "w").write(re.sub(r'"Id": "[^"]*", "Name": "[^"]*"|"Id": "[^"]*",\s*"Name": "[^"]*"', f'"Id": "{NAME[n]}", "Name": "{NAME[n].replace("-", " ")}"', m))
-for i, (p, c) in enumerate(out):
-    if p[0] == "@": continue
-    if p[0] == "!":      # the left half of the open book; the woodcut that faces it and the shadow in the gutter are the same for all
-        q = Image.open(f"{T}/{i}.png").convert("RGB"); os.makedirs(f"{ROOT}/boot/pages", exist_ok=True); q = Image.open(io.BytesIO(quant(q.resize((round(q.width * .75), 1200), Image.LANCZOS), 16))); q.putpalette((q.getpalette() + [0] * 768)[:768]); q.save(f"{ROOT}/{p[1:]}", bits=8, compress_level=9); continue      # eight bits a pixel: GRUB shows nothing at all when given fewer
-    os.makedirs(os.path.dirname(f"{ROOT}/{p}"), exist_ok=True); open(f"{ROOT}/{p}", "wb").write(quant(Image.open(f"{T}/{i}.png").convert("RGB"), c))
-a = Image.open(os.environ["WOODCUT"]).convert("RGB"); a.resize((956, 1200), Image.LANCZOS).save(f"{ROOT}/boot/pages/woodcut.jpg", quality=80, progressive=False, optimize=True)
-g = Image.new("RGBA", (104, 8), "#120d0a"); g.putalpha(Image.frombytes("L", (104, 1), bytes(round(90 * (1 - abs(x - 51.5) / 52)) for x in range(104))).resize((104, 8))); g.save(f"{ROOT}/boot/pages/gutter.png")
+def main():
+    j = []; out = []
+    def job(s, w, h, k, path, colours): j.append((s, w, h, k, f"{T}/{len(j)}.png")); out.append((path, colours))
+    for n in P:
+        I = INK[MODE[n]][0]; S = lambda w, h, b: (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}">{b}</svg>', w, h)
+        for a, W in (("16x9", round(1600 * 16 / 9 - 1275)), ("16x10", 2560 - 1275)): job(*grub(n, W), 1, f"!boot/pages/{n}-{a}.png", 0)
+        d = "plasma/plates"
+        job(*S(20, L, strip(I, 20)), 4, f"{d}/{n}-column.png", 12); job(*S(L, 20, f'<g transform="translate(0 20) rotate(-90)">{strip(I, 20)}</g>'), 4, f"{d}/{n}-band.png", 12); job(*S(20, 20, rosette(I, 0, 0, 20)), 6, f"{d}/{n}-rosette.png", 16)
+        job(*panel(n), 2, f"borders/cinnamon-apps/{n}-panel.png", 16); job(*panel(n, 760, 420, True), 2, f"borders/cinnamon-apps/{n}-dial.png", 16)
+        job(*panel(n, 560, 128, b=15), 2, f"borders/cinnamon-apps/{n}-notice.png", 16)
+        job(*panel(n), 1, f"borders/cinnamon-apps/{n}-shell-panel.png", 16)
+        for on in (0, 1):      # the toggles in Cinnamon's menus: a leaf that slides from one side to the other, with a cross on it when it is on
+            q = P[n]; x = 22 if on else 2; c = q["on"] if on else q["ink"]; m = x + 8
+            open(f"{ROOT}/borders/cinnamon-apps/{n}-toggle-{'on' if on else 'off'}.svg", "w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="40" height="18"><rect x=".5" y=".5" width="39" height="17" fill="{q["accent"] if on else q["tint"]}" stroke="{q["accent"] if on else q["thin"]}"/><rect x="{x}" y="2" width="16" height="14" fill="{c}"/>' + (f'<path d="M{m - .8} 4.500h1.600v2.500h2.700v1.600h-2.700V13.500h-1.600V8.600h-2.700V7h2.700z" fill="{q["accent"]}"/>' if on else "") + "</svg>")
+        p = P[n]; job(*S(2 * L * .6, 200, R(0, 0, 2 * L * .6, 200, p["page"]) + band(I, 0, 1, 2 * L * .6, 12, .6) + R(0, 0, 2 * L * .6, 1, I["ink"]) + R(0, 13, 2 * L * .6, 1, I["ink"])), 1, f"borders/cinnamon-apps/{n}-panel-bar.png", 16)
+        for q, bb in (("frame", 11), ("bar", 5)):      # nine-piece masters for the Plasma style; the runs of foliage repeat
+            LL = round(L * bb / 20); N_ = LL + 2 * (bb + 5); b_, m_ = frame(I, 0, 0, N_, N_, bb, True)
+            if q == "frame": b_ += R(0, 0, N_, bb + 5, I["leaf"]) + R(0, 0, N_, 2, I["ink"]) + R(0, 0, 2, bb + 5, I["ink"]) + R(N_ - 2, 0, 2, bb + 5, I["ink"]) + column(I, 2.5, 4, bb, bb + 1, bb / 20) + column(I, N_ - 2.5 - bb, 4, bb, bb + 1, bb / 20) + R(m_ - 1.5, 4, N_ - 2 * m_ + 3, bb + 1, I["ink"]) + R(m_, 5.5, N_ - 2 * m_, bb, I["page"])
+            job(*S(LL + 2 * (bb + 5), LL + 2 * (bb + 5), b_), 4, f"@{n}-{q}", 0)
+    render(j)
+    # the Plasma styles: the ruled one from plasma_style.py, with engraved frames in the colours of each theme
+    DT = f"{ROOT}/plasma/desktoptheme"; NAME = {"vellum": "Scriptorium", "vellum-dark": "Scriptorium-Dark", "marian": "Scriptorium-Marian", "marian-dark": "Scriptorium-Marian-Dark", "lent": "Scriptorium-Lent", "lent-dark": "Scriptorium-Lent-Dark", "requiem": "Scriptorium-Requiem", "requiem-dark": "Scriptorium-Requiem-Dark"}
+    def engraved(src, bb, m, bg, thick=None):
+        im = Image.open(src).convert("RGB"); k = 4; s = bb + 5; LL = im.width / k - 2 * s; xs = [0, s, s + LL, 2 * s + LL]; o = []; y = 0
+        for r, row in enumerate((("topleft", "top", "topright"), ("left", None, "right"), ("bottomleft", "bottom", "bottomright"))):
+            for c, i in enumerate(row):
+                if not i: continue
+                w, h = xs[c + 1] - xs[c], xs[r + 1] - xs[r]; b = io.BytesIO(); g = im.crop([round(v * k) for v in (xs[c], xs[r], xs[c + 1], xs[r + 1])]).resize((round(w * 2), round(h * 2)), Image.LANCZOS); u = base64.b64encode(quant(g, 14)).decode()
+                o.append(f'<image id="{i}" x="0" y="{y}" width="{f(w)}" height="{f(h)}" xlink:href="data:image/png;base64,{u}"/>'); o.append(f'<rect id="mask-{i}" x="{LL + 60}" y="{y}" width="{f(w)}" height="{f(h)}" fill="#000"/>'); y += h + 3
+        o.append(f'<rect id="center" x="0" y="{y}" width="32" height="32" fill="{bg}"/><rect id="mask-center" x="{LL + 60}" y="{y}" width="32" height="32" fill="#000"/>'); y += 36
+        for pre, v in (("", m),) + ((("thick-", thick),) if thick else ()):
+            for side, v in (("top", v if bb < 9 else 9), ("bottom", v), ("left", v), ("right", v)): o.append(f'<rect id="{pre}hint-{side}-margin" x="0" y="{y}" width="{v}" height="{v}" fill="#000" fill-opacity="0"/>'); y += v + 3
+        if thick: o.append(f'<rect id="thick-center" x="0" y="{y}" width="8" height="8" fill="{bg}"/>'); y += 11
+        return f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{f(2 * LL + 120)}" height="{f(y)}" viewBox="0 0 {f(2 * LL + 120)} {f(y)}">{"".join(o)}</svg>'
+    base = tempfile.mkdtemp(); shutil.copytree(f"{DT}/Scriptorium", f"{base}/s")
+    for n in P:
+        t = f"{DT}/{NAME[n]}"; shutil.rmtree(t, ignore_errors=True); shutil.copytree(f"{base}/s", t); src = {q: f"{T}/{[p for p, _ in out].index(f'@{n}-{q}')}.png" for q in ("frame", "bar")}
+        for path, q, bb, m, th in (("dialogs/background", "frame", 11, 18, None), ("widgets/background", "frame", 11, 18, None), ("widgets/panel-background", "bar", 5, 9, 10)):
+            s = engraved(src[q], bb, m, P[n]["page"], th)
+            for v in ("", "solid/", "opaque/", "translucent/"): open(f"{t}/{v}{path}.svg", "w").write(s)
+        m = open(f"{t}/metadata.json").read(); open(f"{t}/metadata.json", "w").write(re.sub(r'"Id": "[^"]*", "Name": "[^"]*"|"Id": "[^"]*",\s*"Name": "[^"]*"', f'"Id": "{NAME[n]}", "Name": "{NAME[n].replace("-", " ")}"', m))
+    for i, (p, c) in enumerate(out):
+        if p[0] == "@": continue
+        if p[0] == "!":      # the left half of the open book; the woodcut that faces it and the shadow in the gutter are the same for all
+            q = Image.open(f"{T}/{i}.png").convert("RGB"); os.makedirs(f"{ROOT}/boot/pages", exist_ok=True); q = Image.open(io.BytesIO(quant(q.resize((round(q.width * .75), 1200), Image.LANCZOS), 16))); q.putpalette((q.getpalette() + [0] * 768)[:768]); q.save(f"{ROOT}/{p[1:]}", bits=8, compress_level=9); continue      # eight bits a pixel: GRUB shows nothing at all when given fewer
+        os.makedirs(os.path.dirname(f"{ROOT}/{p}"), exist_ok=True); open(f"{ROOT}/{p}", "wb").write(quant(Image.open(f"{T}/{i}.png").convert("RGB"), c))
+    a = Image.open(os.environ["WOODCUT"]).convert("RGB"); a.resize((956, 1200), Image.LANCZOS).save(f"{ROOT}/boot/pages/woodcut.jpg", quality=80, progressive=False, optimize=True)
+    g = Image.new("RGBA", (104, 8), "#120d0a"); g.putalpha(Image.frombytes("L", (104, 1), bytes(round(90 * (1 - abs(x - 51.5) / 52)) for x in range(104))).resize((104, 8))); g.save(f"{ROOT}/boot/pages/gutter.png")
+if __name__ == "__main__": main()

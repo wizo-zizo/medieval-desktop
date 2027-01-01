@@ -92,9 +92,9 @@ def put(w, on):
     script(f'desktops()[0].addWidget("org.scriptorium.{w}")' if on else f'desktops().forEach(d => d.widgets("org.scriptorium.{w}").forEach(x => x.remove()))'); return 0, "", ""
 
 
-TITLES = {"castiglione-raising-of-lazarus-1647": "Castiglione, 1647", "legros-triumph-of-death-1880": "Legros, 1880", "zurbaran-house-at-nazareth-1640": "Zurbarán, 1640", "bohemian-missal-crucifixion-1330": _("Bohemian missal, 1330", "Missal da Boêmia, 1330"), "belles-heures-saint-jerome-1409": "Belles Heures, 1409", "burne-jones-adoration-of-the-magi-1904": "Burne-Jones, 1904", "codex-aureus-of-saint-emmeram-870": "Codex Aureus, 870",
-          "dore-rosa-celeste-1868": "Doré, 1868", "durer-saint-jerome-1514": "Dürer, 1514", "fra-angelico-coronation-of-the-virgin-1420s": "Fra Angelico, 1420s", "gentile-coronation-of-the-virgin-1420": "Gentile da Fabriano, 1420", "nuremberg-chronicle-nuremberg-1493": "Nürnberg, 1493", "nuremberg-chronicle-regensburg-1493": "Regensburg, 1493",
-          "nuremberg-chronicle-world-map-1493": "Mappa mundi, 1493", "spinola-hours-tree-of-jesse-1520": "Spinola Hours, 1520", "ultrawide-nuremberg-chronicle-regensburg-1493": "Regensburg, ultrawide", "van-eyck-adoration-of-the-lamb-1432": "Van Eyck, 1432"}
+try:
+    with open(os.path.join(ART, "small", "titles"), encoding="utf-8") as f: TITLES = {r[0]: r[2] if PT and r[2:] else r[1] for r in (l.rstrip("\n").split("\t") for l in f) if r[1:]}
+except OSError: TITLES = {}
 class Window(Gtk.Window):
     def __init__(s, page="themes"):
         super().__init__(title="Scriptorium", icon_name="scriptorium", default_width=700, resizable=False)

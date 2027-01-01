@@ -26,11 +26,12 @@ A Linux desktop after the first printed books: engraved foliage, black ink, one 
 
 ## What is in it
 
-- **Four themes, each light and dark**: Vellum in black and red, Marian in lapis and gold, Lent in violet and ashes, Requiem in black and silver. Lent and Requiem bring wallpapers of their own. One command switches everything together.
+- **Four themes, each light and dark**: Vellum in black and red, Marian in lapis and gold, Lent in violet and ashes, Requiem in black and silver. Each hangs its own wallpaper. One command switches everything together.
 - **Engraved borders everywhere**: windows, widgets, taskbar, notifications and menus, with the desktop's own text set in Garamond. The foliage fills the title bar and the title hangs on it on a small sign.
 - **A lock screen**: an open prayer book on KDE, engraved plates on Cinnamon. On KDE also a **login** where the book opens at the Creation, and for both a **boot menu** for GRUB and Limine set as a page of 1493.
 - **Movement that belongs here**: windows open and close as a codex, menus unroll like a scroll, notifications are let down like a letter, and changing desktops turns the leaf.
 - **The Vulgate** with English (Douay-Rheims) or Portuguese (Figueiredo) beside it, offline, as a widget and as the `biblia` command. Now and then a verse is written in small letters on a free part of the desktop, and fades again.
+- **A launcher on Alt+Space**: an open book that starts your programs, changes the theme and hangs wallpapers, made with [rofi](https://github.com/davatorium/rofi).
 - **A window for all of it**: pick a theme, a wallpaper, the borders, the widgets, the languages and your town, look at the lock screen and put on the boot menu. It is "Scriptorium" in the menu.
 - **Small remarks on what is happening**: the hour, the feast, the season, the rain, a battery running low, a crowded Downloads folder.
 - **The weather as the abbey's chronicler would set it down**, as a widget and the `tempestas` command.
@@ -66,6 +67,8 @@ cd medieval-desktop
 
 It writes only inside your home folder and remembers your current look, so `./install.sh --uninstall` puts it back.
 
+The launcher needs rofi, a small program from your system's own shop: `sudo apt install rofi`, `sudo pacman -S rofi` or `sudo dnf install rofi`. Everything else works without it.
+
 The wallpapers are not part of the download: each is fetched from this repository, a few MB, when you first choose it. `--wallpapers` fetches them all at once.
 
 | Option | |
@@ -92,6 +95,18 @@ scriptorium-update
 
 It fetches what is new, installs it over what you have and reloads the desktop. The look you have switched on stays as it is. Without the command yet: `curl -fsSL https://raw.githubusercontent.com/wizo-zizo/medieval-desktop/main/update.sh | bash`. By hand it is `git pull && ./install.sh`, then log out and in.
 
+### The launcher
+
+![The launcher in the four themes](https://raw.githubusercontent.com/wizo-zizo/medieval-desktop/pictures/docs/launcher.jpg)
+
+**Alt+Space** opens it and closes it again. On the left page you type and choose, on the right is a picture of what you are about to get. Ctrl+Tab turns to the next list:
+
+- **Programs**: everything in your menu.
+- **Themes**: the eight pages of the theme. Choosing one changes the desktop and hangs the wallpaper that belongs to it. The last line opens the Scriptorium window, for borders, widgets and the rest.
+- **Wallpapers**: the pictures of this repository, each fetched when you first choose it. Pictures you put in `wallpapers/` of your copy of the repository, or in `~/.local/share/wallpapers/scriptorium`, are listed first.
+
+`scriptorium-rofi themes` or `scriptorium-rofi wallpapers` opens it at that list. Alt+Space belonged to the window menu on Cinnamon and to KRunner on KDE; KRunner still opens with Alt+F2, and uninstalling gives both their key back. To use another key, change "Scriptorium" in the keyboard shortcuts; updates leave it as you set it.
+
 ### The Scriptorium window
 
 ![The window: themes, wallpapers, desk](https://raw.githubusercontent.com/wizo-zizo/medieval-desktop/pictures/docs/window.jpg)
@@ -117,7 +132,7 @@ scriptorium wallpaper   # list them; add a name or a file to hang one, --tidy to
 scriptorium languages la,pt
 ```
 
-Borders, title signs, switches, icons, taskbar, widgets, terminals and the lock screen change together. Lent hangs a Crucifixion from a Bohemian missal by day and Zurbarán's House at Nazareth by night; Requiem hangs Castiglione's Raising of Lazarus and Legros's Triumph of Death. When you leave them, your former wallpaper comes back, unless you chose another meanwhile.
+Borders, title signs, switches, icons, taskbar, widgets, terminals and the lock screen change together. The wallpaper changes too: the view of Nuremberg and Dürer's Saint Jerome for Vellum by day and by night, and the Coronations of the Virgin by Fra Angelico and Gentile da Fabriano for Marian. Lent hangs a Crucifixion from a Bohemian missal by day and Zurbarán's House at Nazareth by night; Requiem hangs Castiglione's Raising of Lazarus and Legros's Triumph of Death. Hang another afterwards if you like; it stays until you next change the theme. Uninstalling brings back the one you had before.
 
 ### Lock screen, login and boot menu
 
@@ -183,7 +198,7 @@ Installed where each app looks, if you have it: kitty, Konsole, Alacritty, foot,
 scriptorium toggle      # or: scriptorium dark, scriptorium light
 ```
 
-It turns the borders, panel, colours, widgets, reading window and kitty at once, without logging out. The app menu has it too, as "Scriptorium: light or dark". For a key, add that entry under Shortcuts in KDE's System Settings, or `~/.local/bin/scriptorium toggle` under Keyboard, Shortcuts in Cinnamon. On Cinnamon it also uses the dark version of your app theme, if there is one.
+It turns the borders, panel, colours, wallpaper, widgets, reading window and kitty at once, without logging out. The app menu has it too, as "Scriptorium: light or dark". For a key, add that entry under Shortcuts in KDE's System Settings, or `~/.local/bin/scriptorium toggle` under Keyboard, Shortcuts in Cinnamon. On Cinnamon it also uses the dark version of your app theme, if there is one.
 
 A widget can keep its own colours: right-click it, choose Configure, and pick Light or Dark. It keeps them until you next choose a theme for the whole desktop.
 

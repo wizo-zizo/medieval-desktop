@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# scriptorium-rofi: the launcher as an open book, on Alt+Space: programs, themes and wallpapers, each on its own tab (Ctrl+Tab)
+#   scriptorium-rofi [programs | themes | wallpapers]
+# Rofi calls this again with --themes and --wallpapers to fill those tabs, so it stays with what bash can do by itself.
+data="${XDG_DATA_HOME:-$HOME/.local/share}"; conf="${XDG_CONFIG_HOME:-$HOME/.config}"; book="$data/scriptorium/rofi"; art="$data/wallpapers/scriptorium"; me="$(readlink -f "$0")"; bin="${me%/*}"
+pt=0; l="${LC_ALL:-${LC_MESSAGES:-$LANG}}"; [[ "$l" == pt* ]] && pt=1
+if [[ -r "$conf/scriptorium/horae.json" ]]; then s="$(< "$conf/scriptorium/horae.json")"; [[ "$s" =~ \"interface\":\ *\"(en|pt)\" ]] && { [[ "${BASH_REMATCH[1]}" == pt ]] && pt=1 || pt=0; }; fi
+pt="${SCRIPTORIUM_PT:-$pt}"; export SCRIPTORIUM_PT="$pt"
+t() { (( pt )) && REPLY="$2" || REPLY="$1"; }
+row() { printf '%s\0icon\x1f%s\x1finfo\x1f%s\x1fmeta\x1f%s\n' "$1" "$2" "$3" "$4"; }
+tell() { command -v notify-send >/dev/null && notify-send -a Scriptorium -i scriptorium -- "$1" "$2"; }
+# what was chosen is done apart from rofi, which closes at once; anything that goes wrong is told
+later() { (exec </dev/null >/dev/null 2>&1; trap '' HUP; if ! why="$("$@" 2>&1)"; then t "That didn't work" "Não deu certo"; tell "$REPLY" "$why"; elif [[ "$why" == *"could not fetch"* ]]; then t "The theme is on, but its wallpaper could not be fetched" "O tema mudou, mas não deu para baixar o papel de parede"; tell "$REPLY" "$why"; fi) & disown; }
+
+case "${1:-}" in
+--themes)
+  if [[ "${ROFI_RETV:-0}" == 1 ]]; then
+    if [[ "$ROFI_INFO" == settings ]]; then later "$bin/scriptorium-window"; elif [[ "$ROFI_INFO" == *" "* ]]; then later "$bin/scriptorium" ${ROFI_INFO}; fi; exit 0; fi
+  now=vellum; [[ -r "$book/look.rasi" ]] && read -r _ now _ < "$book/look.rasi"
+  printf '\0no-custom\x1ftrue\n'; i=0; d=""
+  for k in "vellum Vellum Velino" "marian Marian Mariano" "lent Lent Quaresma" "requiem Requiem Réquiem"; do read -r id en br <<< "$k"
+    t "$en, by day" "$br, de dia"; row "$REPLY" "$book/card-$id.jpg" "$id light" "light claro dia day $en"; t "$en, by night" "$br, de noite"; row "$REPLY" "$book/card-$id-dark.jpg" "$id dark" "dark escuro noite night $en"
+    [[ "$now" == "$id" ]] && d=$i; [[ "$now" == "$id-dark" ]] && d=$((i + 1)); i=$((i + 2)); done
+  t "Borders, widgets, languages …" "Bordas, widgets, idiomas …"; row "$REPLY" scriptorium settings "settings ajustes window lock boot"
+  [[ -n "$d" ]] && printf '\0active\x1f%s\n' "$d"; exit 0;;
+--wallpapers)
+  if [[ "${ROFI_RETV:-0}" == 1 ]]; then
+    if [[ -n "$ROFI_INFO" ]]; then [[ -e "$ROFI_INFO" ]] || { t "Fetching the picture …" "Baixando a imagem …"; tell "$REPLY" "$1" & }; later "$bin/scriptorium" wallpaper "$ROFI_INFO"; fi; exit 0; fi
+  printf '\0no-custom\x1ftrue\n'; shopt -s nullglob nocaseglob; declare -A name had; known=(); i=0; d=""; now=""
+  while IFS=$'\t' read -r n en br; do t "$en" "${br:-$en}"; name[$n]="$REPLY"; known+=("$n"); done < "$art/small/titles"
+  if command -v gsettings >/dev/null && [[ "$XDG_CURRENT_DESKTOP" == *innamon* ]]; then now="$(gsettings get org.cinnamon.desktop.background picture-uri)"; else while read -r s; do [[ "$s" == Image=* ]] && now="$s"; done < "$conf/plasma-org.kde.plasma.desktop-appletsrc"; fi 2>/dev/null
+  mine=/nowhere; [[ -r "$book/repository" ]] && mine="$(< "$book/repository")"      # pictures of your own may also lie in wallpapers/ of the repository
+  one() {   # one <name without ending> <picture>
+    local small="$art/small/$1.jpg"; [[ -e "$small" ]] || small="$2"; had[$1]=1
+    row "${name[$1]:-${1//[-_]/ }}" "$small" "$2" "${1//-/ }"; [[ "$now" == *"/${2##*/}"* ]] && d=$i; i=$((i + 1)); }
+  for f in "$art"/*.{jpg,jpeg,png,webp} "$mine"/wallpapers/*.{jpg,jpeg,png,webp}; do n="${f##*/}"; n="${n%.*}"; [[ -n "${had[$n]}${name[$n]}" ]] || one "$n" "$f"; done      # your own first
+  for n in "${known[@]}"; do one "$n" "$art/$n.jpg"; done
+  [[ -n "$d" ]] && printf '\0active\x1f%s\n' "$d"; exit 0;;
+-h|--help) sed -n '2,3s/^# \{0,1\}//p' "$me"; exit 0;;
+esac
+
+if ! command -v rofi >/dev/null; then t "Rofi isn't installed. To install it: sudo apt install rofi (or your system's way)" "O rofi não está instalado. Para instalar: sudo apt install rofi (ou o jeito do seu sistema)"; tell Scriptorium "$REPLY"; echo "$REPLY" >&2; exec "$bin/scriptorium-window"; fi
+[[ -e "$book/look.rasi" ]] || "$bin/scriptorium" launcher >/dev/null
+t Programs Programas; a="$REPLY"; t Themes Temas; b="$REPLY"; t Wallpapers Fundos; c="$REPLY"; t "Seek, and ye shall find" "Buscai, e achareis"; ask="$REPLY"
+case "${1:-programs}" in themes) show="$b";; wallpapers) show="$c";; programs) show=drun;; *) echo "scriptorium-rofi: programs, themes or wallpapers" >&2; exit 2;; esac
+read -r _ look _ < "$book/look.rasi"; icons=Scriptorium; for k in marian lent requiem; do [[ "$look" == $k* ]] && icons+="-${k^}"; done; [[ "$look" == *-dark ]] && icons+=-Dark
+dpi="$(xrdb -query 2>/dev/null)"; [[ "$dpi" =~ Xft.dpi:[[:space:]]*([0-9]+) ]] && dpi="${BASH_REMATCH[1]}" || dpi=96
+[[ -n "$(locale 2>&1 >/dev/null)" ]] && export LC_ALL=C.UTF-8      # with a language that isn't set up on the system rofi would not start at all
+exec rofi -no-config -show "$show" -modes "drun,$b:$me --themes,$c:$me --wallpapers" -display-drun "$a" -drun-display-format '{name}' -show-icons -application-fallback-icon scriptorium -icon-theme "$icons" -matching normal -i -sort -sorting-method fzf -dpi "$dpi" \
+  -kb-cancel "Escape,Control+g,Alt+space" -theme "$book/look.rasi" -theme-str "entry { placeholder: \"$ask\"; }"

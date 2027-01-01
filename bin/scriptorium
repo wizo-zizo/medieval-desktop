@@ -7,11 +7,12 @@ It only touches the parts where Scriptorium is switched on.
   scriptorium toggle         the other one
   scriptorium vellum         black and red on paper, or bone and red on black
   scriptorium marian         lapis and gold on white, or gold on lapis
-  scriptorium lent           violet on ashes, or violet and bone on a dark veil, with a wallpaper to match
+  scriptorium lent           violet on ashes, or violet and bone on a dark veil, each theme hangs its own wallpaper, by day and by night
   scriptorium marian dark    both at once
   scriptorium borders engraved | compact | plain     the borders of the windows
   scriptorium window         all of this in a window
-  scriptorium requiem        black on silver, or silver on black, with a wallpaper to match
+  scriptorium launcher       get the rofi launcher ready; to open it: scriptorium-rofi, or Alt+Space
+  scriptorium requiem        black on silver, or silver on black
   scriptorium wallpaper NAME     hang one of the theme's pictures, fetched from its repository the first time, or a file of yours
   scriptorium wallpaper          list them; "wallpaper --all" fetches every one, "wallpaper --tidy" deletes those that don't hang on your desktop
   scriptorium languages la,pt    the languages of the hours, the calendar, the weather and the Bible
@@ -139,7 +140,7 @@ def dress(p, dark, day, sure=False, hue=None, border=None):
             if k == "gtk" and (sure or n != p[k]): again = n
         if "gtk" in p and again:      # Cinnamon often redraws the frames before GTK has the new theme and then stays one behind, so tell it once more ("name/" is the same folder)
             time.sleep(1); gset(CI, "gtk-theme", again + "/"); time.sleep(.3); gset(CI, "gtk-theme", again)
-    look += "-dark" if dark else ""
+    look += "-dark" if dark else ""; launcher(look)
     for f, live in (("kitty-%s.conf", "kitty.conf"), ("apps/alacritty/scriptorium-%s.toml", "alacritty.toml"), ("apps/foot/scriptorium-%s.ini", "foot.ini"), ("apps/ghostty/scriptorium-%s", "ghostty.conf"), ("apps/gtk4/scriptorium-%s.css", "gtk4.css")):
         f, live = os.path.join(HERE, f % look), os.path.join(HERE, live)      # an app that includes the short name follows along
         if os.path.exists(f) and read(f) != read(live): shutil.copy(f, live)
@@ -209,31 +210,38 @@ def picture(name):
 def wall_choose(p, f):
     g = os.path.abspath(os.path.expanduser(f)); n = os.path.basename(f).removesuffix(".jpg"); f = g if os.path.isfile(g) else picture(n)
     if not f: sys.exit(1 if n in sums() else "scriptorium: no such picture. See: scriptorium wallpaper")
-    where = p or ({"gtk": ""} if "innamon" in os.environ.get("XDG_CURRENT_DESKTOP", "") else {}); ok = wall_set(where, f); lock_picture(f)
+    where = p or ({"gtk": ""} if "innamon" in os.environ.get("XDG_CURRENT_DESKTOP", "") else {}); remember(where); ok = wall_set(where, f); lock_picture(f)
     if not ok: sys.exit("scriptorium: the desktop didn't take the picture")
     return f
 def wall_tidy(p):
     """delete what was fetched, except the pictures in use and those that will come back"""
-    keep = json.dumps([wall_get(p or {"gtk": ""}), wall_now(p), read(LENTEN), read(SEASONS), kread(*LOCK, "--group", "Wallpaper", "--group", "org.scriptorium.lock", "--group", "General", "--key", "Image")], ensure_ascii=False); n = 0
+    keep = json.dumps([wall_get(p or {"gtk": ""}), wall_now(p), read(FIRST), read(SEASONS), kread(*LOCK, "--group", "Wallpaper", "--group", "org.scriptorium.lock", "--group", "General", "--key", "Image")], ensure_ascii=False); n = 0
     for k in sums():
         f = os.path.join(ART, k + ".jpg")
         if os.path.exists(f) and k not in keep: n += os.path.getsize(f); os.remove(f)
     print(f"{n / 1e6:.0f} MB freed")
 def wall_now(p):
     w = wall_get(p) or {}; u = w["cinnamon"][0] if "cinnamon" in w else next((d[1] for d in w.get("kde", [])), ""); return urllib.parse.unquote(u.removeprefix("file://"))
-LENTEN = os.path.join(STATE, "before-lent.json"); VEILS = {"lent": ("bohemian-missal-crucifixion-1330", "zurbaran-house-at-nazareth-1640"), "requiem": ("castiglione-raising-of-lazarus-1647", "legros-triumph-of-death-1880")}
+FIRST = os.path.join(STATE, "first-wallpaper.json")      # what hung there before any of ours, for --uninstall
+OWN = {"vellum": ("nuremberg-chronicle-nuremberg-1493", "durer-saint-jerome-1514"), "marian": ("fra-angelico-coronation-of-the-virgin-1420s", "gentile-coronation-of-the-virgin-1420"),
+       "lent": ("bohemian-missal-crucifixion-1330", "zurbaran-house-at-nazareth-1640"), "requiem": ("castiglione-raising-of-lazarus-1647", "legros-triumph-of-death-1880")}
+def remember(p):
+    old = os.path.join(STATE, "before-lent.json")      # the name it had in earlier versions
+    if read(old) is not None: os.replace(old, FIRST) if read(FIRST) is None else os.remove(old)
+    w = read(FIRST) is None and wall_get(p)
+    if w and not wall_now(p).startswith(ART + os.sep): write(FIRST, json.dumps(w))
 def own_wall(p, hue, dark):
-    """Lent and Requiem bring their own pictures, one by day and one by night; whatever hung there before comes back afterwards, unless you chose another"""
-    ours = [os.path.join(ART, w + ".jpg") for v in VEILS.values() for w in v]
-    if hue in VEILS:
-        if read(LENTEN) is not None and wall_now(p) not in ours: return
-        f = picture(VEILS[hue][bool(dark)])
-        if not f: return
-        if read(LENTEN) is None: write(LENTEN, json.dumps(wall_get(p)))
-        wall_set(p, f); lock_picture(f)
-    elif read(LENTEN) is not None:
-        w = json.loads(read(LENTEN)); os.remove(LENTEN)
-        if wall_now(p) in ours or not w: w and wall_back(w); lock_picture(os.path.join(HERE, "lock.jpg"))
+    """every theme has a picture of its own, one by day and one by night"""
+    f = picture(OWN[hue][bool(dark)])
+    if f: remember(p); wall_set(p, f); lock_picture(f)
+def wall_first(p):
+    w = json.loads(read(FIRST) or "null")
+    if w and wall_now(p).startswith(ART + os.sep): wall_back(w)
+def launcher(look):
+    """the colours and the page of the rofi launcher"""
+    d = os.path.join(HERE, "rofi")
+    if os.path.isdir(d): write(os.path.join(d, "look.rasi"), f'/* {look} : written by scriptorium */\n@import "{d}/{look}.rasi"\n@import "{d}/book.rasi"\nwindow {{\n    background-image: url("{d}/{look}.png", both);\n}}\n')
+
 
 
 # ---------------------------------------------------------------- the widgets
@@ -315,7 +323,9 @@ def main(a):
     if do == "status": print(hue_of(p), "dark" if is_dark(p) else "light"); return
     if do == "window":
         w = os.path.join(os.path.dirname(os.path.realpath(__file__)), "scriptorium-window"); os.execv(w, [w])
+    if do == "launcher": launcher(hue_of(p) + ("-dark" if is_dark(p) else "")); return
     if do == "wallpaper":
+        if a[1:] == ["--first"]: return wall_first(p)
         if a[1:] == ["--all"]: sys.exit(0 if all([picture(n) for n in sums()]) else 1)
         if a[1:] == ["--tidy"]: return wall_tidy(p)
         if a[1:]: print(wall_choose(p, a[1])); return
@@ -327,7 +337,7 @@ def main(a):
         sys.exit("scriptorium: languages are la, en and pt, for example: scriptorium languages la,pt")
     looks = {"light", "dark", "toggle", *HUES}
     if not (set(a) <= looks or do == "borders" and a[1:2] and a[1] in BORDERS or do == "seasons" and a[1:2] and a[1] in ("on", "off", "now")):
-        print("scriptorium: use light, dark, toggle, vellum, marian, lent, requiem, borders engraved|compact|plain, wallpaper, languages, status, window, or seasons on|off|now", file=sys.stderr); sys.exit(2)
+        print("scriptorium: use light, dark, toggle, vellum, marian, lent, requiem, borders engraved|compact|plain, wallpaper, languages, status, window, launcher, or seasons on|off|now", file=sys.stderr); sys.exit(2)
     if do == "seasons" and a[1] == "off": return seasons_off(p)
     if not p: sys.exit("scriptorium: the look isn't switched on yet. Run ./install.sh --apply first.")
     if do == "seasons": return seasons_on(p) if a[1] == "on" else print(seasons_now(p, *a[2:3])["color"])

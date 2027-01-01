@@ -1,0 +1,11 @@
+* {
+    page: #0d0e10;
+    tint: #1b1d20;
+    field: #08090a;
+    ink: #dcdfe3;
+    dim: #989ea6;
+    accent: #c3cbd5;
+    on: #0d0e10;
+    rule: #868d96;
+    thin: #3a3e44;
+}

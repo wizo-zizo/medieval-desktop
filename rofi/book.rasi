@@ -1,0 +1,124 @@
+/* Scriptorium: the launcher as an open book. The colours come from the theme, see look.rasi.
+   Lengths are in mm, which rofi reckons at 96 dots an inch and lets grow on a dense screen */
+* {
+    font: "Scriptorium Garamond 14";
+    background-color: transparent;
+    text-color: @ink;
+    border-color: @thin;
+}
+window {
+    width: 264.58mm;
+    height: 164.04mm;
+    location: center;
+    anchor: center;
+    background-color: @page;
+    border: 0;
+    children: [ book ];
+}
+book {
+    orientation: horizontal;
+    children: [ verso, recto ];
+}
+verso {
+    orientation: vertical;
+    expand: false;
+    width: 132.29mm;
+    padding: 14.29mm 14.82mm;
+    spacing: 3.17mm;
+    children: [ mode-switcher, inputbar, message, listview ];
+}
+recto {
+    orientation: vertical;
+    padding: 15.88mm 14.29mm;
+    spacing: 4.76mm;
+    children: [ icon-current-entry, textbox-current-entry ];
+}
+mode-switcher {
+    expand: false;
+    spacing: 2.12mm;
+}
+button {
+    font: "Scriptorium Textura 15";
+    padding: 0.53mm 1.06mm 1.59mm;
+    border: 0 0 1px;
+    border-color: @thin;
+    text-color: @dim;
+    horizontal-align: 0.5;
+    cursor: pointer;
+}
+button selected {
+    border: 0 0 2px;
+    border-color: @accent;
+    text-color: @accent;
+}
+inputbar {
+    expand: false;
+    padding: 1.59mm 2.65mm;
+    spacing: 2.12mm;
+    border: 1px;
+    border-color: @thin;
+    background-color: @field;
+    children: [ entry, num-filtered-rows ];
+}
+entry {
+    placeholder-color: @dim;
+    cursor-color: @accent;
+    cursor: text;
+}
+num-filtered-rows {
+    expand: false;
+    text-color: @dim;
+    font: "Scriptorium Garamond Italic 12";
+}
+message { padding: 0 0.53mm; }
+textbox { text-color: @dim; font: "Scriptorium Garamond Italic 12"; }
+error-message { padding: 15.88mm; }
+listview {
+    columns: 1;
+    lines: 10;
+    dynamic: false;
+    fixed-height: true;
+    spacing: 1px;
+    scrollbar: true;
+}
+scrollbar {
+    handle-width: 1.32mm;
+    handle-color: @thin;
+    background-color: @tint;
+    border: 0;
+    margin: 0 0 0 1.59mm;
+}
+element {
+    padding: 1.06mm 2.12mm;
+    spacing: 2.65mm;
+    border: 1px;
+    border-color: transparent;
+    cursor: pointer;
+}
+element-icon {
+    size: 6.88mm;
+    cursor: inherit;
+}
+element-text {
+    text-color: inherit;
+    highlight: underline;
+    vertical-align: 0.5;
+    cursor: inherit;
+}
+element normal.active, element alternate.active { text-color: @accent; }
+element selected.normal, element selected.active {
+    background-color: @tint;
+    border-color: @rule;
+    text-color: @accent;
+}
+icon-current-entry {
+    size: 101.60mm;
+    horizontal-align: 0.5;
+    vertical-align: 0.5;
+}
+textbox-current-entry {
+    expand: false;
+    font: "Scriptorium Textura 19";
+    text-color: @accent;
+    horizontal-align: 0.5;
+}
