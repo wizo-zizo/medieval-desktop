@@ -22,7 +22,7 @@ for repo in medieval-desktop canonical-hours; do
   d="$src/$repo"
   if [[ -d "$d/.git" ]]; then
     before="$(git -C "$d" rev-parse --short HEAD)"
-    git -C "$d" pull --ff-only --quiet || { echo "$repo: could not update $d. If you changed files there, put them aside (git -C $d stash) and run this again." >&2; exit 1; }
+    git -C "$d" pull --ff-only --quiet origin main || { echo "$repo: could not update $d. If you changed files there, put them aside (git -C $d stash) and run this again." >&2; exit 1; }
     after="$(git -C "$d" rev-parse --short HEAD)"; if [[ "$before" == "$after" ]]; then echo "$repo: already up to date ($after)"; else echo "$repo: $before -> $after"; fi
   elif [[ "$repo" == "$main" ]]; then echo "$repo: fetching into $d"; git clone --quiet --depth 1 "$from/$repo" "$d"
   else continue; fi

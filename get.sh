@@ -10,7 +10,7 @@ set -euo pipefail
 src="${SCRIPTORIUM_SRC:-$HOME/.local/src}"; d="$src/medieval-desktop"; from="${SCRIPTORIUM_FROM:-https://github.com/wizo-zizo}"
 for c in git python3; do command -v $c >/dev/null 2>&1 || { echo "$c is needed. Install it with your package manager and run this again." >&2; exit 1; }; done
 mkdir -p "$src"
-if [[ -d "$d/.git" ]]; then git -C "$d" pull --ff-only --quiet; else echo "Fetching Scriptorium into $d (about 25 MB)"; git clone --quiet --depth 1 "$from/medieval-desktop" "$d"; fi
+if [[ -d "$d/.git" ]]; then git -C "$d" pull --ff-only --quiet origin main; else echo "Fetching Scriptorium into $d (about 25 MB)"; git clone --quiet --depth 1 "$from/medieval-desktop" "$d"; fi
 "$d/install.sh" --apply "$@"
 echo; echo "To update later: scriptorium-update      To remove: $d/install.sh --uninstall"
 echo "The boot menu is separate and needs your password: open Scriptorium in the menu, page Desk, or run: sudo bash $d/boot/boot.sh"

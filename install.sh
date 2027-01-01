@@ -332,6 +332,7 @@ if (( seasons )); then "$bin/scriptorium" seasons on | sed "s/^/  /"; elif [[ -f
 slim() { local d="$here"; [[ "$d" == "${SCRIPTORIUM_SRC:-$HOME/.local/src}/medieval-desktop" && -d "$d/.git" ]] && (( $(du -sm "$d/.git" | cut -f1) > 60 )) || return 0
   [[ -z "$(git -C "$d" status --porcelain)$(git -C "$d" stash list)" && "$(git -C "$d" for-each-ref refs/heads refs/tags | wc -l)" == 1 ]] || return 0
   git -C "$d" fetch -q --depth 1 origin main 2>/dev/null && [[ "$(git -C "$d" rev-parse HEAD)" == "$(git -C "$d" rev-parse FETCH_HEAD)" ]] || return 0
+  git -C "$d" config remote.origin.fetch "+refs/heads/main:refs/remotes/origin/main"; git -C "$d" for-each-ref --format="%(refname)" refs/remotes | while read -r r; do case "$r" in */main|*/HEAD) ;; *) git -C "$d" update-ref -d "$r";; esac; done      # the branch with the pictures isn't needed here
   git -C "$d" reflog expire --expire=now --all && git -C "$d" gc -q --prune=now 2>/dev/null && say "old versions dropped: the download is now $(du -sm "$d/.git" | cut -f1) MB" || true; }
 slim
 # the desktop keeps running the widgets it loaded at login, so an update only shows after it restarts
